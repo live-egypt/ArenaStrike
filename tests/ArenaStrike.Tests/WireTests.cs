@@ -110,7 +110,7 @@ namespace ArenaStrike.Tests
         {
             string overflowJson = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":2147483648,\"y\":0,\"f\":0}";
             Assert.That(Wire.TryDecodeInput(overflowJson, out _), Is.False);
-            string longOverflowJson = "{\\"v\\":1,\\"type\\":\\"input\\",\\"t\\":1,\\"x\\":999999999999999999999999999999999999999999999999999999999999,\\"y\\":0,\\"f\\":0}";
+            string longOverflowJson = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":999999999999999999999999999999999999999999999999999999999999,\"y\":0,\"f\":0}";
             Assert.That(Wire.TryDecodeInput(longOverflowJson, out _), Is.False);
         }
 
