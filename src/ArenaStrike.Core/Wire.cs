@@ -327,7 +327,7 @@ namespace ArenaStrike.Core
 
         private static bool IsJsonWhitespace(char c)
         {
-            return c == ' ' || c == '\\t' || c == '\\r' || c == '\\n';
+            return c == ' ' || c == '\t' || c == '\r' || c == '\n';
         }
 
         private static bool IsJsonValueTerminator(string json, int pos)
