@@ -1,0 +1,7 @@
+# Repository code owners for https://github.com/live-egypt/ArenaStrike
+*                                                   @live-egypt
+/.github/workflows/                                 @live-egypt
+/src/ArenaStrike.Core/                              @live-egypt
+/docs/SECURITY.md                                   @live-egypt
+/docs/DECISIONS.md                                  @live-egypt
+/UnityClient/Assets/Plugins/Android/AndroidManifest.xml @live-egypt

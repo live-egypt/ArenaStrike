@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>ArenaStrike.Tests</AssemblyName>
+    <RootNamespace>ArenaStrike.Tests</RootNamespace>
+    <!--
+      Tests cover Core only. The Server is thin (sockets + tick loop) and
+      is covered by the live smoke test (tools/smoke-test.py) which starts
+      the real server and speaks the real wire protocol. Do not add a
+      TestHost / in-memory server dependency to fake the socket layer:
+      it would test the fake, not the server.
+    -->
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit.Analyzers" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ArenaStrike.Core\ArenaStrike.Core.csproj" />
+  </ItemGroup>
+</Project>

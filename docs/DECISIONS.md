@@ -1,0 +1,167 @@
+# Decisions (ADRs) - the ONLY decision file
+
+**Rule:** If a decision is not here, it has not been made. Do not create
+`docs/adr/`, `docs/decisions/`, or a second decision document. Add a new
+ADR to this file, with the next number, in the same format.
+
+Each ADR: Context, Decision, Consequences, and what would change it.
+A decision without "what would change it" is a guess, not a decision.
+
+---
+
+## ADR-001: One branch, `main` only
+
+- **Context:** Multi-branch repos (develop / feature / hotfix) drift, duplicate
+  work, and make "which branch is truth?" a real question.
+- **Decision:** `main` is the only branch. Every change lands on `main`
+  via pull request + CI (build, test, verify, smoke). No `develop`,
+  no `feature/*`, no `hotfix/*`, no release branches.
+- **Consequences:** `main` must always be green and deployable. CI is the
+  gate, not a branch. Reverts are new PRs, not force-pushes.
+- **What would change it:** A second deployment target that must ship a
+  different version than `main` at the same time (e.g. a stable LTS line
+  with its own support window). That does not exist in v1.
+
+## ADR-002: Core is netstandard2.0 + C# 9, zero dependencies
+
+- **Context:** Unity 6.3 compiles C# 9. The server runs .NET 10 (C# 14).
+  A shared simulation must compile under both, or there are two simulations.
+- **Decision:** `src/ArenaStrike.Core` targets `netstandard2.0`, `LangVersion 9.0`,
+  `Nullable disable`, `ImplicitUsings disable`, zero NuGet packages.
+  Server and Tests use `net10.0` + latest C#. Unity consumes Core as a
+  DLL built from this source (see `tools/build-core-dll.*`), never as a
+  copied source folder.
+- **Consequences:** No `record`, no `init`, no file-scoped namespaces, no
+  `required`, no `System.Text.Json`, no `Span<T>`-only APIs in Core.
+  If a Core file uses C# 10+ syntax, Unity will fail to compile it - CI
+  does not catch this (CI builds .NET only). The Unity EditMode test
+  (`Assets/Tests/EditMode/ClientPredictionTests.cs`) is the guard.
+- **What would change it:** Unity shipping C# 12+ as its scripting
+  language (Unity 7+). Then bump Core to match Unity, not to match .NET.
+
+## ADR-003: No multiplayer engine (no Mirror / FishNet / NGO / Photon)
+
+- **Context:** The game needs one WebSocket endpoint, one tick loop, one
+  JSON protocol, and one authority model. An engine brings a second tick
+  loop, a second serialiser, a second authority model, and a second set
+  of version pins.
+- **Decision:** `System.Net.WebSockets` on both ends. Server: ASP.NET Core
+  WebSocket. Client: `ClientWebSocket`. No engine, no transport library.
+- **Consequences:** We own ~150 lines of socket code (see `Connection.cs`,
+  `ConnectionManager.cs`, `UnityWebSocketClient.cs`). That code is the
+  whole networking surface, and it is covered by the smoke test.
+- **What would change it:** A feature that needs NAT punch-through,
+  relay, or lobby/matchmaking at scale. Then evaluate a relay (not an
+  engine) first, and only add an engine if the relay cannot carry the
+  protocol.
+
+## ADR-004: Hand-written JSON in Core/Wire.cs, no JSON library
+
+- **Context:** Unity (Mono/IL2CPP, .NET Standard 2.1) and .NET 10 do not ship
+  the same JSON stack. A shared serialiser is a version-contradiction
+  waiting to happen.
+- **Decision:** `Core/Wire.cs` is the only JSON implementation. Hand-written
+  encoder (fixed field order) + manual scanner (key search). No
+  `System.Text.Json`, no Newtonsoft, no `JsonUtility` in code.
+- **Consequences:** The protocol is small (7 message types) and the
+  encoder/decoder is ~200 lines. Adding a message type means editing
+  `Wire.cs` + `PROTOCOL.md` + tests, not adding a package.
+- **What would change it:** The protocol growing past ~20 message types or
+  needing nested structures. Then pick one JSON library that compiles
+  under both Unity and .NET 10, and pin it in `Directory.Packages.props`.
+
+## ADR-005: Integer-only simulation (no floating point)
+
+- **Context:** Floating point differs by runtime, JIT, and CPU. A desync
+  between Unity and .NET is a bug you cannot reproduce.
+- **Decision:** Centimetres + ticks, integers only, in Core. No
+  non-integer arithmetic, no RNG with hidden state, no wall clock in
+  `Simulation`. Spawn positions are a pure function of `(playerId, tick, attempt)`.
+- **Consequences:** All gameplay math is integer (see `Vec2.SegmentPointDistanceSquared`
+  for swept collision). The Unity client converts cm -> m only for rendering.
+- **What would change it:** A gameplay feature that cannot be expressed
+  in integers (e.g. continuous physics with rotation). Then use
+  fixed-point (scaled integers), not floating point.
+
+## ADR-006: Server-authoritative, client predicts locally
+
+- **Context:** A client that decides outcomes can be modified to cheat.
+  A client that waits for the server feels laggy.
+- **Decision:** The server decides everything. The client predicts only
+  its own movement (via `PredictionBuffer`), then reconciles against
+  snapshots. Other players are interpolated, never predicted.
+- **Consequences:** Prediction is one player, one buffer, ~60 lines.
+  No full rollback netcode, no input buffering for other players.
+- **What would change it:** Latency above ~150 ms becoming the common case
+  (then add interpolation delay tuning, not full rollback).
+
+## ADR-007: Single in-memory instance, no persistence in v1
+
+- **Context:** Persistence (database, accounts, sessions) is the largest
+  source of security, migration, and operational risk in a multiplayer game.
+- **Decision:** v1 state is in-memory, per process. A restart clears the
+  arena. No database, no cache, no accounts, no sessions.
+- **Consequences:** The server is trivially deployable (one container,
+  one port, no dependencies). Horizontal scaling is out of scope for v1:
+  two instances are two separate arenas.
+- **What would change it:** A feature that needs data to survive a restart
+  (accounts, leaderboards, cosmetics). See ROADMAP.md for the order.
+
+## ADR-008: TLS terminates at the reverse proxy, not in the app
+
+- **Context:** TLS in the app means certificate management in the app,
+  secret files in the container, and a second TLS implementation to patch.
+- **Decision:** The server listens on plain HTTP `:8080`. A reverse proxy
+  (Caddy / Nginx / cloud LB) terminates TLS and forwards to `:8080`.
+  The container never holds a private key.
+- **Consequences:** Local dev is plain `ws://`. Production is `wss://`
+  at the proxy, `ws://` behind it. The client `serverUrl` is the only
+  thing that changes.
+- **What would change it:** A deployment with no reverse proxy (e.g. a
+  bare VM). Then add TLS via the proxy anyway - never by adding
+  certificate handling to the app.
+
+## ADR-009: Chiseled runtime, non-root, no HEALTHCHECK in the image
+
+- **Context:** A full OS image has a shell, a package manager, and tools
+  an attacker can use. A root process can write to the image.
+- **Decision:** Runtime is `aspnet:10.0-noble-chiseled` (no shell, no
+  package manager), `USER app` (UID 1654), read-only filesystem in
+  Compose. No `HEALTHCHECK` in the Dockerfile: chiseled has no shell or
+  curl. Orchestrators probe `GET /health` from outside the container.
+- **Consequences:** `docker exec` into the container does not work
+  (there is no shell). Debugging is via logs (`stdout`) and `/health` +
+  `/api/info` from outside.
+- **What would change it:** A debugging workflow that requires a shell
+  in production. Then use an ephemeral debug container, not a shell in
+  the production image.
+
+## ADR-010: CI is the gate (build + test + verify + smoke)
+
+- **Context:** A green `main` is the only release gate (ADR-001). CI must
+  test what ships: the real server + the real wire protocol, not a fake.
+- **Decision:** CI runs `dotnet build`, `dotnet test`, `tools/verify-repo.sh`
+  (pins, forbidden libs, no secrets patterns, single decision file), and
+  `tools/smoke-test.sh` (real server + real WebSocket handshake + real
+  `hello`/`input`/`snap`/`ping`/`pong`). Security workflow runs gitleaks
+  + zizmor. All actions are SHA-pinned with version comments.
+- **Consequences:** CI is slower than a unit-test-only pipeline (it boots
+  a server). That is the point: it catches wiring bugs unit tests cannot.
+- **What would change it:** CI time becoming the bottleneck (then split
+  smoke-test into its own job, but keep it as a required gate).
+
+---
+
+## ADR-011: Mobile build targets (Android 12+ APK & iOS 15.0+ Xcode export)
+
+- **Context:** The project now ships a mobile-capable Unity client (`InputCollector` touch support, `ProceduralAudio`, `Offline AI Trial`, and `MobileBuild.cs`) built via GitHub Actions (`unity-mobile.yml`).
+- **Decision:** Android builds target minimum API 31 (Android 12), `IL2CPP`, and `ARM64` with `usesCleartextTraffic="false"` in production. iOS exports an `IL2CPP` Xcode project targeting iOS `15.0+`. CI version codes bind to `GITHUB_RUN_NUMBER`.
+- **Consequences:** `unity-mobile.yml` requires Unity license secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`), guarded so fork pull requests cannot access them.
+- **What would change it:** Moving to a self-hosted Unity Licensing Server or dropping mobile targets.
+
+## ADR-012: Deterministic integer-only multi-agent AI (`BotBrain.cs`)
+
+- **Context:** Mobile and solo testers need immediate arena opponents and automated stress testing without requiring external players.
+- **Decision:** `BotBrain.cs` lives in `ArenaStrike.Core`, uses integer-only math (`int`/`long`), implements 3 tactical roles (`Aggressor`, `Flanker`, `Guardian`), and emits standard `InputCommand`s processed identically to human inputs.
+- **Consequences:** Bot behavior is 100% deterministic across `.NET 10` and `Unity IL2CPP`, enabling both Offline AI Trial mode on mobile and deterministic NUnit stress tests.
+- **What would change it:** Introducing non-deterministic ML inference or server-only navmesh pathfinding outside Core.

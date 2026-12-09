@@ -1,0 +1,157 @@
+using ArenaStrike.Core;
+using NUnit.Framework;
+
+namespace ArenaStrike.Tests
+{
+    [TestFixture]
+    public class WireTests
+    {
+        [Test]
+        public void Input_RoundTrip()
+        {
+            var original = new InputCommand(42, -1, 1, true);
+            string json = Wire.EncodeInput(original);
+            Assert.That(Wire.TryDecodeInput(json, out InputCommand decoded), Is.True);
+            Assert.That(decoded.Tick, Is.EqualTo(42u));
+            Assert.That(decoded.MoveX, Is.EqualTo(-1));
+            Assert.That(decoded.MoveY, Is.EqualTo(1));
+            Assert.That(decoded.Fire, Is.True);
+        }
+
+        [Test]
+        public void Input_Malformed_IsRejected()
+        {
+            Assert.That(Wire.TryDecodeInput("not json", out _), Is.False);
+            Assert.That(Wire.TryDecodeInput("{\"v\":2,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0}", out _), Is.False);
+            Assert.That(Wire.TryDecodeInput("{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":5,\"y\":0,\"f\":0}", out _), Is.False);
+            Assert.That(Wire.TryDecodeInput("{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":2}", out _), Is.False);
+            Assert.That(Wire.TryDecodeInput("{\"v\":1,\"type\":\"snap\",\"t\":1,\"x\":0,\"y\":0,\"f\":0}", out _), Is.False);
+        }
+
+        [Test]
+        public void Hello_RoundTrip_AndBadNamesRejected()
+        {
+            string json = Wire.EncodeHello("Player_1");
+            Assert.That(Wire.TryDecodeHello(json, out string name), Is.True);
+            Assert.That(name, Is.EqualTo("Player_1"));
+            Assert.That(Wire.TryDecodeHello("{\"v\":1,\"type\":\"hello\",\"name\":\"bad name!\"}", out _), Is.False);
+            Assert.That(Wire.TryDecodeHello("{\"v\":1,\"type\":\"hello\",\"name\":\"\"}", out _), Is.False);
+        }
+
+        [Test]
+        public void Snapshot_RoundTrip_PreservesState()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out int p1);
+            Simulation.TryAddPlayer(state, out int p2);
+            var inputs = new[] { new InputCommand(1, 1, 0, true), new InputCommand(1, 0, 1, false) };
+            var ids = new[] { p1, p2 };
+            for (int i = 0; i < 5; i++) Simulation.Step(state, inputs, ids, 2);
+
+            string json = Wire.EncodeSnapshot(state);
+            var decoded = new GameState();
+            Assert.That(Wire.TryDecodeSnapshot(json, decoded), Is.True);
+            Assert.That(decoded.Tick, Is.EqualTo(state.Tick));
+            Assert.That(decoded.PlayerCount, Is.EqualTo(state.PlayerCount));
+            Assert.That(decoded.ProjectileCount, Is.EqualTo(state.ProjectileCount));
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                Assert.That(decoded.Players[i].Id, Is.EqualTo(state.Players[i].Id));
+                Assert.That(decoded.Players[i].X, Is.EqualTo(state.Players[i].X));
+                Assert.That(decoded.Players[i].Y, Is.EqualTo(state.Players[i].Y));
+                Assert.That(decoded.Players[i].Health, Is.EqualTo(state.Players[i].Health));
+            }
+        }
+
+        [Test]
+        public void Snapshot_Malformed_IsRejected_WithoutCorruptingState()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out _);
+            uint before = state.Tick;
+            Assert.That(Wire.TryDecodeSnapshot("garbage", state), Is.False);
+            Assert.That(state.Tick, Is.EqualTo(before));
+        }
+
+        [Test]
+        public void Welcome_RoundTrip()
+        {
+            string json = Wire.EncodeWelcome(7, 99);
+            Assert.That(Wire.TryDecodeWelcome(json, out int id, out uint tick), Is.True);
+            Assert.That(id, Is.EqualTo(7));
+            Assert.That(tick, Is.EqualTo(99u));
+        }
+
+        [Test]
+        public void TryFindInt_RejectsInt32Overflow()
+        {
+            string overflowJson = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":2147483648,\"y\":0,\"f\":0}";
+            Assert.That(Wire.TryDecodeInput(overflowJson, out _), Is.False);
+        }
+
+        [Test]
+        public void Ping_And_Welcome_RejectWrongProtocolVersion()
+        {
+            Assert.That(Wire.TryDecodePing("{\"v\":2,\"type\":\"ping\",\"t\":10}", out _), Is.False);
+            Assert.That(Wire.TryDecodeWelcome("{\"v\":2,\"type\":\"welcome\",\"id\":1,\"t\":10}", out _, out _), Is.False);
+            Assert.That(Wire.TryDecodeWelcome("{\"v\":1,\"type\":\"welcome\",\"id\":0,\"t\":10}", out _, out _), Is.False);
+        }
+
+        [Test]
+        public void Snapshot_WorstCaseLoad_StaysUnderWireLimit_AndRoundTrips()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            state.Tick = 9999;
+            state.PlayerCount = GameConfig.MaxPlayers;
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                state.Players[i] = new PlayerState
+                {
+                    Id = i + 1,
+                    X = 100 + i * 200,
+                    Y = 200 + i * 100,
+                    Health = GameConfig.PlayerMaxHealth,
+                    Alive = true,
+                    Kills = i,
+                    Deaths = i % 3,
+                    Stance = i % 3,
+                    Lean = (i % 3) - 1,
+                    Ammo = GameConfig.MagazineSize,
+                    Weapon = i % 2,
+                };
+            }
+            state.ProjectileCount = GameConfig.MaxProjectiles;
+            for (int i = 0; i < GameConfig.MaxProjectiles; i++)
+            {
+                state.Projectiles[i] = new ProjectileState
+                {
+                    Id = i + 1,
+                    OwnerId = (i % GameConfig.MaxPlayers) + 1,
+                    X = 500 + i * 20,
+                    Y = 500 + i * 15,
+                    VelX = 50,
+                    VelY = 0,
+                    LifeTicks = 100,
+                };
+            }
+            state.EventCount = GameConfig.MaxEventsPerTick;
+            for (int i = 0; i < GameConfig.MaxEventsPerTick; i++)
+            {
+                state.Events[i] = new GameEvent(GameEvent.Kill, i + 1, (i + 1) % GameConfig.MaxPlayers + 1, 9999);
+            }
+
+            string json = Wire.EncodeSnapshot(state);
+            int byteCount = System.Text.Encoding.UTF8.GetByteCount(json);
+            Assert.That(byteCount, Is.LessThan(GameConfig.MaxSnapshotMessageBytes));
+
+            var decoded = new GameState();
+            Assert.That(Wire.TryDecodeSnapshot(json, decoded), Is.True);
+            Assert.That(decoded.PlayerCount, Is.EqualTo(GameConfig.MaxPlayers));
+            Assert.That(decoded.ProjectileCount, Is.EqualTo(GameConfig.MaxProjectiles));
+            Assert.That(decoded.EventCount, Is.EqualTo(GameConfig.MaxEventsPerTick));
+        }
+    }
+}
