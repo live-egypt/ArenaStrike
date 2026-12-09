@@ -41,7 +41,7 @@ namespace ArenaStrike.Tests
         [Test]
         public void Hello_AcceptsJsonWhitespace()
         {
-            const string json = "{ \\n  \"v\" : 1, \\n  \"type\" : \"hello\", \\n  \"name\" : \"SmokeTest\" \\n}";
+            const string json = "{ \n  \"v\" : 1, \n  \"type\" : \"hello\", \n  \"name\" : \"SmokeTest\" \n}";
             Assert.That(Wire.TryGetMessageType(json, out string type), Is.True);
             Assert.That(type, Is.EqualTo("hello"));
             Assert.That(Wire.TryDecodeHello(json, out string name), Is.True);
