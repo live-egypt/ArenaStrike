@@ -332,9 +332,10 @@ namespace ArenaStrike.Core
 
         private static bool IsJsonValueTerminator(string json, int pos)
         {
+            while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
             if (pos >= json.Length) return true;
             char c = json[pos];
-            return c == ',' || c == '}' || c == ']' || IsJsonWhitespace(c);
+            return c == ',' || c == '}' || c == ']';
         }
 
         private static bool TryFindArrayObjects(string json, string key, out string[] objects)
