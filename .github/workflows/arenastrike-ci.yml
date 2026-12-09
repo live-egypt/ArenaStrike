@@ -23,7 +23,7 @@ jobs:
       - name: Build
         run: dotnet build ArenaStrike.sln -c Release --nologo -v q
       - name: Test
-        run: dotnet test ArenaStrike.sln -c Release --no-build --nologo -v q
+        run: dotnet test ArenaStrike.sln -c Release --no-build --nologo --logger "console;verbosity=detailed"
       - name: Verify repo invariants
         run: bash tools/verify-repo.sh
       - name: Smoke test (real server + real wire protocol)
