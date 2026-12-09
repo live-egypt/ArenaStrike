@@ -55,7 +55,9 @@ namespace ArenaStrike.Tests
                 return Wire.EncodeSnapshot(state);
             }
 
-            Assert.That(RunSimulation(), Is.EqualTo(RunSimulation()));
+            string firstRun = RunSimulation();
+            string secondRun = RunSimulation();
+            Assert.That(firstRun, Is.EqualTo(secondRun));
         }
     }
 }
