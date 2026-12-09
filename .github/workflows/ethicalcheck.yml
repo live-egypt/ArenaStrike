@@ -30,17 +30,21 @@ name: EthicalCheck-Workflow
 
 # Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
-  # Customize trigger events based on your DevSecOps processes.
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-  schedule:
-    - cron: '35 18 * * 2'
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+    inputs:
+      authorized:
+        description: "Confirm you own or are explicitly authorized to test the target"
+        required: true
+        default: false
+        type: boolean
+      oas_url:
+        description: "HTTPS URL for an ArenaStrike-owned OpenAPI specification"
+        required: true
+        type: string
+      email:
+        description: "Report recipient"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -50,20 +54,31 @@ jobs:
     permissions:
       security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
       actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
+    if: inputs.authorized == true
     steps:
+       - name: Validate target
+         shell: bash
+         env:
+           OAS_URL: ${{ inputs.oas_url }}
+         run: |
+           case "$OAS_URL" in
+             https://*) ;;
+             *) echo "Target must use HTTPS." >&2; exit 1 ;;
+           esac
+
        - name: EthicalCheck  Free & Automated API Security Testing Service
          uses: apisec-inc/ethicalcheck-action@005fac321dd843682b1af6b72f30caaf9952c641
          with:
           # The OpenAPI Specification URL or Swagger Path or Public Postman collection URL.
-          oas-url: "http://netbanking.apisec.ai:8080/v2/api-docs"
+          oas-url: ${{ inputs.oas_url }}
           # The email address to which the penetration test report will be sent.
-          email: "xxx@apisec.ai"
+          email: ${{ inputs.email }}
           sarif-result-file: "ethicalcheck-results.sarif"
 
        - name: Upload sarif file to repository
-         uses: github/codeql-action/upload-sarif@v3
+         uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
          with:
           sarif_file: ./ethicalcheck-results.sarif
 
