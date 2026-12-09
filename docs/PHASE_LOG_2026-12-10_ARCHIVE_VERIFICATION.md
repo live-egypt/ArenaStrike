@@ -91,3 +91,48 @@ The branch also has Unity test Assembly Definitions under `UnityClient/Assets/Te
 5. Unity workflow changes preserve manual publication gates, pinned tools, correct image tag and valid output paths.
 6. New branch CI passes; Unity Editor tests have non-zero discovered counts and pass once the maintainer configures a valid Unity license.
 7. Relevant specialists review networking/proxy, Unity/mobile, security and QA changes before any merge consideration.
+
+## Subsequent branch work — protocol parser hardening
+
+The attached ZIP remained unmodified and was not imported. Instead, a small, independently reviewed source change was applied to the existing PR branch because inspection found that scalar JSON fields accepted legal whitespace while snapshot array parsing still required compact `"key":[` syntax.
+
+Changes:
+- `src/ArenaStrike.Core/Wire.cs`: `TryFindArrayObjects` now locates the value through `TryFindValueStart`, accepts legal JSON whitespace before the array and around separators, parses object boundaries while respecting quoted/escaped characters, and rejects malformed array structure.
+- `TryFindString` now decodes the JSON escape set (`\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, and `\uXXXX`). The existing player-name validation still restricts accepted names to the approved ASCII set; decoding an escape does not widen that policy.
+- `tests/ArenaStrike.Tests/WireTests.cs`: added snapshot array whitespace, escaped-quote decoding, and Unicode-escape-before-name-validation tests.
+
+Source commits:
+- `7e697c38207dce7e660e9cc88679114683bf347b` — parser.
+- `09859a3db0aa5804da16e60bd074143b40e301ed` — regression tests (first attempt had malformed C# character literals).
+- `d14bdc9812453b07fc8c3c7bedf3eca0df2f2b5a` — corrected C# control-character literals (first test-file attempt still contained malformed string literals).
+- `e5fae06d4d25374e9c39bf17313bccbe2b754dfc` — corrected regression-test string literals.
+
+### Latest verified CI on source commit `e5fae06d4d25374e9c39bf17313bccbe2b754dfc`
+
+- **PASS — build:** CI run [48420401327](https://github.com/live-egypt/ArenaStrike/actions/runs/48420401327).
+- **PASS — NUnit:** 44/44 tests, including the three new JSON regression tests.
+- **PASS — repository invariant verifier.**
+- **PASS — real server/WebSocket smoke:** handshake, unjoined socket gets no snapshots, pending-join disconnect leaves no ghost player, duplicate hello creates one player, snapshot and pong received, invalid name rejected, and input rate limit enforced.
+
+The earlier failed runs on commits `09859a3...` and `d14bdc9...` are retained in Actions history; they are superseded by the green CI result on `e5fae06...`, not hidden or erased.
+
+### Unity status on the same PR head
+
+Unity workflow run [48420401273](https://github.com/live-egypt/ArenaStrike/actions/runs/48420401273) has:
+- Core DLL build: PASS.
+- .NET tests: PASS.
+- Unity EditMode/PlayMode runner: IN PROGRESS at the last observation.
+- Android/iOS build: not started; both jobs depend on successful Editor test job.
+
+A prior run log for the same workflow showed no configured Unity activation strategy (empty license/account secrets). No claim is made that Unity EditMode or PlayMode tests have passed. A maintainer must configure a valid Unity license in repository Actions secrets; credentials must not be shared in chat or committed.
+
+### Remaining source-level decision
+
+The current PR branch does not implement a per-IP connection counter. `Program.cs` currently does not pass a client address to `ConnectionManager`. The per-IP limiter described for the ZIP must not be copied without first defining the client-address source and trusted-proxy boundary. This remains BLOCKED pending networking/security design review; the existing global in-process connection cap remains separate.
+
+### PR governance
+
+- PR #4 remains OPEN and DRAFT.
+- No merge, release, package publication, deployment, secret change or infrastructure change was performed.
+- The ZIP hash mismatch remains unresolved. A matching archive must be re-uploaded before a future file-by-file sync.
+
