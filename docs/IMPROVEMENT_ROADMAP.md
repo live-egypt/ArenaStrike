@@ -131,7 +131,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - When a dependency is unavailable (Unity license, device, specialist reviewer, CAD sample, or required secret), record **BLOCKED** with the exact missing evidence. Do not fabricate results or silently skip the gate.
 - At each session boundary, leave the repository with a current phase log, a clear next action, and no uncommitted local-only changes.
 
-## Current blockers snapshot — 2026-12-09
+## Initial blockers snapshot — 2026-12-09 (historical, before the wire protocol fix)
 - PR #4 head `46d9e8a36f3ab9de3e06e47d04cf063856aa14d7`: .NET build PASS; 39/39 .NET tests PASS; repo verifier PASS; real WebSocket smoke FAIL while waiting for welcome after duplicate hello (run `48333483569`).
 - Unity run `48333483640`: Core DLL build PASS and .NET tests PASS; Unity tests BLOCKED/FAIL before test execution because GameCI requested a nonexistent `unityci/editor:ubuntu-6000.3.30f1-linux-il2cpp-3` image; Android/iOS jobs SKIPPED.
 - PR #4 has 11 unresolved automated security review threads. Each requires contextual triage.
@@ -139,3 +139,53 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - GHCR workflow currently publishes a moving `:latest` tag and runs on ordinary `main` pushes; this must be corrected before enabling publication.
 - `Program.cs` has no explicit trusted-proxy allowlist or WebSocket Origin policy. Production ingress remains a release blocker.
 - No merge, package publication, production deployment, or public competitive release is authorized by this roadmap.
+
+## Verification update — 2026-12-09
+
+### Verified evidence
+
+- **PR #4 head at the successful run:** `0950e09ffc5ab35693876d49b06a9a5af196a5de`.
+- **CI PASS:** [run 48413477370](https://github.com/live-egypt/ArenaStrike/actions/runs/48413477370) completed successfully. .NET build passed, **41/41 NUnit tests passed**, repository invariant verification passed, and the real WebSocket smoke test passed.
+- The WebSocket smoke evidence includes: handshake, no snapshot before hello, pending-join disconnect without a ghost player, whitespace-formatted hello, duplicate hello creating exactly one player, snapshot receipt, ping/pong, invalid-name rejection, and per-connection rate limiting.
+- The original wire-parser defect was root-caused: the parser assumed compact JSON property syntax while the smoke client emitted valid JSON with whitespace. The parser now accepts JSON whitespace and bounds integer parsing before multiplication; regression tests cover both.
+
+### Changes made after the verified CI commit — pending a fresh run
+
+- Unity workflow pins GameCI CLI `v0.1.77`, Unity editor `6000.3.30f1`, and image version `4.0.0`; test and iOS jobs use Linux images, Android IL2CPP uses the Windows runner/image.
+- The automatic APK-to-GitHub-Release job was removed. Mobile workflow now produces test/build artifacts only.
+- GHCR publishing is now `workflow_dispatch` only, requires the exact confirmation input `PUBLISH`, does not run on normal pushes/tags, does not publish `latest`, and records the pushed registry digest. No image was published.
+- Added Unity runtime, Editor, EditMode test, and PlayMode test assembly definitions with tracked metadata.
+- Pinned the DXF verifier to upstream commit `89e2aef4393a98691719ade57726f18026d3134c` and pinned the checkout/artifact actions. The CAD workflow remains manual and independent of game CI.
+- Recorded ADR-014 for the optional CI-only DXF/ACIS verifier and updated the Unity CI runbook and security permission policy.
+
+The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78a` was queued when this log was prepared. These workflow/asmdef changes are therefore **NOT VERIFIED** by Unity import, EditMode/PlayMode, Android, or iOS evidence yet. Do not infer success from the earlier .NET-only CI run.
+
+### Current blockers and required evidence
+
+1. **Unity activation:** a prior GameCI log showed `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` as empty. A maintainer must set the three repository Actions secrets securely; never send them through chat or commit them.
+2. **Unity assembly import:** new asmdefs must be imported by Unity 6000.3.30f1. Verify non-zero EditMode and PlayMode discovery counts, then pass both suites.
+3. **Android IL2CPP:** verify the Windows container workflow completes, outputs a non-empty APK, installs and launches on representative Android 12+ devices, and survives thermal/soak checks.
+4. **iOS:** verify Xcode project export, then use a macOS/Xcode signing lane and real iOS devices. Linux export is not a signed App Store build.
+5. **WebSocket hardening:** fragmentation, strict UTF-8 rejection, binary-frame rejection, oversized fragmented payload, slow readers, disconnect races, reconnect and network handover still require explicit tests.
+6. **Ingress and identity:** browser Origin allowlist, separate native-client policy, explicit trusted proxy addresses, TLS/WSS, identity/authentication, abuse controls and multi-instance limits remain release blockers.
+7. **Security workflows:** several repository/vendor scans still report failures or startup failures. Their individual logs and permissions must be triaged; no finding is dismissed without evidence.
+8. **Release operations:** no production image, release, deployment, secret rotation or merge is authorized by this phase.
+
+### Similar-project research — reuse patterns, not stacks
+
+- [OVERRUN](https://github.com/Mahdi-mortazavi/overrun) demonstrates a pure shared simulation used by client and authoritative server, and procedural content/AI ideas. Its JavaScript/Cloudflare implementation is a reference, not a dependency.
+- [NetArena-Netcode](https://github.com/Ashlay83/NetArena-Netcode) documents prediction, reconciliation, lag compensation, delta snapshots, replay determinism, bot load tests, network impairment and operational metrics. Treat its proposed multi-service stack as a comparison only; do not port Redis, MongoDB, TypeScript or WebSocket libraries into ArenaStrike without measured need and an ADR.
+- [Colyseus load testing](https://docs.colyseus.io/tools/loadtest) is useful for the methodology: scripted virtual clients, multi-process load generation, and monitoring the load generator itself so it does not become the bottleneck. Implement an ArenaStrike-native C# headless client against the real protocol rather than adopting the Colyseus stack.
+- [GameCI Test Runner](https://game.ci/docs/github/test-runner/) and [Builder](https://game.ci/docs/github/builder/) document pinned CLI/editor versions and configurable container image versions. The runner must have a valid Unity license and real test assemblies before its green result is meaningful.
+- [Microsoft forwarded-header guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0) reinforces that only explicitly trusted proxies should supply forwarded client/scheme data.
+
+### Next sequence
+
+1. Confirm latest CI and workflow YAML validity.
+2. Fix any Unity import/assembly errors until EditMode and PlayMode both pass.
+3. Capture Android/iOS CI and device evidence; keep mobile performance optimization measurement-driven.
+4. Add server protocol fuzz/edge-case and deterministic replay suites.
+5. Implement auth, ingress policy, trusted proxy configuration and observability under specialist review.
+6. Run multi-client load, latency/jitter/loss and soak profiles; record p50/p95/p99 CPU/memory/bandwidth/tick data before tuning.
+7. Request human networking, Unity/mobile, security and QA review before changing PR #4 from draft or considering merge.
+
