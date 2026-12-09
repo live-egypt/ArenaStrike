@@ -271,22 +271,61 @@ namespace ArenaStrike.Core
             if (!TryFindValueStart(json, key, out int pos)) return false;
             if (pos >= json.Length || json[pos] != '"') return false;
 
-            int start = ++pos;
+            pos++;
+            StringBuilder decoded = new StringBuilder();
             while (pos < json.Length)
             {
-                char c = json[pos];
+                char c = json[pos++];
                 if (c == '"')
                 {
-                    if (!IsJsonValueTerminator(json, pos + 1)) return false;
-                    value = json.Substring(start, pos - start);
+                    if (!IsJsonValueTerminator(json, pos)) return false;
+                    value = decoded.ToString();
                     return true;
                 }
-                // Protocol string fields currently use a restricted ASCII alphabet.
-                // Reject escapes/control characters rather than partially decoding them.
-                if (c == '\\' || c < 0x20) return false;
-                pos++;
+                if (c < 0x20) return false;
+                if (c != '\\')
+                {
+                    decoded.Append(c);
+                    continue;
+                }
+                if (pos >= json.Length) return false;
+
+                char escape = json[pos++];
+                switch (escape)
+                {
+                    case '"': decoded.Append('"'); break;
+                    case '\\': decoded.Append('\\'); break;
+                    case '/': decoded.Append('/'); break;
+                    case 'b': decoded.Append('\\b'); break;
+                    case 'f': decoded.Append('\\f'); break;
+                    case 'n': decoded.Append('\\n'); break;
+                    case 'r': decoded.Append('\\r'); break;
+                    case 't': decoded.Append('\\t'); break;
+                    case 'u':
+                        if (pos + 4 > json.Length) return false;
+                        int code = 0;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            int digit = HexValue(json[pos + i]);
+                            if (digit < 0) return false;
+                            code = (code << 4) | digit;
+                        }
+                        pos += 4;
+                        decoded.Append((char)code);
+                        break;
+                    default:
+                        return false;
+                }
             }
             return false;
+        }
+
+        private static int HexValue(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return -1;
         }
 
         private static bool TryFindValueStart(string json, string key, out int valueStart)
@@ -341,30 +380,74 @@ namespace ArenaStrike.Core
         private static bool TryFindArrayObjects(string json, string key, out string[] objects)
         {
             objects = new string[0];
-            string needle = "\"" + key + "\":[";
-            int idx = json.IndexOf(needle, StringComparison.Ordinal);
-            if (idx < 0) return false;
-            int pos = idx + needle.Length;
-            int close = json.IndexOf(']', pos);
-            if (close < 0) return false;
-            if (close == pos)
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+            if (pos >= json.Length || json[pos] != '[') return false;
+            pos++;
+
+            while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+            if (pos < json.Length && json[pos] == ']')
             {
-                objects = new string[0];
-                return true;
+                return IsJsonValueTerminator(json, pos + 1);
             }
+
             System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
-            int i = pos;
-            while (i < close)
+            while (pos < json.Length)
             {
-                int open = json.IndexOf('{', i, close - i);
-                if (open < 0) break;
-                int end = json.IndexOf('}', open);
-                if (end < 0 || end > close) return false;
-                list.Add(json.Substring(open, end - open + 1));
-                i = end + 1;
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                if (pos >= json.Length || json[pos] != '{') return false;
+
+                int objectStart = pos;
+                int depth = 0;
+                bool inString = false;
+                bool escaped = false;
+                bool closed = false;
+
+                for (; pos < json.Length; pos++)
+                {
+                    char current = json[pos];
+                    if (inString)
+                    {
+                        if (escaped) escaped = false;
+                        else if (current == '\\') escaped = true;
+                        else if (current == '"') inString = false;
+                        continue;
+                    }
+
+                    if (current == '"')
+                    {
+                        inString = true;
+                    }
+                    else if (current == '{')
+                    {
+                        depth++;
+                    }
+                    else if (current == '}')
+                    {
+                        depth--;
+                        if (depth < 0) return false;
+                        if (depth == 0)
+                        {
+                            pos++;
+                            closed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!closed || inString || escaped) return false;
+                list.Add(json.Substring(objectStart, pos - objectStart));
+
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                if (pos >= json.Length) return false;
+                if (json[pos] == ']')
+                {
+                    objects = list.ToArray();
+                    return IsJsonValueTerminator(json, pos + 1);
+                }
+                if (json[pos] != ',') return false;
+                pos++;
             }
-            objects = list.ToArray();
-            return true;
+            return false;
         }
     }
 }
