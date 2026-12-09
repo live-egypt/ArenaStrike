@@ -151,7 +151,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 
 ### Changes made after the verified CI commit — pending a fresh run
 
-- Unity workflow pins GameCI CLI `v0.1.77`, Unity editor `6000.3.30f1`, and image version `4.0.0`; test and iOS jobs use Linux images, Android IL2CPP uses the Windows runner/image.
+- Unity workflow (`.github/workflows/arenastrike-unity-mobile.yml`) pins GameCI CLI `v0.1.77`, Unity editor `6000.3.30f1`, and container image version `4`; test and iOS jobs use Linux images, Android IL2CPP uses the Windows runner/image.
 - The automatic APK-to-GitHub-Release job was removed. Mobile workflow now produces test/build artifacts only.
 - GHCR publishing is now `workflow_dispatch` only, requires the exact confirmation input `PUBLISH`, does not run on normal pushes/tags, does not publish `latest`, and records the pushed registry digest. No image was published.
 - Added Unity runtime, Editor, EditMode test, and PlayMode test assembly definitions with tracked metadata.
@@ -198,3 +198,13 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - Per-IP connection limiting remains a separate blocked design item because the current server endpoint does not pass the client IP into `ConnectionManager`; proxy trust and forwarded-address policy must be resolved first.
 - PR #4 remains draft; no merge or publication. See `docs/PHASE_LOG_2026-12-10_ARCHIVE_VERIFICATION.md` for the exact archive and CI evidence.
 
+
+
+## Verification update — 2026-12-10 — Enhanced v2 archive
+
+- **Archive identity/integrity PASS:** `ArenaStrike-Enhanced-v2.zip`, actual SHA-256 `cce7ddfc8769ca79af52f7a752aa43f264eec68c6d5c8406a1b88f8be4efb8c7`, 133,236 bytes, 132 ZIP entries, 349,457 expanded bytes. ZIP integrity and path/symlink checks passed. `python tools/verify-repo.py` returned `VERIFY PASSED` in an isolated temporary extraction.
+- **Selective source sync NOT APPLIED:** the archive's wire parser is weaker than the already-tested PR implementation; the archive's Unity workflow would reintroduce tag-triggered GitHub Release creation and `contents: write`; and its per-IP limiter lacks an adequately safe address/trust boundary and bounded counter lifecycle. The review and exact acceptance rationale are in `docs/PHASE_LOG_2026-12-10_ARCHIVE_V2_REVIEW.md`.
+- **Current PR #4 Core CI PASS:** run [48420737188](https://github.com/live-egypt/ArenaStrike/actions/runs/48420737188), build + 44/44 NUnit + invariant verifier + real WebSocket smoke.
+- **Unity BLOCKED:** run [48420737184](https://github.com/live-egypt/ArenaStrike/actions/runs/48420737184) built Core and passed .NET tests, then failed before Unity test discovery because GameCI had no license activation strategy. Android/iOS jobs were skipped.
+- **Security coverage PARTIAL:** MobSF, Microsoft Defender, Codacy, DevSkim, OSSAR, Bearer, Bandit and PSScriptAnalyzer passed. SecurityCodeScan, OSV-Scanner, Hadolint, njsscan and Security failed at startup without job records. Contrast failed because the workflow still references a placeholder JAR and lacks required organization configuration. These failures are not clean scans.
+- PR #4 remains OPEN/DRAFT; 11 DevSkim threads remain unresolved; no qualified specialist approval is recorded. PR #3 remains separate. No merge, release, package publication, deployment, or change to `main` occurred.
