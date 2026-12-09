@@ -40,3 +40,9 @@ bash tools/build-core-dll.sh
 | `UnityClient/` | عميل Unity 6.3 (`6000.3.30f1`) للموبايل مع واجهة اللمس والصوتيات والعالم ثلاثي الأبعاد. |
 | `.github/workflows/` | خطوط CI/CD لبناء واختبار `.NET` وتوليد **Android 12+ APK** وتصدير **iOS** تلقائياً. |
 | `docs/` | التوثيق المعماري، البروتوكول، الأمان، قواعد العالم (`WORLD-RULES.md`)، وخارطة الطريق التجارية (`COMMERCIAL-ROADMAP.md`). |
+
+## تعليمات التطوير وإدارة المشروع
+- تعليمات دائمة للمساهمين والوكلاء: [AGENTS.md](AGENTS.md).
+- تعليمات جاهزة للصقها في Project instructions داخل ChatGPT: [docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md](docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md).
+- خارطة التحسين المرحلية: [docs/IMPROVEMENT_ROADMAP.md](docs/IMPROVEMENT_ROADMAP.md).
+- سجل نتائج المرحلة الحالي: [docs/PHASE_LOG_2026-12-09.md](docs/PHASE_LOG_2026-12-09.md).
