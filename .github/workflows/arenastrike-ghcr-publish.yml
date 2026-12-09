@@ -9,7 +9,7 @@ on:
     paths:
       - "src/ArenaStrike.Core/**"
       - "src/ArenaStrike.Server/**"
-      - ".github/workflows/ghcr-publish.yml"
+      - ".github/workflows/arenastrike-ghcr-publish.yml"
 
 permissions:
   contents: read
