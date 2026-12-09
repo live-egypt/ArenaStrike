@@ -1,0 +1,41 @@
+name: DXF ACIS 3DSOLID Manifold Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Repository-relative path to a .dxf, .sat, or .sab file"
+        required: true
+        type: string
+      include-blocks:
+        description: "Include ACIS bodies defined inside DXF BLOCKS sections"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  verify-cad:
+    name: Verify ACIS manifold geometry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: DXF ACIS 3DSOLID Manifold Verifier
+        id: verify
+        uses: Inception-Engine-Systems/dxf-acis@v0.1.0
+        with:
+          file: ${{ inputs.file }}
+          include-blocks: ${{ inputs.include-blocks }}
+          json-output: dxf-acis-report.json
+
+      - name: Upload manifold verification report
+        if: always() && hashFiles('dxf-acis-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dxf-acis-manifold-report
+          path: dxf-acis-report.json
+          if-no-files-found: ignore
