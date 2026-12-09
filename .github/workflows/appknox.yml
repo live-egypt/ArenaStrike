@@ -1,54 +1,74 @@
-# This workflow uses actions that are not certified by GitHub. They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support documentation.
-#
-# Appknox: Leader in Mobile Application Security Testing Solutions <https://www.appknox.com/>
-#
-# To use this workflow, you must be an existing Appknox customer with GitHub Advanced Security (GHAS) enabled for your
-# repository.
-#
-# If you *are not* an existing customer, click here to contact us for licensing and pricing details:
-# <https://www.appknox.com/free-trial>.
-#
-# Instructions:
-#
-# 1. In your repository settings, navigate to 'Secrets' and click on 'New repository secret.' Name the
-#    secret APPKNOX_ACCESS_TOKEN and paste your appknox user token into the value field. If you don't have a appknox token
-#    or need to generate a new one for GitHub, visit the Appknox Platform, go to Account Settings->Developer Settings
-#    and create a token labeled GitHub
-#
-# 2. Refer to the detailed workflow below, make any required adjustments, and then save it to your repository. After the
-#    action executes, check the 'Security' tab for results
-
-name: Appknox
+name: Appknox Android artifact security scan
 
 on:
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  workflow_run:
+    workflows:
+      - Unity Mobile Build (Android 12+ & iOS)
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   appknox:
-    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - name: Check Appknox configuration
+        id: config
+        shell: bash
+        env:
+          APPKNOX_ACCESS_TOKEN: ${{ secrets.APPKNOX_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$APPKNOX_ACCESS_TOKEN" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Appknox scan NOT RUN: APPKNOX_ACCESS_TOKEN is not configured."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Check out the exact source commit
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Build the app
-        run: ./gradlew build                                         # Update this to build your Android or iOS application
+      - name: Download APK from the successful Unity workflow
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ArenaStrike-Android12-APK
+          path: artifacts/android
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Appknox GitHub action
+      - name: Verify APK artifact
+        if: steps.config.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s artifacts/android/ArenaStrike.apk
+
+      - name: Scan APK with Appknox
+        if: steps.config.outputs.enabled == 'true'
         uses: appknox/appknox-github-action@b7d2bfb2321d5544e97bffcba48557234ab953a4
         with:
           appknox_access_token: ${{ secrets.APPKNOX_ACCESS_TOKEN }}
-          file_path: app/build/outputs/apk/debug/app-debug.apk        # Specify the path to your .ipa or .apk here
-          risk_threshold: MEDIUM                                      # Update this to desired risk threshold [LOW, MEDIUM, HIGH, CRITICAL]
+          file_path: artifacts/android/ArenaStrike.apk
+          risk_threshold: MEDIUM
           sarif: Enable
 
-      - name: Upload SARIF to GHAS
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Upload Appknox SARIF
+        if: steps.config.outputs.enabled == 'true' && hashFiles('report.sarif') != ''
+        uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         with:
           sarif_file: report.sarif
