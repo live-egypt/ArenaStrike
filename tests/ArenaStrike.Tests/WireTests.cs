@@ -93,13 +93,13 @@ namespace ArenaStrike.Tests
             Simulation.TryAddPlayer(source, out _);
 
             string json = Wire.EncodeSnapshot(source)
-                .Replace("\\"p\\":[", "\\"p\\" : [ \\n")
-                .Replace("],\\"j\\":[", " ] , \\"j\\" : [ \\n")
-                .Replace("],\\"e\\":[", " ] , \\"e\\" : [ \\n");
+                .Replace("\"p\":[", "\"p\" : [ \n")
+                .Replace("],\"j\":[", " ] , \"j\" : [ \n")
+                .Replace("],\"e\":[", " ] , \"e\" : [ \n");
 
-            Assert.That(json, Does.Contain("\\"p\\" : ["));
-            Assert.That(json, Does.Contain("\\"j\\" : ["));
-            Assert.That(json, Does.Contain("\\"e\\" : ["));
+            Assert.That(json, Does.Contain("\"p\" : ["));
+            Assert.That(json, Does.Contain("\"j\" : ["));
+            Assert.That(json, Does.Contain("\"e\" : ["));
 
             var decoded = new GameState();
             Assert.That(Wire.TryDecodeSnapshot(json, decoded), Is.True);
@@ -111,15 +111,15 @@ namespace ArenaStrike.Tests
         [Test]
         public void TryGetMessageType_DecodesEscapedJsonQuote()
         {
-            const string json = "{\\"type\\":\\"he\\\\\\"llo\\"}";
+            const string json = "{\"type\":\"he\\\"llo\"}";
             Assert.That(Wire.TryGetMessageType(json, out string type), Is.True);
-            Assert.That(type, Is.EqualTo("he\\"llo"));
+            Assert.That(type, Is.EqualTo("he\"llo"));
         }
 
         [Test]
         public void Hello_DecodesUnicodeEscapeBeforeNameValidation()
         {
-            const string json = "{\\"v\\":1,\\"type\\":\\"hello\\",\\"name\\":\\"\\\\u0050layer_1\\"}";
+            const string json = "{\"v\":1,\"type\":\"hello\",\"name\":\"\\u0050layer_1\"}";
             Assert.That(Wire.TryDecodeHello(json, out string name), Is.True);
             Assert.That(name, Is.EqualTo("Player_1"));
         }
