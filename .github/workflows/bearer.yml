@@ -23,10 +23,10 @@ permissions:
 
 jobs:
   bearer:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       # Checkout project source
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Scan code using Bearer CLI
       - name: Run Report
         id: report
@@ -36,8 +36,35 @@ jobs:
           format: sarif
           output: results.sarif
           exit-code: 0
+      # Bearer may emit null for an empty SARIF results collection.
+      # Normalize only null/missing results to [] without dropping findings.
+      - name: Normalize SARIF empty results
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          source = Path("results.sarif")
+          if not source.is_file():
+              raise SystemExit("Bearer SARIF output is missing")
+          document = json.loads(source.read_text(encoding="utf-8"))
+          runs = document.get("runs")
+          if not isinstance(runs, list):
+              raise SystemExit("Bearer SARIF has no valid runs array")
+          for run in runs:
+              if not isinstance(run, dict):
+                  raise SystemExit("Bearer SARIF contains an invalid run")
+              if run.get("results") is None:
+                  run["results"] = []
+          Path("results.normalized.sarif").write_text(
+              json.dumps(document, ensure_ascii=False), encoding="utf-8"
+          )
+          PY
+
       # Upload SARIF file generated in previous step
       - name: Upload SARIF file
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         with:
-          sarif_file: results.sarif
+          sarif_file: results.normalized.sarif
