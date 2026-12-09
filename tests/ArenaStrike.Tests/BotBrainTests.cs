@@ -80,7 +80,9 @@ namespace ArenaStrike.Tests
                 return Wire.EncodeSnapshot(s);
             }
 
-            Assert.That(RunBots(), Is.EqualTo(RunBots()));
+            string firstRun = RunBots();
+            string secondRun = RunBots();
+            Assert.That(firstRun, Is.EqualTo(secondRun));
         }
 
         [Test]
