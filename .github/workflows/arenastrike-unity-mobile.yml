@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-core-and-test:
-    runs-on: ubuntu-24.04
+    runs-on: windows-2022
     permissions:
       contents: read
     steps:
@@ -52,6 +52,9 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityClient
+          unityVersion: "6000.3.30f1"
+          cliVersion: "v0.1.77"
+          containerRegistryImageVersion: "4.0.0"
           testMode: all
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
@@ -95,6 +98,10 @@ jobs:
         with:
           projectPath: UnityClient
           targetPlatform: Android
+          unityVersion: "6000.3.30f1"
+          cliVersion: "v0.1.77"
+          containerRegistryImageVersion: "4.0.0"
+          dockerIsolationMode: hyperv
           buildsPath: Build
           androidExportType: androidPackage
           buildMethod: ArenaStrike.Client.Editor.MobileBuild.BuildAndroidApk
@@ -142,6 +149,9 @@ jobs:
         with:
           projectPath: UnityClient
           targetPlatform: iOS
+          unityVersion: "6000.3.30f1"
+          cliVersion: "v0.1.77"
+          containerRegistryImageVersion: "4.0.0"
           buildsPath: Build
           buildMethod: ArenaStrike.Client.Editor.MobileBuild.BuildIosProject
           allowDirtyBuild: true
@@ -154,22 +164,3 @@ jobs:
         with:
           name: ArenaStrike-iOS-Xcode
           path: Build/iOS
-
-  publish-release-apk:
-    needs: build-android-apk
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Download APK & Publish GitHub Release (gh CLI only)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          TAG_NAME: ${{ github.ref_name }}
-        run: |
-          mkdir -p dist
-          gh run download "$RUN_ID" -n ArenaStrike-Android12-APK -D dist
-          gh release create "$TAG_NAME" dist/*.apk --title "ArenaStrike $TAG_NAME" --generate-notes
