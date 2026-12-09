@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-core-and-test:
-    runs-on: windows-2022
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -68,7 +68,7 @@ jobs:
   build-android-apk:
     needs: build-core-and-test
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
+    runs-on: windows-2022
     permissions:
       contents: read
     steps:
@@ -108,7 +108,8 @@ jobs:
           allowDirtyBuild: true
 
       - name: Verify Android output
-        run: test -s Build/Android/ArenaStrike.apk
+        shell: pwsh
+        run: if (!(Test-Path -Path "Build/Android/ArenaStrike.apk" -PathType Leaf)) { throw "Android APK was not created" }
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
