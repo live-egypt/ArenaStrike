@@ -165,3 +165,10 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** `BotBrain.cs` lives in `ArenaStrike.Core`, uses integer-only math (`int`/`long`), implements 3 tactical roles (`Aggressor`, `Flanker`, `Guardian`), and emits standard `InputCommand`s processed identically to human inputs.
 - **Consequences:** Bot behavior is 100% deterministic across `.NET 10` and `Unity IL2CPP`, enabling both Offline AI Trial mode on mobile and deterministic NUnit stress tests.
 - **What would change it:** Introducing non-deterministic ML inference or server-only navmesh pathfinding outside Core.
+
+## ADR-013: Temporary migration branches only during the source import
+
+- **Context:** ADR-001 defines `main` as the sole long-term integration branch, while the Phase 2 source import and the DXF workflow were prepared on two temporary branches (`import/phase2-source` and `automation/dxf-acis-manifold-verifier`). The mismatch makes the repository policy ambiguous.
+- **Decision:** ADR-001 remains the permanent branch policy. The already-open PR #3 and PR #4 are explicit, time-limited migration exceptions only. They must target `main`, remain separate review units, and must not be merged without passing their own required checks and explicit maintainer approval. No new long-lived development branches are permitted. After these migration PRs are resolved, new work is submitted as short-lived PRs targeting `main`; the branch is deleted after merge or closure.
+- **Consequences:** The repository can finish the current import without normalizing permanent feature branches. The exception does not authorize direct pushes to `main`, force-pushes, auto-merge, or release publication. PR #3 and PR #4 remain independent; a CAD workflow does not become a dependency of game CI.
+- **What would change it:** A documented second supported deployment line with an independent release cadence, approved by the maintainer and recorded as a new ADR.
