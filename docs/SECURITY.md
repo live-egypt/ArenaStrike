@@ -39,9 +39,7 @@
 2. **Never use `ubuntu-latest`.** Pin `ubuntu-24.04`.
 3. **Every `uses:` line must be `@<40-hex-SHA> # vX.Y.Z`.** No tags, no
    branches, no `@main`. Dependabot rewrites the SHA + comment together.
-4. **`permissions: contents: read`** on every workflow and every job that
-   needs it. No job gets `write` unless it has a documented reason
-   (none do in v1).
+4. **Least-privilege permissions.** Use `contents: read` by default. The only planned write exception is the manual GHCR publish job: `packages: write` is scoped to that job, the workflow is `workflow_dispatch` only, and its `confirmation` input must equal `PUBLISH`. No automatic publication on branch pushes/tags, no `contents: write`, and no `latest` tag. Do not invoke this workflow without explicit maintainer approval.
 5. **No secrets in logs.** Logs go to stdout. Never log a full message,
    a token, or a connection string. The server logs player id + validated
    name only.
@@ -54,3 +52,12 @@
 Security issues are not filed as public GitHub issues. See `CONTRIBUTING.md`
 for the private reporting path. Do not paste secrets into issues, PRs,
 or chat - rotate them immediately if you do (see RUNBOOK.md).
+
+## Manual package publication gate
+
+The GHCR workflow is a manually invoked operation, not part of CI or a release
+trigger. It publishes only the source commit tag and writes the resulting
+registry digest to the workflow summary. The human operator must review the
+source SHA and CI/security evidence before entering the exact confirmation
+word `PUBLISH`. This repository has not authorized an actual publication.
+
