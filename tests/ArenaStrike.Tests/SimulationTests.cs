@@ -308,6 +308,8 @@ namespace ArenaStrike.Tests
             Simulation.Step(state, sprintFire, new[] { p1 }, 1);
             Assert.That(state.ProjectileCount, Is.EqualTo(0));
 
+            // Reload is only accepted when the magazine is not already full.
+            state.Players[idx].Ammo = GameConfig.MagazineSize - 1;
             var reloadFire = new[] { new InputCommand(2, 0, 0, true, GameConfig.StanceStand, 0, false, true, 0) };
             Simulation.Step(state, reloadFire, new[] { p1 }, 1);
             Assert.That(state.ProjectileCount, Is.EqualTo(0));
