@@ -1,0 +1,22 @@
+{
+  "name": "ArenaStrike.Client.Tests.EditMode",
+  "rootNamespace": "ArenaStrike.Client.Tests",
+  "references": [
+    "ArenaStrike.Client",
+    "ArenaStrike.Client.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}
