@@ -172,3 +172,13 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** ADR-001 remains the permanent branch policy. The already-open PR #3 and PR #4 are explicit, time-limited migration exceptions only. They must target `main`, remain separate review units, and must not be merged without passing their own required checks and explicit maintainer approval. No new long-lived development branches are permitted. After these migration PRs are resolved, new work is submitted as short-lived PRs targeting `main`; the branch is deleted after merge or closure.
 - **Consequences:** The repository can finish the current import without normalizing permanent feature branches. The exception does not authorize direct pushes to `main`, force-pushes, auto-merge, or release publication. PR #3 and PR #4 remain independent; a CAD workflow does not become a dependency of game CI.
 - **What would change it:** A documented second supported deployment line with an independent release cadence, approved by the maintainer and recorded as a new ADR.
+
+---
+
+## ADR-014: Optional manual DXF / ACIS manifold verification (CI only)
+
+- **Context:** ArenaStrike may receive CAD-authored geometry, but the repository currently has no canonical DXF/SAT/SAB asset or approved conversion pipeline. A CAD parser must not become a runtime or gameplay dependency.
+- **Decision:** Keep the DXF ACIS manifold verifier as a separate, manually dispatched GitHub Actions workflow. Pin Inception-Engine-Systems/dxf-acis to commit 89e2aef4393a98691719ade57726f18026d3134c (v0.1.0). The workflow accepts a repository-relative DXF/SAT/SAB path, optionally includes BLOCKS, and uploads the JSON report. It is not a dependency of .NET CI, Unity CI, the game server, or the client.
+- **Provenance:** The upstream project declares LGPL-2.1-or-later. The action is referenced as an external CI action; no parser source is copied into ArenaStrike and no LGPL code is linked into the game binaries. Re-check the exact upstream license and commit before upgrading the action.
+- **Consequences:** Geometry acceptance remains blocked until a representative, licensed CAD fixture is committed and the action's manifold/unsupported-entity behavior is reviewed by a CAD/geometry specialist. A passing manifold report does not prove collision suitability, gameplay fairness, navmesh quality, polygon budget, or mobile rendering performance.
+- **What would change it:** A production CAD content pipeline with approved source assets, deterministic geometry conversion, collision simplification, provenance/rights review, and map-build tests. Only then should CAD processing become part of an asset validation pipeline; it must still remain outside ArenaStrike.Core.
