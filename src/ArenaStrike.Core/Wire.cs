@@ -242,24 +242,24 @@ namespace ArenaStrike.Core
         private static bool TryFindInt(string json, string key, out int value)
         {
             value = 0;
-            string needle = "\"" + key + "\":";
-            int idx = json.IndexOf(needle, StringComparison.Ordinal);
-            if (idx < 0) return false;
-            int pos = idx + needle.Length;
-            while (pos < json.Length && (json[pos] == ' ' || json[pos] == '\t')) pos++;
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+
             bool neg = false;
             if (pos < json.Length && json[pos] == '-') { neg = true; pos++; }
-            if (pos >= json.Length) return false;
-            if (json[pos] < '0' || json[pos] > '9') return false;
+            long limit = neg ? 2147483648L : 2147483647L;
             long acc = 0;
+            int digits = 0;
             while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
             {
-                acc = acc * 10 + (json[pos] - '0');
-                if (acc > 2147483648L) return false;
+                int digit = json[pos] - '0';
+                // Check before multiplying so arbitrarily long input cannot overflow Int64.
+                if (acc > (limit - digit) / 10L) return false;
+                acc = acc * 10L + digit;
                 pos++;
+                digits++;
             }
-            long limit = neg ? 2147483648L : 2147483647L;
-            if (acc > limit) return false;
+            if (digits == 0 || !IsJsonValueTerminator(json, pos)) return false;
+
             if (neg) acc = -acc;
             value = (int)acc;
             return true;
@@ -268,14 +268,73 @@ namespace ArenaStrike.Core
         private static bool TryFindString(string json, string key, out string value)
         {
             value = "";
-            string needle = "\"" + key + "\":\"";
-            int idx = json.IndexOf(needle, StringComparison.Ordinal);
-            if (idx < 0) return false;
-            int start = idx + needle.Length;
-            int end = json.IndexOf('"', start);
-            if (end < 0) return false;
-            value = json.Substring(start, end - start);
-            return true;
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+            if (pos >= json.Length || json[pos] != '"') return false;
+
+            int start = ++pos;
+            while (pos < json.Length)
+            {
+                char c = json[pos];
+                if (c == '"')
+                {
+                    if (!IsJsonValueTerminator(json, pos + 1)) return false;
+                    value = json.Substring(start, pos - start);
+                    return true;
+                }
+                // Protocol string fields currently use a restricted ASCII alphabet.
+                // Reject escapes/control characters rather than partially decoding them.
+                if (c == '\\' || c < 0x20) return false;
+                pos++;
+            }
+            return false;
+        }
+
+        private static bool TryFindValueStart(string json, string key, out int valueStart)
+        {
+            valueStart = 0;
+            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(key)) return false;
+
+            string needle = "\"" + key + "\"";
+            int searchIndex = 0;
+            while (searchIndex < json.Length)
+            {
+                int idx = json.IndexOf(needle, searchIndex, StringComparison.Ordinal);
+                if (idx < 0) return false;
+
+                int previous = idx - 1;
+                while (previous >= 0 && IsJsonWhitespace(json[previous])) previous--;
+                if (previous >= 0 && json[previous] != '{' && json[previous] != ',')
+                {
+                    searchIndex = idx + needle.Length;
+                    continue;
+                }
+
+                int pos = idx + needle.Length;
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                if (pos >= json.Length || json[pos] != ':')
+                {
+                    searchIndex = idx + needle.Length;
+                    continue;
+                }
+
+                pos++;
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                valueStart = pos;
+                return true;
+            }
+            return false;
+        }
+
+        private static bool IsJsonWhitespace(char c)
+        {
+            return c == ' ' || c == '\\t' || c == '\\r' || c == '\\n';
+        }
+
+        private static bool IsJsonValueTerminator(string json, int pos)
+        {
+            if (pos >= json.Length) return true;
+            char c = json[pos];
+            return c == ',' || c == '}' || c == ']' || IsJsonWhitespace(c);
         }
 
         private static bool TryFindArrayObjects(string json, string key, out string[] objects)
