@@ -151,7 +151,9 @@ namespace ArenaStrike.Tests
                 for (int i = 0; i < 20; i++) Simulation.Step(s, inputs, ids, 2);
                 return Wire.EncodeSnapshot(s);
             }
-            Assert.That(Run(), Is.EqualTo(Run()));
+            string firstRun = Run();
+            string secondRun = Run();
+            Assert.That(firstRun, Is.EqualTo(secondRun));
         }
 
         [Test]
