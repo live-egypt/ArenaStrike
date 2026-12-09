@@ -45,7 +45,7 @@ namespace ArenaStrike.Server
                 {
                     if (socket.State == WebSocketState.Open)
                     {
-                        await socket.CloseAsync(WebSocketCloseStatus.TryAgainLater, "server busy", ct);
+                        await socket.CloseAsync(WebSocketCloseStatus.EndpointUnavailable, "server busy", ct);
                     }
                 }
                 catch (Exception) { /* Socket may already be closed. */ }
