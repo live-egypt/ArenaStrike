@@ -296,11 +296,11 @@ namespace ArenaStrike.Core
                     case '"': decoded.Append('"'); break;
                     case '\\': decoded.Append('\\'); break;
                     case '/': decoded.Append('/'); break;
-                    case 'b': decoded.Append('\\b'); break;
-                    case 'f': decoded.Append('\\f'); break;
-                    case 'n': decoded.Append('\\n'); break;
-                    case 'r': decoded.Append('\\r'); break;
-                    case 't': decoded.Append('\\t'); break;
+                    case 'b': decoded.Append('\b'); break;
+                    case 'f': decoded.Append('\f'); break;
+                    case 'n': decoded.Append('\n'); break;
+                    case 'r': decoded.Append('\r'); break;
+                    case 't': decoded.Append('\t'); break;
                     case 'u':
                         if (pos + 4 > json.Length) return false;
                         int code = 0;
