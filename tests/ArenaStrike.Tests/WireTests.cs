@@ -39,6 +39,27 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void Hello_AcceptsJsonWhitespace()
+        {
+            const string json = "{ \\n  \"v\" : 1, \\n  \"type\" : \"hello\", \\n  \"name\" : \"SmokeTest\" \\n}";
+            Assert.That(Wire.TryGetMessageType(json, out string type), Is.True);
+            Assert.That(type, Is.EqualTo("hello"));
+            Assert.That(Wire.TryDecodeHello(json, out string name), Is.True);
+            Assert.That(name, Is.EqualTo("SmokeTest"));
+        }
+
+        [Test]
+        public void Input_AcceptsJsonWhitespace()
+        {
+            const string json = "{ \"v\" : 1, \"type\" : \"input\", \"t\" : 42, \"x\" : -1, \"y\" : 1, \"f\" : 1 }";
+            Assert.That(Wire.TryDecodeInput(json, out InputCommand decoded), Is.True);
+            Assert.That(decoded.Tick, Is.EqualTo(42u));
+            Assert.That(decoded.MoveX, Is.EqualTo(-1));
+            Assert.That(decoded.MoveY, Is.EqualTo(1));
+            Assert.That(decoded.Fire, Is.True);
+        }
+
+        [Test]
         public void Snapshot_RoundTrip_PreservesState()
         {
             var state = new GameState();
@@ -89,6 +110,8 @@ namespace ArenaStrike.Tests
         {
             string overflowJson = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":2147483648,\"y\":0,\"f\":0}";
             Assert.That(Wire.TryDecodeInput(overflowJson, out _), Is.False);
+            string longOverflowJson = "{\\"v\\":1,\\"type\\":\\"input\\",\\"t\\":1,\\"x\\":999999999999999999999999999999999999999999999999999999999999,\\"y\\":0,\\"f\\":0}";
+            Assert.That(Wire.TryDecodeInput(longOverflowJson, out _), Is.False);
         }
 
         [Test]
