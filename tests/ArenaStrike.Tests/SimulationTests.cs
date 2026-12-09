@@ -53,7 +53,7 @@ namespace ArenaStrike.Tests
         {
             var state = NewStateWithTwoPlayers(out int p1, out _);
             int idx = state.FindPlayer(p1);
-            state.Players[idx].X = 1000;
+            state.Players[idx].X = 700;
             state.Players[idx].Y = 1000;
             var fire = new[] { new InputCommand(1, 1, 0, true) };
             var ids = new[] { p1 };
@@ -72,11 +72,11 @@ namespace ArenaStrike.Tests
             var state = NewStateWithTwoPlayers(out int p1, out int p2);
             int i1 = state.FindPlayer(p1);
             int i2 = state.FindPlayer(p2);
-            state.Players[i1].X = 1000;
+            state.Players[i1].X = 700;
             state.Players[i1].Y = 1000;
             state.Players[i1].FacingX = 1;
             state.Players[i1].FacingY = 0;
-            state.Players[i2].X = 1150;
+            state.Players[i2].X = 900;
             state.Players[i2].Y = 1000;
             state.Players[i2].Health = GameConfig.PlayerMaxHealth;
             var fire = new[] { new InputCommand(1, 0, 0, true) };
@@ -103,11 +103,11 @@ namespace ArenaStrike.Tests
             var state = NewStateWithTwoPlayers(out int p1, out int p2);
             int i1 = state.FindPlayer(p1);
             int i2 = state.FindPlayer(p2);
-            state.Players[i1].X = 1000;
+            state.Players[i1].X = 700;
             state.Players[i1].Y = 1000;
             state.Players[i1].FacingX = 1;
             state.Players[i1].FacingY = 0;
-            state.Players[i2].X = 1150;
+            state.Players[i2].X = 900;
             state.Players[i2].Y = 1000;
             state.Players[i2].Health = 1;
 
@@ -161,7 +161,7 @@ namespace ArenaStrike.Tests
         {
             var state = NewStateWithTwoPlayers(out int p1, out _);
             int idx = state.FindPlayer(p1);
-            state.Players[idx].X = 1000;
+            state.Players[idx].X = 700;
             state.Players[idx].Y = 1000;
             var fire = new[] { new InputCommand(1, 1, 0, true) };
             var ids = new[] { p1 };
@@ -259,7 +259,7 @@ namespace ArenaStrike.Tests
         {
             var state = NewStateWithTwoPlayers(out int p1, out _);
             int idx = state.FindPlayer(p1);
-            state.Players[idx].X = 1000;
+            state.Players[idx].X = 700;
             state.Players[idx].Y = 1000;
             state.Players[idx].FacingX = 1;
             state.Players[idx].FacingY = 0;
@@ -286,7 +286,7 @@ namespace ArenaStrike.Tests
         {
             var state = NewStateWithTwoPlayers(out int p1, out _);
             int idx = state.FindPlayer(p1);
-            state.Players[idx].X = 1000;
+            state.Players[idx].X = 700;
             state.Players[idx].Y = 1000;
 
             var burst = new[] { new InputCommand(1, 1, 0, true, GameConfig.StanceStand, 0, false, false, GameConfig.WeaponBurst) };
@@ -301,7 +301,7 @@ namespace ArenaStrike.Tests
         {
             var state = NewStateWithTwoPlayers(out int p1, out _);
             int idx = state.FindPlayer(p1);
-            state.Players[idx].X = 1000;
+            state.Players[idx].X = 700;
             state.Players[idx].Y = 1000;
 
             var sprintFire = new[] { new InputCommand(1, 1, 0, true, GameConfig.StanceStand, 0, true, false, 0) };
