@@ -189,3 +189,12 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 6. Run multi-client load, latency/jitter/loss and soak profiles; record p50/p95/p99 CPU/memory/bandwidth/tick data before tuning.
 7. Request human networking, Unity/mobile, security and QA review before changing PR #4 from draft or considering merge.
 
+## 2026-12-10 archive verification and protocol hardening update
+
+- Attached `ArenaStrike-Enhanced-Final.zip` did **not** match the user-declared SHA-256. Actual attached hash: `2da8f66d007aae4923d022e5d25ab880d2fddc789bd715ba44460b9a4d7fb8fd`; the claimed hash was `a99da65520421374b4cf13db728fef4d878d52cc3bb03c74eb103632bddb5e6f`. The attached archive still contained the `ipKey` use-before-declaration defect, compact-only JSON helper matching, and the old Unity workflow with automatic release creation. No archive extraction or source overwrite was performed.
+- On PR #4, completed snapshot JSON handling for whitespace around array properties and decoding of standard JSON escapes, including `\"` and `\uXXXX`. Added three regression tests.
+- **PASS:** [CI run 48420401327](https://github.com/live-egypt/ArenaStrike/actions/runs/48420401327) on `e5fae06d4d25374e9c39bf17313bccbe2b754dfc`: build, 44/44 NUnit, repository invariant checks, and live WebSocket smoke.
+- **Unity:** run [48420401273](https://github.com/live-egypt/ArenaStrike/actions/runs/48420401273) had Core DLL and .NET tests passing; Editor Test Runner was still in progress at the last check. Android/iOS remain unverified.
+- Per-IP connection limiting remains a separate blocked design item because the current server endpoint does not pass the client IP into `ConnectionManager`; proxy trust and forwarded-address policy must be resolved first.
+- PR #4 remains draft; no merge or publication. See `docs/PHASE_LOG_2026-12-10_ARCHIVE_VERIFICATION.md` for the exact archive and CI evidence.
+
