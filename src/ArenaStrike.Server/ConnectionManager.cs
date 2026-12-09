@@ -66,7 +66,7 @@ namespace ArenaStrike.Server
             }
             catch (Exception ex)
             {
-                _logger.LogDebug(ex, "Connection {ConnectionId} ended with error", connection.Id);
+                _logger.LogWarning(ex, "Connection {ConnectionId} ended with an unexpected error", connection.Id);
             }
             finally
             {
