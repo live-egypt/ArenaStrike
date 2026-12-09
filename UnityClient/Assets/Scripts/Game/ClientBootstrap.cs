@@ -233,7 +233,7 @@ namespace ArenaStrike.Client
                 string stanceName = hudP.Stance == GameConfig.StanceCrouch ? Loc.T("crouch") : (hudP.Stance == GameConfig.StanceProne ? Loc.T("prone") : Loc.T("stand"));
                 string wpnName = hudP.Weapon == GameConfig.WeaponBurst ? Loc.T("burst") : Loc.T("rifle");
                 GUI.Label(new Rect(10f, 48f, 360f, 24f),
-                    Loc.T("ammo") + ": " + hudP.Ammo + "/" + GameConfig.MagazineSize + " | " + wpnName + " | " + stanceName +  + " | " + Loc.T("stam") + ": " + hudP.Stamina);
+                    Loc.T("ammo") + ": " + hudP.Ammo + "/" + GameConfig.MagazineSize + " | " + wpnName + " | " + stanceName + " | " + Loc.T("stam") + ": " + hudP.Stamina);
             }
 
             // Top-left Tactical Mini-Map (hidden while connection menu is open to prevent overlap)
