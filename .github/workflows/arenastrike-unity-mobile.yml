@@ -41,7 +41,7 @@ jobs:
         run: bash tools/build-core-dll.sh
 
       - name: Run .NET tests
-        run: dotnet test ArenaStrike.sln -c Release --nologo -v q
+        run: dotnet test ArenaStrike.sln -c Release --nologo --logger "console;verbosity=detailed"
 
       - name: Run Unity EditMode & PlayMode tests
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
