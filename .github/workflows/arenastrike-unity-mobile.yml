@@ -10,7 +10,7 @@ on:
     paths:
       - "src/ArenaStrike.Core/**"
       - "UnityClient/**"
-      - ".github/workflows/unity-mobile.yml"
+      - ".github/workflows/arenastrike-unity-mobile.yml"
   schedule:
     - cron: "0 4 * * 1"
 
