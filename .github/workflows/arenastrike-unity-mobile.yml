@@ -54,7 +54,7 @@ jobs:
           projectPath: UnityClient
           unityVersion: "6000.3.30f1"
           cliVersion: "v0.1.77"
-          containerRegistryImageVersion: "4.0.0"
+          containerRegistryImageVersion: "4"
           testMode: all
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
@@ -100,7 +100,7 @@ jobs:
           targetPlatform: Android
           unityVersion: "6000.3.30f1"
           cliVersion: "v0.1.77"
-          containerRegistryImageVersion: "4.0.0"
+          containerRegistryImageVersion: "4"
           dockerIsolationMode: hyperv
           buildsPath: Build
           androidExportType: androidPackage
@@ -152,7 +152,7 @@ jobs:
           targetPlatform: iOS
           unityVersion: "6000.3.30f1"
           cliVersion: "v0.1.77"
-          containerRegistryImageVersion: "4.0.0"
+          containerRegistryImageVersion: "4"
           buildsPath: Build
           buildMethod: ArenaStrike.Client.Editor.MobileBuild.BuildIosProject
           allowDirtyBuild: true
