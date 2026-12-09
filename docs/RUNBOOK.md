@@ -87,3 +87,38 @@ without a proxy in front.
   in-memory, so a restart clears the arena. That is expected (ADR-007).
 - **Rollback:** deploy the previous digest. No migrations, no data to
   roll back. The only state is the running process.
+
+## GitHub Actions — Unity verification
+
+The Unity workflow is a build/test pipeline only; it no longer creates a
+GitHub Release automatically.
+
+Before expecting Unity Editor tests or mobile builds to run, a maintainer must
+configure these repository **Actions secrets** under
+**Settings → Secrets and variables → Actions**:
+
+- `UNITY_LICENSE`: the Unity license file contents in the format supported by
+  the pinned GameCI action.
+- `UNITY_EMAIL`: the Unity account email required by the selected GameCI CLI.
+- `UNITY_PASSWORD`: the corresponding account password required by the
+  selected GameCI CLI.
+
+Never place these values in source files, workflow YAML, issue comments, build
+artifacts, logs, or chat. Do not send them to a reviewer. The latest observed
+Unity run printed these three environment values as empty; activation cannot
+be considered configured until a maintainer verifies the repository secrets
+in GitHub settings and CI confirms activation.
+
+Run **Actions → Unity Mobile Build (Android 12+ & iOS) → Run workflow** only
+when a Unity-enabled branch is checked out. The job first builds Core and runs
+.NET tests, then executes Unity EditMode/PlayMode tests. Android IL2CPP runs on
+the Windows runner because the available matching GameCI Android editor image
+is a Windows image. The iOS job exports an Xcode project; it is not an iOS
+code-signing or App Store release. A signed iOS application requires a
+separate macOS/Xcode signing process and explicit release approval.
+
+Unity test artifacts are diagnostic evidence, not a release approval. Check
+that EditMode and PlayMode test counts are non-zero and that both suites pass.
+A successful Core DLL build alone is not evidence that Unity imported or
+compiled the project.
+
