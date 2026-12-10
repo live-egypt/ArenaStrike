@@ -49,3 +49,29 @@ Revalidate the current PR head, classify exact-head GitHub Actions outcomes, ins
 
 ## Next bounded action
 Inspect all workflow files and Actions check-suite details for the five startup failures. Fix only evidenced root causes in a separate small commit, preserve all security coverage, and rerun exact-head checks. Request security/backend review for the ingress findings before changing server policy.
+
+
+## Workflow inventory and least-privilege correction — 2026-12-10
+
+### Inventory
+- Enumerated 30 workflow YAML files in `.github/workflows`.
+- Findings include mutable `@vX` action references and moving `ubuntu-latest`/`windows-latest` runner labels in legacy workflows such as CodeQL template, CRDA, Codacy, DevSkim, Hadolint, njsscan, NowSecure, OSSAR, PowerShell, Scorecard, SecurityCodeScan and vendor integrations.
+- Several optional integrations reference credentials not included in the current `docs/SECURITY.md` allowlist: Bearer, Codacy, CRDA/Snyk, Debricked, JFrog, NowSecure, APIsec/42Crunch and Scorecard. No secret values were read, requested, added or logged. These are inventory findings, not evidence that the user has configured those secrets.
+- Some workflows grant elevated permissions: Anchore previously had workflow/job `contents: write`; Frogbot has write access for its scan-and-fix behavior; Scorecard requests `id-token: write`. Each needs an explicit purpose and least-privilege justification. Only Anchore was corrected in this slice.
+- The five earlier `startup_failure` runs still have no job records through the GitHub Actions API; root cause remains **UNKNOWN**. Do not infer a YAML, runner or permission cause.
+
+### Corrective change
+- `.github/workflows/anchore-syft.yml` now uses a pinned Ubuntu 24.04 runner and pinned actions with version comments; builds the local image with a non-release CI tag; creates an SPDX SBOM; uploads the SBOM as a workflow artifact; and removes broad `contents: write`, dependency-submission, and release-asset side effects.
+- Official Anchore action metadata confirms `output-file`, `upload-artifact`, `upload-release-assets`, and `dependency-snapshot` controls. The workflow explicitly disables action-managed uploads and uses a separate pinned artifact upload step.
+- Commits: `4d7d6cb274a0a56a03d2fdd7c67e456a6c354952`, `8c16ae584fc6475b20b6948744cf385c2b4a9326`.
+
+### Verification
+- Exact-head check run set for `8c16ae584fc6475b20b6948744cf385c2b4a9326`: **IN PROGRESS / QUEUED** at inspection. Anchore run [48451541358](https://github.com/live-egypt/ArenaStrike/actions/runs/48451541358); no outcome or artifact is claimed yet.
+- No .NET, Unity, Android, iOS, security scan, or SBOM artifact result is claimed for this new head until the run completes and artifacts are inspected.
+
+### Acceptance status
+- Anchore workflow permission/action hardening: **IMPLEMENTED; CI NOT YET VERIFIED**.
+- All-workflow inventory: **PARTIAL**; 30 files enumerated and major classes of policy violations recorded, but each workflow still needs an explicit disposition.
+- Security workflow startup failures: **BLOCKED / UNKNOWN ROOT CAUSE**.
+- PR review threads: **11 OPEN**; no automated finding was dismissed or resolved.
+- Phase: **NOT CLOSED**.
