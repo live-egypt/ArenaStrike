@@ -332,3 +332,31 @@ Use [the dated repository inventory and CI evidence](PHASE_LOG_2026-12-10_REPOSI
 6. Add protocol fuzz, deterministic replay, network impairment and soak tests.
 7. Only after all gates pass, request explicit approval to mark PR ready and merge.
 
+
+
+## Connected developer-tool enablement — 2026-12-10 refresh
+
+**Status: DOCUMENTED / PARTIAL.** This is a cross-cutting development workflow, not a shipped-game feature and not a reason to skip Phases 0–6.
+
+- The current ChatGPT session exposed 52 provider/tool namespace families. The project-relevant families and task routing are catalogued in docs/INTEGRATIONS.md.
+- GitHub repository access was verified for live-egypt/ArenaStrike. External account connections, workspace IDs, OAuth scopes, and write permissions for other providers remain unverified until the specific provider is inspected at the time of use.
+- Use connected tools for bounded developer-side work: repository inspection, evidence-backed research, design handoff, asset-quality review, QA tracking, and documentation/media production.
+- Coding agents must receive a narrow task and an authorized branch; their output is untrusted until diff review and applicable tests pass.
+- Data/work-management tools remain tracking aids only. They are not player databases, identity systems, telemetry stores, or gameplay authorities.
+- Hosting, database, and deployment providers remain evaluation-only. No production deployment, runtime service, persistence, or new SDK is admitted by this workstream.
+
+### Acceptance criteria
+
+1. The integration registry identifies the provider family, intended project task, data boundary, permission gate, and prohibited actions.
+2. Each provider connection and scope is verified individually before a first external write; no global/all-provider permission grant is assumed.
+3. Repository changes remain reviewable through GitHub PRs and exact-head CI evidence.
+4. Imported assets have recorded provenance/license and pass Unity import, compatibility, size, and performance checks.
+5. No ChatGPT tool, agent, API, database, or hosted service is embedded in ArenaStrike.Core, ArenaStrike.Server, or UnityClient without a separate approved ADR.
+6. No phase or release gate is marked complete solely because a connected tool reports success.
+
+### Next actions
+
+- Use GitHub as the primary audit/control plane for each repository task.
+- On the first relevant design/asset task, verify the exact provider account and scopes before exporting anything into UnityClient.
+- On the first QA-tracking task, use one authorized workspace (Airtable or Coda) rather than duplicating records across providers.
+- Keep all infrastructure/runtime choices blocked until an evidence-backed ADR and explicit human approval exist.

@@ -60,3 +60,55 @@ Queried pull_request runs for `5353f47cb52e6576dca8bd05d6144a45db2a6705`:
 3. Audit Unity plugin/asset provenance, licenses, IL2CPP and platform compatibility before selecting any package.
 4. Connect optional design/QA tools only after the user explicitly authorizes the relevant provider account and scopes.
 5. Keep PR #4 open and draft until required checks, unresolved review comments, specialist reviews, and maintainer approval are complete.
+
+
+## Live connected-tool inventory refresh — 2026-12-10
+
+### Repository and PR state before this documentation commit
+- Repository: live-egypt/ArenaStrike (public).
+- Default branch: main at 68ed51a3848097a2bf98c03dc0f2c16db6d7d7d8.
+- Working branch: import/phase2-source.
+- PR #4: OPEN, DRAFT, base main, head 8b53f9623549eded63e18bd9f1a172b1b4d1c9dc; 97 commits and 133 changed files. No merge was performed.
+- PR #3 remains OPEN as a separate DXF workflow change.
+- GitHub repository permissions visible to this session: admin, maintain, push, pull, and triage. No direct main update was performed.
+- PR #4 has 11 inline review threads. The normalized thread response did not include resolved-state fields, so this refresh does not claim their resolution state. CodeRabbit explicitly commented that the draft PR had not been reviewed automatically and requested a manual review. The recorded review submission was an automated GitHub Advanced Security COMMENTED review; no qualified human specialist approval was found.
+
+### Tool inventory and permission boundary
+- The ChatGPT tool environment exposed 52 provider/tool namespace families during this session.
+- Project-relevant families include GitHub and supervised coding agents; Browser/Browser Use, Firecrawl, Parallel, Consensus, and TinyFish for research; Figma and 3D/content tools for authoring and asset inspection; Airtable/Coda/Todoist/Automations/Fireflies for QA and project tracking; Descript for approved media; and Render/Vercel/Supabase/WebsitePublisher/Wix for evaluation only.
+- Exact provider routing, use cases, and restrictions are recorded in docs/INTEGRATIONS.md.
+- GitHub repository access was verified. Other provider account states, OAuth scopes, workspace IDs, and write permissions were **NOT VERIFIED** individually. No other provider was called and no data was sent to those providers in this slice.
+
+### CI evidence on the pre-change head 8b53f9623549eded63e18bd9f1a172b1b4d1c9dc
+Queried GitHub Actions pull_request runs for the exact head:
+
+- **PASS — 10 runs:** CI (48542435349), Anchore Syft SBOM scan (48542435350), Bandit (48542435398), Codacy Security Scan (48542435437), PSScriptAnalyzer (48542435460), Bearer (48542435459), DevSkim (48542435382), MobSF (48542435451), OSSAR (48542435444), Microsoft Defender For Devops (48542435288).
+- **FAIL — 2 runs:** Scan analyze workflow (48542435370), Unity Mobile Build (Android 12+ & iOS) (48542435310).
+- **STARTUP_FAILURE — 5 runs:** Security (48542445704), njsscan sarif (48542443478), SecurityCodeScan (48542441443), Hadolint (48542437351), OSV-Scanner (48542439425).
+
+These are workflow-level conclusions only. The two failing job logs were not re-read in this slice, and startup failures are not clean security scans. The prior phase logs retain the earlier evidence about the Unity licensing configuration blocker. This new documentation commit must receive its own exact-head CI check; these results do not validate it.
+
+### Changes in this slice
+- Expanded docs/INTEGRATIONS.md with the live-session tool routing snapshot, task-to-provider mapping, and per-category data/permission boundaries.
+- Updated docs/IMPROVEMENT_ROADMAP.md with cross-cutting integration enablement acceptance criteria and next actions; no gameplay phase was marked complete.
+- Updated AGENTS.md with mandatory tool selection, agent review, privacy, and infrastructure restrictions.
+- Updated docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md with Arabic project instructions for using connected ChatGPT tools safely. The file is a copy source; this repository change does not automatically modify the ChatGPT Project settings UI.
+
+### Verification classification
+- Repository/branch/PR/current-head inspection: **PASS**.
+- GitHub repository access: **PASS** (repository-level access only).
+- Session tool namespace inventory: **PASS** (52 families visible in the current session).
+- Other provider authentication/scopes/workspace access: **NOT VERIFIED**.
+- Integration registry and policy documentation update: **PENDING COMMIT** at log authoring time.
+- .NET build/tests and Unity tests/build for this documentation-only slice: **NOT RUN**.
+- CI for the resulting documentation commit: **NOT RUN at log authoring time**; exact-head run must be checked after push.
+- Asset creation/import, QA workspace writes, email, API-key setup, and infrastructure operations: **NOT RUN / NOT AUTHORIZED**.
+- Specialist review: **NOT RUN**.
+- Merge, release, deployment, infrastructure changes, and secret changes: **NOT AUTHORIZED / NOT PERFORMED**.
+
+### Risks and next actions
+1. Keep PR #4 in draft until its required CI, review threads, specialist reviews, and explicit maintainer approval are addressed.
+2. Inspect current run logs for Scan analyze and Unity Mobile Build; do not infer causes from workflow names.
+3. Repair the five startup-failure workflows at their configuration/permission root cause; do not silence or remove scanners to make CI green.
+4. Verify each provider's connection and least-privilege scopes immediately before the first task that needs it.
+5. Start with one concrete project task per provider; do not create duplicated QA systems or connect runtime infrastructure without an approved ADR.

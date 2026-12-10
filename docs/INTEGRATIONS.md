@@ -75,3 +75,37 @@ For each proposed integration, record:
 3. Define read-only GitHub/ChatGPT-assisted release evidence workflow; keep privileged actions manual and human-approved.
 4. Evaluate Figma and structured QA/asset inventory integrations only when accounts are explicitly connected.
 5. Keep Supabase and hosting vendors blocked pending a product requirement and ADR that supersedes the v1 no-persistence/no-new-infrastructure constraints.
+
+
+## Live ChatGPT tool routing snapshot — 2026-12-10
+
+This is a snapshot of the ChatGPT tool environment exposed to the current ArenaStrike project conversation. The session exposed **52 provider/tool namespace families** in total. This is not proof that every provider account is connected, authenticated, enabled for this project, or authorized to write. Repository-level GitHub access to this repository was verified; account scopes and project access for the other providers were not individually verified in this audit.
+
+### Project-relevant provider families observed
+
+| Workstream | Provider/tool families | Approved ArenaStrike use | Boundary |
+|---|---|---|---|
+| Source control and code delegation | GitHub, CodeAgent Mobile, Codelit, Coder, Lovable, Manus, Remote Desktop Commander | Inspect repository state, plan bounded changes, delegate a narrowly scoped implementation task, inspect a user-authorized development machine | GitHub remains the source of truth. Agents must work on an authorized branch; inspect their diff and tests. No direct main writes, auto-merge, destructive host commands, or unsupervised deployment. |
+| Research and technical evidence | Browser, Browser Use, Firecrawl, Parallel, Consensus, TinyFish | Compare authoritative documentation, protocols, engine/platform compatibility, licenses, vulnerabilities, networking research, and mature project patterns | Prefer primary sources, record publication/version dates, cite claims, and never submit secrets, player data, private logs, or credentials. |
+| Product/UI and 3D authoring | Figma, Spline, Thrixel, to3D, Topview 3D Builder, Polytweaks, WebCAD, Flatma, MolViewer, QtMesh Cloud, Anatomy, atlas | HUD/menu flows, concept exploration, environment/prop prototypes, model inspection, topology/asset-quality review, and design handoff | Authoring tools do not define gameplay authority. Every exported asset needs source provenance, license review, size/format checks, optimization, Unity import validation, and specialist review when needed. |
+| Physical asset/prototype tooling | AutoQuote3D, Hardware API, NameSTL, PrintNexus Toolbox, 3DPACK.ING | Optional physical mockups, fixtures, or non-runtime prototype assets | Not part of the shipped game pipeline unless a specific product requirement and acceptance plan are approved. |
+| QA and project records | Airtable, Coda, Todoist, Automations, Fireflies | Defect triage, test matrices, asset inventory, task tracking, meeting action summaries, and bounded reminders | Do not store gameplay state, credentials, player PII, or production secrets. Automations must not merge, publish, deploy, or change infrastructure. Meeting recordings/transcripts require explicit sharing authorization. |
+| Media and communications | Descript, Cyber AI, Animation Maker capabilities, Gmail/email capabilities | Approved trailers, tutorials, original visual/media assets, and project correspondence when explicitly requested | Verify rights, consent, and licensing. Do not send or forward mail, publish media, or upload private discussions without explicit user direction. |
+| Hosting and backend evaluation | Render, Vercel, Supabase, WebsitePublisher, Wix | Evaluate isolated documentation sites, internal tools, or future service options | No production game deployment or runtime dependency is authorized. Supabase persistence conflicts with the v1 no-persistence decision; hosting changes require a new ADR and explicit approval. |
+| API setup and safety support | OpenAI Platform, Plugin Management, Norton, Equation.io | Explicitly requested API setup, connection/scope inspection, suspicious-link triage, and visual exploration of math | Never create/rotate keys or modify scopes unless specifically authorized. Norton is not a substitute for SAST/SCA/fuzzing; graph/visual output is not a deterministic test. |
+| Isolated game prototyping | Game App Builder and similar prototype tools | Throwaway interaction or art-direction prototypes that answer a specific design question | They must not replace the approved Unity client, duplicate the simulation, or introduce a second networking/gameplay architecture. |
+
+Provider families visible in ChatGPT that have no current ArenaStrike use case are intentionally parked. They must not receive repository, project, or user data merely because a tool is visible.
+
+### Default workflow routing
+
+1. **Repository truth:** use GitHub to inspect the current branch, exact commit, PR discussions/review threads, and Actions results before proposing or applying a change.
+2. **Research:** use one suitable evidence provider first; cross-check high-impact claims against primary documentation or a second independent source.
+3. **Implementation:** use the repository workflow directly for small edits. Use a coding agent only for a bounded task with an explicit branch, expected files, acceptance tests, and mandatory diff review.
+4. **Design and assets:** use Figma/3D/media tools only for the relevant deliverable. Exported content enters the repository only after rights, provenance, compatibility, size, and performance checks.
+5. **QA and planning:** use Airtable/Coda/Todoist only as external tracking aids after workspace access is verified. The repository phase log and CI remain the auditable engineering evidence.
+6. **Operations:** do not connect a hosting/database provider to the live game until the product requirement, threat model, operational design, ADR, rollback plan, and human approval exist.
+
+### Operating rule
+
+Do not invoke every provider for every task. Select the smallest provider set that can complete the requested work, inspect its current connection and permission scope immediately before any external write, minimize the data shared, and record only verifiable outcomes. A tool being available in ChatGPT is not evidence that its external account is connected or that it has project access.
