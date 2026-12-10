@@ -31,11 +31,12 @@ Do not add quotes around values. Do not commit the `.ulf` file, credentials, or 
 1. Install/open Unity Hub on a computer where Unity Hub can run.
 2. Sign in using the Unity account that will be used by CI.
 3. Open Unity Hub → Preferences/Settings → Licenses.
-4. Add or activate a Unity Personal license for the same Unity Editor version used by this project.
-5. Locate the generated `.ulf` license file and copy its complete contents into the GitHub `UNITY_LICENSE` secret.
+4. In Unity Hub → Preferences/Settings → Licenses, click **Add** and choose **Get a free Personal license**. Complete the activation and confirm that the license is listed.
+5. Locate the Unity license file (`Unity_lic.ulf`) and copy its complete contents into the GitHub `UNITY_LICENSE` secret. GameCI documents common locations: Windows `C:\\ProgramData\\Unity\\Unity_lic.ulf`, macOS `/Library/Application Support/Unity/Unity_lic.ulf`, Linux `~/.local/share/unity3d/Unity/Unity_lic.ulf`.
 6. Add `UNITY_EMAIL` and `UNITY_PASSWORD` as repository secrets as described above.
+7. After copying the file, sign out of Unity Hub if the Personal seat must be released for CI. GameCI notes that signing out returns a Personal license on Unity Hub 3.7.0 and later.
 
-**Important:** The old GitHub Actions `.alf` artifact → `license.unity3d.com` manual Personal activation workflow is not a supported workaround for current Unity Personal licensing. Do not rely on it. The supported GameCI Personal flow uses a license activated through Unity Hub and the resulting `.ulf` file. If Unity changes the Editor version or invalidates the license, repeat the supported activation process and update the secret.
+**Important:** Do not use the obsolete GitHub Actions `.alf` artifact → `license.unity3d.com` manual conversion flow for Personal licensing. The current GameCI Personal workflow is: activate Personal in Unity Hub, use the resulting `.ulf`, and supply all three secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`). If the license is invalidated or Unity changes the activation requirements, repeat the current Unity Hub activation process and update the secret.
 
 ## What runs
 
@@ -51,7 +52,7 @@ Do not add quotes around values. Do not commit the `.ulf` file, credentials, or 
 2. Checks that all three Personal-license secrets are present without printing their values.
 3. Runs Unity EditMode and PlayMode tests through `unity-test-runner@v4`.
 4. Uploads Unity test artifacts.
-5. Only after Unity tests pass, builds the Android APK and exports the iOS Xcode project through `unity-builder@v4`.
+5. Only after Unity tests pass, builds the Android APK on an Ubuntu runner and exports the iOS Xcode project on an Ubuntu runner through `unity-builder@v4`. GameCI supports generating the iOS Xcode project on Linux; a Mac is required later to run Xcode, sign, and produce an installable iOS app.
 
 Android and iOS builds are dependent on the Unity test job. They are not expected to run when activation is missing or tests fail.
 
@@ -61,7 +62,7 @@ Pull requests from forks do not receive repository secrets. The Unity test/build
 
 You can manage repository secrets, inspect workflow runs, and download build artifacts from the GitHub mobile app or a mobile browser. GitHub Actions executes the jobs on hosted runners, not on the phone.
 
-The one-time Unity Personal license activation still requires Unity Hub. GitHub Actions cannot create a valid Personal `.ulf` license from repository secrets alone. Once the three secrets are configured, future tests/builds can run in the cloud.
+The one-time Unity Personal license activation still requires Unity Hub on a computer where Hub can run; GitHub Actions cannot create the license from the phone alone. You can still manage the repository and Actions from the phone. Once the three secrets are configured, tests and builds run on hosted cloud runners.
 
 ## Completion criteria
 
