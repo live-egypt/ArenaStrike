@@ -108,3 +108,12 @@ A workflow marked PASS proves that particular scanner executed successfully; it 
 - Roadmap evidence refresh: `1bf8ddfa3891fd326e8a4bab7a8f7e3d7709ee60`.
 - README inventory link: `d13b539e0ad1b392f4088d6172538f39bac8abbb`.
 - The above are documentation-only commits after the tested PR merge ref. Their exact-head CI status must be checked separately; do not infer that the new commits were tested by the earlier run.
+
+## Follow-up implementation after inventory
+
+- Updated `.github/workflows/arenastrike-unity-mobile.yml` in commit `6f168f4d2f12aefdafa1f0ddde64d6d72654ca7e`.
+- Added a fail-fast preflight that checks only whether a supported Unity activation method is configured (either `UNITY_LICENSE`, or both `UNITY_EMAIL` and `UNITY_PASSWORD`). It never prints secret values.
+- This avoids downloading/running the Unity container when activation is absent and emits a direct configuration error. It does not create a Unity license or make the Unity test/build gate pass.
+- The Unity workflow still requires repository Actions secrets to be configured by the maintainer. Android/iOS jobs remain dependent on successful Editor tests.
+- PR #4 recheck: still OPEN/DRAFT, not merged; 11 unresolved review threads; 96 commits ahead of `main`, 0 behind.
+- No workflow run for the new workflow commit was returned at the time of this update. The preflight change is therefore **NOT YET VERIFIED BY CI**.
