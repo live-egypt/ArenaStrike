@@ -47,4 +47,5 @@ bash tools/build-core-dll.sh
 - خارطة التحسين المرحلية: [docs/IMPROVEMENT_ROADMAP.md](docs/IMPROVEMENT_ROADMAP.md).
 - سجل نتائج المرحلة الحالي: [docs/PHASE_LOG_2026-12-09.md](docs/PHASE_LOG_2026-12-09.md).
 - Current repository inventory and verified CI evidence: [docs/PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md](docs/PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md).
+- GameCI validation and workflow cleanup: [docs/PHASE_LOG_2026-12-10_GAMECI_VALIDATION.md](docs/PHASE_LOG_2026-12-10_GAMECI_VALIDATION.md).
 - Unity Personal license and GameCI setup: [docs/GITHUB_ACTIONS_UNITY_SETUP.md](docs/GITHUB_ACTIONS_UNITY_SETUP.md).
