@@ -418,3 +418,17 @@ This addendum supersedes the earlier snapshot in this file where it reports head
 
 ### Scope of this recheck
 No runtime code, workflow, dependency, secret, infrastructure, PR review state, merge, publication, or deployment was changed. This is evidence/documentation only.
+
+
+## Content production track — foundation and gated execution — 2026-12-10
+
+This is a content-production workstream. It does not bypass the current repository import, CI, Unity-license, security, or review gates. It may prepare briefs/catalog metadata while Phase 0 remains open; actual Unity production imports remain gated by a verified editor/test environment.
+
+- **Foundation:** see `docs/ASSET_PRODUCTION_PIPELINE.md`, `docs/ASSET_AGENT_ROLES.md`, and `UnityClient/Assets/AssetCatalog/arenastrike.asset-catalog.json`.
+- **Concept seed batch:** 35 original concept briefs across 10 categories. The matrix describes 2,654,208 theoretical combinations before compatibility filtering; it does not claim all variants are valid or modeled.
+- **Validation:** `python3 tools/validate-asset-catalog.py` is included in `arenastrike-ci.yml`. It checks IDs, categories, concept-only state, design axes, empty runtime effects and variation cardinality.
+- **No gameplay authority change:** power/mobility/defense/resolve/awareness/utility are design-direction axes only. Any real gameplay effects require game-design approval, deterministic Core/server implementation and balance tests.
+- **Production order:** character blockout and rig contract → outfit/footwear modularity → environment kit → props/equipment → animation → VFX → original audio → Unity import/performance QA.
+- **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
+- **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
+

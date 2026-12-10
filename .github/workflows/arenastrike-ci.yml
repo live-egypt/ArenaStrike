@@ -26,5 +26,7 @@ jobs:
         run: dotnet test ArenaStrike.sln -c Release --no-build --nologo --logger "console;verbosity=detailed"
       - name: Verify repo invariants
         run: bash tools/verify-repo.sh
+      - name: Validate asset concept catalog
+        run: python3 tools/validate-asset-catalog.py
       - name: Smoke test (real server + real wire protocol)
         run: bash tools/smoke-test.sh
