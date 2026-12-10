@@ -49,9 +49,9 @@
 
 ## Reporting
 
-Security issues are not filed as public GitHub issues. See `CONTRIBUTING.md`
-for the private reporting path. Do not paste secrets into issues, PRs,
-or chat - rotate them immediately if you do (see RUNBOOK.md).
+Security issues are not filed as public GitHub issues. See
+`CONTRIBUTING.md` for the private reporting path. Do not paste secrets into
+issues, PRs, or chat - rotate them immediately if you do (see RUNBOOK.md).
 
 ## Manual package publication gate
 
@@ -61,3 +61,35 @@ registry digest to the workflow summary. The human operator must review the
 source SHA and CI/security evidence before entering the exact confirmation
 word `PUBLISH`. This repository has not authorized an actual publication.
 
+## Ingress security gate — revalidated 2026-12-10
+
+The current server bootstrap uses `UseForwardedHeaders` for
+`X-Forwarded-For` and `X-Forwarded-Proto`, but does not declare the
+deployment's trusted proxy IPs/networks in repository configuration.
+The `/ws` endpoint accepts WebSocket upgrades without an explicit browser
+`Origin` allowlist. These are **P1 release blockers**, not evidence that
+forwarded headers are currently trusted from every peer.
+
+Before any public deployment:
+
+- Configure exact trusted proxy addresses/networks from the real hosting
+  topology. Do not clear ASP.NET Core's safe defaults or trust arbitrary
+  forwarded headers. Reject malformed proxy configuration at startup.
+- Validate browser WebSocket `Origin` against an explicit exact-origin
+  allowlist (scheme + host + port). Missing, malformed, and unlisted browser
+  origins must be rejected. Origin validation is a browser cross-site
+  protection, **not authentication**.
+- Define a separate explicit policy for native clients that omit `Origin`.
+  Native-client admission must not be inferred from an arbitrary supplied
+  Origin, and it does not replace authentication.
+- Keep local development configuration separate from production. Production
+  clients use `wss://`; no production cleartext exception is permitted.
+- Enforce connection count/rate, handshake timeout, idle timeout, message
+  size/rate and bandwidth limits at both the reverse proxy and application.
+  HTTP body-size limits do not constrain a WebSocket after upgrade.
+- Add real-Kestrel tests for trusted/untrusted forwarded headers, allowed and
+  denied origins, native clients with no Origin, malformed Origin, connection
+  floods, oversized/fragmented frames and slow readers.
+
+Do not invent proxy IPs, networks, browser origins, or native-client policy
+values. They must come from the approved deployment and client configuration.
