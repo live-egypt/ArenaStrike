@@ -23,6 +23,9 @@ jobs:
       - name: Build the container image
         run: docker build . --file Dockerfile --tag localbuild/arenastrike:ci
 
+      - name: Prepare SBOM output directory
+        run: mkdir -p artifacts
+
       - name: Generate image SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
