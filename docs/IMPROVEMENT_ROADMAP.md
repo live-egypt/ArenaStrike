@@ -387,3 +387,34 @@ Use [the dated repository inventory and CI evidence](PHASE_LOG_2026-12-10_REPOSI
 - `ConnectionManager.cs` currently decodes complete text messages with `Encoding.UTF8.GetString` (replacement fallback) and silently ignores non-text frames. This behavior needs a dedicated malformed-UTF-8 / binary-frame protocol decision and real WebSocket regression tests before changing it; no code change is included in this snapshot.
 - The deleted `.github/workflows/contrast-scan.yml` is absent from the branch (fetch returned 404); PR changed-file metadata still records its deletion. Contrast is not an active scan and provides no coverage.
 - **Next:** investigate why the three scanner workflows fail before creating jobs using GitHub check-suite/workflow metadata; then implement a bounded ingress/protocol test slice only with explicit deployment policy and a reviewed test plan. Keep PR #4 draft and all release gates closed.
+
+
+## Exact-head recheck — 2026-12-10 — `53ed9ce649f30a26301c4bc85f77c90121d12154`
+
+This addendum supersedes the earlier snapshot in this file where it reports head `c3104b1...`. It does not rewrite that historical evidence.
+
+- PR #4 is still OPEN / DRAFT, base `main`, not merged. PR #3 is still OPEN and separate. The current PR #4 head is `53ed9ce649f30a26301c4bc85f77c90121d12154`.
+- **PASS** .NET CI [48637344076](https://github.com/live-egypt/ArenaStrike/actions/runs/48637344076): the job completed successfully. The recorded workflow covers Release build, NUnit, repository invariants, and Kestrel/WebSocket smoke.
+- **PASS** Anchore SBOM [48637343858](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343858): container/SBOM job completed successfully; this is inventory evidence, not a zero-vulnerability guarantee.
+- **PASS (scan execution only; findings remain)** DevSkim [48637343638](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343638): check output reports 11 new alerts. The PR review API still exposes 11 unresolved, current inline DevSkim threads. Do not treat a successful scanner process as a clean security result.
+- **PASS (scan execution)** Bandit [48637343939](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343939), Bearer [48637343843](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343843), MobSF [48637343919](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343919), Codacy [48637343758](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343758), OSSAR [48637343681](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343681), PSScriptAnalyzer [48637343719](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343719), and Anchore [48637343858](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343858). Individual successful scans do not replace unresolved findings or specialist review.
+- **BLOCKED** Unity Mobile [48637343950](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343950): Core DLL build passed, but the Unity Personal secret-preflight step failed. Unity EditMode/PlayMode was skipped; Android and iOS jobs were skipped. Required Actions secret names are `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`; no values were read or exposed.
+- **BLOCKED / ROOT CAUSE UNKNOWN** Security [48637349918](https://github.com/live-egypt/ArenaStrike/actions/runs/48637349918), OSV-Scanner [48637352397](https://github.com/live-egypt/ArenaStrike/actions/runs/48637352397), and Hadolint [48637347287](https://github.com/live-egypt/ArenaStrike/actions/runs/48637347287) all ended as `startup_failure`. Their jobs endpoints returned zero job records, and the run metadata exposes no actionable startup error. Do not infer a YAML, permission, runner, or source-code cause; escalate through repository Actions diagnostics/support if the failures persist.
+- **IN PROGRESS at snapshot** Microsoft Defender for DevOps run [48637343706](https://github.com/live-egypt/ArenaStrike/actions/runs/48637343706); no final result is claimed.
+- **Review state:** 11/11 DevSkim threads remain unresolved and current at this head. The only submitted review remains automated `COMMENTED`; no qualified specialist approval is recorded.
+- **Protocol/source finding unchanged:** `ConnectionManager.cs` still decodes text with replacement-fallback `Encoding.UTF8.GetString` and silently ignores non-text frames. There is no dedicated server WebSocket integration test project under `tests`; existing .NET tests are in `tests/ArenaStrike.Tests`. Do not change protocol behavior until a regression test harness and close/error policy are specified.
+- **Ingress remains blocked:** no real trusted proxy CIDRs, browser Origin allowlist, or native-client no-Origin policy are configured. Do not invent these deployment values.
+
+### Verification classification for this recheck
+- Branch/PR/review snapshot: PASS.
+- .NET build, tests, invariants, and Kestrel/WebSocket smoke: PASS (run 48637344076).
+- SBOM generation: PASS (run 48637343858), with the limitation above.
+- Unity EditMode/PlayMode and Android/iOS: BLOCKED by missing Unity activation secrets.
+- Security / OSV / Hadolint startup: BLOCKED, root cause unknown, zero jobs.
+- DevSkim: scan executed; 11 findings unresolved.
+- WebSocket adversarial matrix, ingress adversarial tests, deterministic cross-runtime replay, mobile device tests, load/soak: NOT RUN / NOT EVIDENCED.
+- Specialist review: NOT RUN.
+- Merge, release, deployment: NOT AUTHORIZED.
+
+### Scope of this recheck
+No runtime code, workflow, dependency, secret, infrastructure, PR review state, merge, publication, or deployment was changed. This is evidence/documentation only.
