@@ -46,3 +46,5 @@ bash tools/build-core-dll.sh
 - تعليمات جاهزة للصقها في Project instructions داخل ChatGPT: [docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md](docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md).
 - خارطة التحسين المرحلية: [docs/IMPROVEMENT_ROADMAP.md](docs/IMPROVEMENT_ROADMAP.md).
 - سجل نتائج المرحلة الحالي: [docs/PHASE_LOG_2026-12-09.md](docs/PHASE_LOG_2026-12-09.md).
+
+- Current repository inventory and verified CI evidence: [docs/PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md](docs/PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md).
