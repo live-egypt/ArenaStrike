@@ -269,3 +269,11 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - Commits: `4d7d6cb274a0a56a03d2fdd7c67e456a6c354952` (workflow correction), `8c16ae584fc6475b20b6948744cf385c2b4a9326` (output directory preparation).
 - CI on `8c16ae584fc6475b20b6948744cf385c2b4a9326` was queued/in progress at inspection; **no result is claimed**. Anchore job run [48451541358](https://github.com/live-egypt/ArenaStrike/actions/runs/48451541358).
 - Next: wait for exact-head results, inspect SBOM artifact content and build logs; then classify and correct the remaining workflow policy violations in small batches. Do not close this phase until all 30 workflows have an explicit disposition and required checks are green.
+
+
+## CI follow-up — confirmed container build path defect (2026-12-10)
+
+- Confirmed Anchore's failure was not a tool crash: the job tried to open a nonexistent repository-root `Dockerfile`. The supported image definition is `src/ArenaStrike.Server/Dockerfile`.
+- Corrected Anchore and Hadolint to target the actual server Dockerfile. Hadolint runner/action references were also aligned with pinned-action and fixed-runner policy.
+- Commits: `2dda97f7b8b9e53b8b4794367ac4982122c870ec`, `8007bdacd9a43645a96c1f80eb16aa5cbb37cee5`.
+- Re-run results on latest head are pending. Five other startup failures still expose no jobs or root-cause details through the Actions API; they remain blocked and must not be disabled or declared fixed.
