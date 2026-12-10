@@ -360,3 +360,14 @@ Use [the dated repository inventory and CI evidence](PHASE_LOG_2026-12-10_REPOSI
 - On the first relevant design/asset task, verify the exact provider account and scopes before exporting anything into UnityClient.
 - On the first QA-tracking task, use one authorized workspace (Airtable or Coda) rather than duplicating records across providers.
 - Keep all infrastructure/runtime choices blocked until an evidence-backed ADR and explicit human approval exist.
+
+
+## Workflow disposition update — 2026-12-10 — current PR #4 head
+
+- PR #4 head inspected: `eb0b0a126ea26ac6c54cde1653cf5a085a8c82ca`; the current exact-head CI run [48609064620](https://github.com/live-egypt/ArenaStrike/actions/runs/48609064620) passed .NET Release build, NUnit tests, repository invariant verification, and the real Kestrel/WebSocket smoke test.
+- Anchore SBOM run [48609065027](https://github.com/live-egypt/ArenaStrike/actions/runs/48609065027) passed container build, SPDX generation, and artifact upload.
+- Unity run [48609064630](https://github.com/live-egypt/ArenaStrike/actions/runs/48609064630) built Core DLL but failed its secret-presence preflight because `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` were absent; EditMode/PlayMode and Android/iOS jobs were skipped.
+- Security, Hadolint, and OSV-Scanner runs [48609068911](https://github.com/live-egypt/ArenaStrike/actions/runs/48609068911), [48609071748](https://github.com/live-egypt/ArenaStrike/actions/runs/48609071748), and [48609074499](https://github.com/live-egypt/ArenaStrike/actions/runs/48609074499) returned `startup_failure` with zero job records. Root cause remains **UNKNOWN / BLOCKED**; do not infer YAML or permission causes.
+- Contrast run [48609064337](https://github.com/live-egypt/ArenaStrike/actions/runs/48609064337) failed at the scanner action. Inspection confirmed the workflow still contained a placeholder JAR path, an unapproved Contrast secret dependency, mutable action references, and `ubuntu-latest`. The unconfigured vendor template was removed from active workflows; this is not a successful scan or a waiver of required security coverage. See `docs/INTEGRATIONS.md`.
+- 11/11 automated DevSkim review threads remain unresolved; no qualified specialist review is recorded.
+- The ingress policy remains a release blocker: real trusted proxy addresses, browser origins and native-client no-Origin policy are not present in repository configuration and must not be invented.
