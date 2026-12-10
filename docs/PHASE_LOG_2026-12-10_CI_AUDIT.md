@@ -1,0 +1,51 @@
+# Phase log — 2026-12-10 live CI and workflow audit
+
+## Objective
+Revalidate the current PR head, classify exact-head GitHub Actions outcomes, inspect startup failures and unresolved security review comments, and establish the next bounded correction without hiding failed checks.
+
+## Repository state
+- Repository: `live-egypt/ArenaStrike`
+- PR #4: OPEN, DRAFT, base `main`, head branch `import/phase2-source`.
+- Head SHA: `555072475b8b6e94c1eaeb093ea9d4863bd4dcb4`.
+- Base/main SHA: `68ed51a3848097a2bf98c03dc0f2c16db6d7d7d8`.
+- PR #4 remains the migration/review boundary. No merge or main-branch write.
+
+## Exact-head evidence
+
+| Check | Status | Evidence / interpretation |
+|---|---|---|
+| Core CI | **PASS** | [run 48450412001](https://github.com/live-egypt/ArenaStrike/actions/runs/48450412001) |
+| Core DLL build | **PASS** | Unity workflow log confirms generated `UnityClient/Assets/Plugins/ArenaStrike.Core.dll`. |
+| .NET tests | **PASS** | Unity workflow log reports 44 total, 44 passed. |
+| Unity EditMode/PlayMode | **BLOCKED** | [run 48450412099](https://github.com/live-egypt/ArenaStrike/actions/runs/48450412099); license strategy could not be determined; three Unity activation secrets were empty. |
+| Android IL2CPP / iOS export | **NOT RUN** | Both dependent jobs were skipped after the Unity test job failed. No mobile artifacts verified. |
+| Contrast Scan | **FAIL / INVALID CONFIGURATION** | [run 48450412066](https://github.com/live-egypt/ArenaStrike/actions/runs/48450412066); sample JAR path `mypath/target/myartifact.jar`, missing organization ID. Not a valid project scan. |
+| OSV-Scanner | **BLOCKED** | run 48450420754: `startup_failure`, no job record exposed. |
+| njsscan | **BLOCKED** | run 48450419334: `startup_failure`, no job record exposed. |
+| Security | **BLOCKED** | run 48450417810: `startup_failure`, no job record exposed. |
+| Hadolint | **BLOCKED** | run 48450416147: `startup_failure`, no job record exposed. |
+| SecurityCodeScan | **BLOCKED** | run 48450414535: `startup_failure`, no job record exposed. |
+| PSScriptAnalyzer, Codacy, Bandit, Bearer, OSSAR, MobSF, DevSkim, Microsoft Defender | **PASS** | Exact-head run query returned success for these workflows. |
+| Specialist review | **NOT RUN** | No qualified specialist approval is recorded. |
+
+## Source and review findings
+- `.github/workflows/contrast-scan.yml` is a vendor sample, not a configured ArenaStrike scan: it uses `ubuntu-latest`, mutable action tags, a placeholder JAR path, and requires three Contrast credentials. `docs/SECURITY.md` currently limits permitted secrets to GitHub token and Unity activation secrets. No Contrast secret was added and no policy was weakened.
+- Sampled legacy workflows (`hadolint.yml`, `njsscan.yml`, `securitycodescan.yml`, and `osv-scanner.yml`) contain older runner/action conventions inconsistent with the repository's stated workflow policy. Full inventory and root-cause correlation are still required before edits.
+- The Actions API exposed no job records for the five startup failures. The underlying cause is therefore **UNKNOWN**; do not infer malformed YAML, runner outage, or permissions failure without further evidence.
+- PR #4 has 11 unresolved DevSkim threads. Findings mention HTTP URLs and localhost in production and test files. Each must be triaged by context; localhost in a local smoke test is expected and should not be blindly replaced. Android manifest and server transport findings require security review.
+- `src/ArenaStrike.Server/Program.cs` enables forwarded headers without explicit `KnownProxies`/`KnownNetworks` and exposes `/ws` without a visible browser Origin allowlist. These remain P1 ingress blockers.
+
+## Changes in this phase
+- Updated `docs/IMPROVEMENT_ROADMAP.md` with the exact-head CI evidence and blockers.
+- No source code, workflow, dependency, secret, infrastructure, PR review state, release or deployment was changed.
+
+## Acceptance status
+- Repository/PR/head revalidation: **PASS**.
+- Core CI and .NET suite: **PASS**.
+- Unity licensing and mobile artifacts: **BLOCKED / NOT VERIFIED**.
+- Security workflow coverage: **INCOMPLETE**; five startup failures plus one invalid optional vendor template require triage.
+- Review comments: **OPEN** (11 unresolved).
+- Workflow audit phase: **NOT CLOSED**. Do not advance to a later implementation phase until every workflow is inventoried, startup failures are explained or explicitly documented as external blockers, policy violations are corrected, and exact-head required CI is green.
+
+## Next bounded action
+Inspect all workflow files and Actions check-suite details for the five startup failures. Fix only evidenced root causes in a separate small commit, preserve all security coverage, and rerun exact-head checks. Request security/backend review for the ingress findings before changing server policy.
