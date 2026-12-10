@@ -46,3 +46,11 @@
 
 ## Next action
 Investigate the remaining startup failures using available GitHub check/run logs and workflow metadata; do not guess causes. Separately, implement ingress configuration only after deployment proxy/origin inputs are known and add real-Kestrel regression coverage. Keep PR #4 draft and request networking/security specialist review before closing the ingress gate.
+
+
+## Additional documentation correction
+
+- Re-inspected the active workflow directory (25 YAML workflows after removal of the Contrast template).
+- Corrected two stale workflow paths in `docs/SECURITY.md`: the active security workflow is `.github/workflows/arenastrike-security.yml`, and the Unity workflow is `.github/workflows/arenastrike-unity-mobile.yml`.
+- Documentation-only commit: `8a8817c520eb76ba18c465efb300595825580513`.
+- This corrects references only; it does not claim the startup-failure scans have passed.
