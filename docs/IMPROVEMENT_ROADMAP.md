@@ -222,3 +222,16 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - Evidence and acceptance criteria are recorded in `docs/PHASE_LOG_2026-12-10_REVALIDATION.md`.
 - Next slice: design a minimal trusted-proxy and WebSocket Origin policy with integration tests on PR #4, then request security/backend specialist review. Do not infer production proxy addresses or allowed origins. Unity/mobile remains BLOCKED until a supported licensing environment exists.
 - No application code, workflow, dependency, review resolution, merge, publication or deployment was performed in this revalidation slice.
+
+## Live revalidation — 2026-12-10 — PR #4 head 547bef74
+
+- Current repository snapshot: PR #4 remains OPEN/DRAFT against `main`; head `547bef74ed33368ab90cac98b8b69b1a300da23c`; `main` remains `68ed51a3848097a2bf98c03dc0f2c16db6d7d7d8`. PR #3 remains separately OPEN. No merge or main-branch write occurred.
+- Core CI **PASS** on this exact head: [run 48440330413](https://github.com/live-egypt/ArenaStrike/actions/runs/48440330413).
+- Unity Mobile run [48440330500](https://github.com/live-egypt/ArenaStrike/actions/runs/48440330500) was **IN_PROGRESS** at inspection time. Do not report Unity tests or mobile artifacts as passing until the run completes and its test discovery/build artifacts are inspected.
+- Bandit, Codacy, Bearer, PSScriptAnalyzer, MobSF, and DevSkim completed **PASS** on this head. Microsoft Defender and OSSAR were still **IN_PROGRESS** at inspection time. Security, Hadolint, OSV-Scanner, njsscan, and SecurityCodeScan completed with **startup_failure**; scan coverage is therefore incomplete, not clean.
+- PR #4 still has 11 unresolved automated review threads. The only submitted review is an automated GitHub Advanced Security **COMMENTED** review; no qualified specialist approval is recorded. No thread was resolved.
+- Reinspection of `src/ArenaStrike.Server/Program.cs` confirms `UseForwardedHeaders` is configured without explicit `KnownProxies`/`KnownNetworks`, and `/ws` has no visible browser Origin allowlist. This remains a P1 ingress blocker. Do not invent proxy addresses or production origins. Native clients without Origin need a separately documented policy.
+- The current test project explicitly covers Core and intentionally avoids a server TestHost dependency; the real server is covered by `tools/smoke-test.py`. Therefore ingress behavior must be verified against the real Kestrel/WebSocket endpoint, not by claiming existing Core tests cover it.
+- **Next implementation gate:** inspect and extend the real-server smoke harness to exercise trusted/untrusted forwarded headers and browser/native Origin cases; then implement configuration with deny-safe production behavior and explicit local-development behavior. Request security/backend specialist review. Do not add a package or alter Core.
+- Unity activation remains **BLOCKED** until a supported licensed runner is available. The user currently works from Android only; do not prescribe Unity Hub/Editor steps that require a desktop environment.
+- No application code, workflow, dependency, secret, infrastructure, review resolution, merge, publication, or deployment was changed in this documentation update.
