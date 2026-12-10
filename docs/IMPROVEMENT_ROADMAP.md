@@ -298,3 +298,37 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - Latest exact-head CI evidence at inspection: Core CI PASS [run 48452642747](https://github.com/live-egypt/ArenaStrike/actions/runs/48452642747); Anchore SBOM PASS [run 48452642959](https://github.com/live-egypt/ArenaStrike/actions/runs/48452642959). Unity workflow FAIL [run 48452642929] due to licensing configuration; Unity tests/mobile builds remain unverified. Security, Hadolint, OSV-Scanner, njsscan and SecurityCodeScan show startup_failure [runs 48452649778, 48452645918, 48452648441, 48452647206, 48452644685]; root cause unavailable from exposed run records. The scan-analyze workflow also failed [run 48452642859]; its exact step-level cause requires log inspection.
 - PR #4 remains OPEN/DRAFT, 11 automated DevSkim review threads remain unresolved. No specialist review is recorded.
 - Next: obtain the approved proxy IP/CIDR list, browser Origin list, and native-client no-Origin decision; then implement configuration and real-server tests in one bounded security change. Do not merge, publish, deploy, or resolve review threads without evidence and approval.
+
+
+## Live repository re-inventory — 2026-12-10
+
+Use [the dated repository inventory and CI evidence](PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md) as the current baseline; older phase-log results are historical.
+
+### Current evidence
+- PR #4 head: `1558e2b2a213d0f074bbf255585ddbd1fb124c4c`; PR merge ref tested by Actions: `48a7bc96e39bd32adfdf4b454f8c5349482a24ec`.
+- .NET Release build: **PASS**; 44 .NET tests: **PASS**; repository invariant verification: **PASS**; real WebSocket smoke including welcome: **PASS** (run 48528460721).
+- Unity Core DLL and .NET tests: **PASS**; Unity Editor tests: **BLOCKED** because Unity activation secrets were absent; Android and iOS jobs were skipped (run 48528460677).
+- DevSkim, Bearer, OSSAR and Microsoft Security DevOps completed successfully. Several other scanners have startup failures or missing third-party configuration; details are in the dated inventory.
+- PR #4 remains OPEN/DRAFT with 11 unresolved automated review threads. No merge or release is authorized.
+
+### Phase gate status refresh
+| Phase / gate | Current state | Exit evidence still required |
+|---|---|---|
+| Repository import + baseline .NET | **PARTIAL** | Unity test/build and PR review closure |
+| Deterministic Core | **PARTIAL** | Cross-runtime deterministic replay/state hashes, IL2CPP verification |
+| WebSocket correctness baseline | **PARTIAL** | Fuzz/fragmentation/disconnect/slow-reader/reconnect matrix; latest smoke alone is insufficient |
+| Ingress security | **BLOCKED** | Real trusted proxy CIDRs, browser origin allowlist, native policy, Kestrel regression tests |
+| Identity and abuse controls | **BLOCKED** | Authentication/identity decision, abuse model and rate/connection controls |
+| Mobile validation | **BLOCKED** | Unity activation, EditMode/PlayMode, Android/iOS artifacts, physical devices and profiling |
+| Performance and scale | **NOT RUN** | Latency/jitter/loss/load/soak, CPU/GPU/frame/GC/memory/thermal/battery evidence |
+| Release readiness | **BLOCKED** | All above, incident readiness, specialist reviews and explicit human approval |
+
+### Next implementation order (do not skip gates)
+1. Configure Unity license activation secrets through GitHub Settings using the documented Unity/GameCI method; never paste credentials into chat or repository files. Re-run Unity and verify non-zero Editor test counts.
+2. Obtain Android APK and iOS Xcode export artifacts, then schedule physical device validation.
+3. Audit scanner failures and overlap. Fix misconfigured scanners with correct artifact types/credentials; do not use `continue-on-error` to manufacture green CI.
+4. Obtain actual deployment proxy/origin values, then implement ingress policy and real-Kestrel tests. Do not invent allowlist values.
+5. Triage all unresolved PR review threads with evidence and qualified review.
+6. Add protocol fuzz, deterministic replay, network impairment and soak tests.
+7. Only after all gates pass, request explicit approval to mark PR ready and merge.
+
