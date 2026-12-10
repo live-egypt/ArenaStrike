@@ -80,7 +80,7 @@ jobs:
   build-android-apk:
     needs: unity-test
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: windows-2022
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -112,7 +112,6 @@ jobs:
           unityVersion: "6000.3.30f1"
           cliVersion: "v0.1.77"
           containerRegistryImageVersion: "4"
-          dockerIsolationMode: hyperv
           buildsPath: Build
           androidExportType: androidPackage
           buildMethod: ArenaStrike.Client.Editor.MobileBuild.BuildAndroidApk
