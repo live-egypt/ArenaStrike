@@ -43,6 +43,20 @@ jobs:
       - name: Run .NET tests
         run: dotnet test ArenaStrike.sln -c Release --nologo --logger "console;verbosity=detailed"
 
+      - name: Validate Unity activation configuration
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HAS_UNITY_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_UNITY_EMAIL: ${{ secrets.UNITY_EMAIL != '' }}
+          HAS_UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD != '' }}
+        shell: bash
+        run: |
+          if [[ "$HAS_UNITY_LICENSE" != "true" && ( "$HAS_UNITY_EMAIL" != "true" || "$HAS_UNITY_PASSWORD" != "true" ) ]]; then
+            echo "::error::Unity activation is not configured. Add UNITY_LICENSE (.ulf) or both UNITY_EMAIL and UNITY_PASSWORD as GitHub Actions secrets."
+            exit 1
+          fi
+          echo "Unity activation configuration is present; secret values are not printed."
+
       - name: Run Unity EditMode & PlayMode tests
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4.4.0
