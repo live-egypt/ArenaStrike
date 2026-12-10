@@ -109,3 +109,10 @@ Provider families visible in ChatGPT that have no current ArenaStrike use case a
 ### Operating rule
 
 Do not invoke every provider for every task. Select the smallest provider set that can complete the requested work, inspect its current connection and permission scope immediately before any external write, minimize the data shared, and record only verifiable outcomes. A tool being available in ChatGPT is not evidence that its external account is connected or that it has project access.
+
+
+## Optional scanner disposition — 2026-12-10
+
+- The imported Contrast Scan workflow was removed from active GitHub Actions because it was not a functioning scan configuration: it ran automatically on pull requests, used the placeholder artifact `mypath/target/myartifact.jar`, used `ubuntu-latest` and mutable action tags, and required Contrast account secrets that are not in the approved repository secret allowlist.
+- This is **not** a claim that Contrast scanning passed or that its findings were cleared. Contrast is **NOT ADMITTED / NOT CONFIGURED**. No credentials were added, requested, or read.
+- Reconsider only after an explicit maintainer decision, a real .NET artifact path, vendor account approval, a documented secret/data-flow review, pinned action and runner references, and an ADR/secret-policy update. Until then, the required security coverage remains the existing approved CI/security workflows; failures in those workflows remain visible and must be investigated independently.
