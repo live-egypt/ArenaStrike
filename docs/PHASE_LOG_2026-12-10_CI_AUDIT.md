@@ -102,3 +102,40 @@ Inspect all workflow files and Actions check-suite details for the five startup 
 - Hadolint target mismatch: **CORRECTED; RE-RUN PENDING**.
 - Five workflow startup failures: **BLOCKED / ROOT CAUSE NOT EXPOSED**.
 - Workflow audit: **NOT CLOSED**; 11 DevSkim review threads remain open.
+
+
+## Exact-head CI results and SBOM artifact verification — 2026-12-10
+
+### Repository state
+- PR #4 remains OPEN/DRAFT; base `main` SHA `68ed51a3848097a2bf98c03dc0f2c16db6d7d7d8`; branch `import/phase2-source`.
+- Latest inspected head for this result set: `ffaeb421df42dbd50896f7a6882825f5212d1c65`. No merge, release, or production deployment occurred.
+
+### Verified PASS
+- Main .NET CI / build-test-verify-smoke: PASS, run [48451809186](https://github.com/live-egypt/ArenaStrike/actions/runs/48451809186).
+- .NET tests inside Unity workflow: PASS; Unity test step is a separate failure below.
+- Anchore container build + SPDX generation + artifact upload: PASS, run [48451809168](https://github.com/live-egypt/ArenaStrike/actions/runs/48451809168).
+- Downloaded artifact `arenastrike-image-sbom`, artifact ID `16356392276`, SHA-256 `305671ed99eb572fde8dc714cea158529071fc8d5232207bb8a0e1f967877d3c`; inspected ZIP and parsed SPDX JSON. SPDX version 2.3; 13 package entries; image identity `localbuild/arenastrike`. This proves inventory generation and artifact integrity, not absence of vulnerabilities.
+- Hadolint reported success as Codacy's embedded Hadolint check, but the standalone Hadolint workflow run [48451815706](https://github.com/live-egypt/ArenaStrike/actions/runs/48451815706) ended `startup_failure` with no jobs exposed. Do not conflate these checks.
+- Additional successful checks include DevSkim, Bearer, MobSF, Bandit, OSSAR, PSScriptAnalyzer, Microsoft Defender and CodeQL on the same head; these do not close the open review threads or establish launch readiness.
+
+### Confirmed FAIL / BLOCKED
+- Unity workflow [48451809253](https://github.com/live-egypt/ArenaStrike/actions/runs/48451809253): Core DLL build and .NET tests passed. Unity EditMode/PlayMode step failed because GameCI reported `Licensing method: <none>` and `License activation strategy could not be determined`. Android and iOS build jobs were skipped. No license secrets were read or changed. Unity Editor tests/mobile builds remain BLOCKED pending maintainer-configured licensing.
+- Contrast Scan workflow [48451809192](https://github.com/live-egypt/ArenaStrike/actions/runs/48451809192) failed with explicit `Organization ID is required but not present`; it also uses placeholder artifact `mypath/target/myartifact.jar`. This is an unconfigured optional vendor template, not a valid ArenaStrike application scan. Do not add vendor credentials or invent an artifact path. Classify as optional/manual-only pending an approved Contrast account and an actual supported build artifact.
+- NowSecure template run [48451808195](https://github.com/live-egypt/ArenaStrike/actions/runs/48451808195) failed; its committed template contains placeholder `{{ groupId }}`, generic Gradle build command, and requires `NS_TOKEN`. It is not a configured Unity mobile scan. Requires an approved account, actual APK/IPA artifact, and maintainer configuration.
+
+### Startup failures on this head
+- Seven workflows returned `startup_failure` with no job records: OSV-Scanner [48451814179](https://github.com/live-egypt/ArenaStrike/actions/runs/48451814179), Hadolint [48451815706](https://github.com/live-egypt/ArenaStrike/actions/runs/48451815706), Security [48451811199](https://github.com/live-egypt/ArenaStrike/actions/runs/48451811199), SecurityCodeScan [48451812794](https://github.com/live-egypt/ArenaStrike/actions/runs/48451812794), njsscan [48451817054](https://github.com/live-egypt/ArenaStrike/actions/runs/48451817054), Debricked [48451810155](https://github.com/live-egypt/ArenaStrike/actions/runs/48451810155), and CRDA [48451808638](https://github.com/live-egypt/ArenaStrike/actions/runs/48451808638).
+- GitHub Actions API exposes no jobs/steps/logs for these runs. Root cause remains UNKNOWN/BLOCKED; do not attribute it to a specific YAML line or permission without evidence.
+
+### Review / security posture
+- 11 DevSkim review threads remain unresolved. No thread was dismissed or resolved.
+- Trusted proxy allowlisting and browser WebSocket Origin policy remain P1 ingress blockers.
+- No new secrets, credentials, dependencies, external services, or infrastructure were added.
+
+### Acceptance
+- .NET build/tests and protocol smoke: **PASS** for run above.
+- Anchore image build + SPDX SBOM artifact: **PASS**; artifact downloaded and parsed.
+- Unity Editor tests and mobile builds: **BLOCKED** by absent Unity license configuration; mobile jobs skipped.
+- Contrast and NowSecure: **BLOCKED / unconfigured vendor templates**.
+- Seven workflow startup failures: **BLOCKED / root cause not exposed**.
+- Workflow audit and phase: **NOT CLOSED**.
