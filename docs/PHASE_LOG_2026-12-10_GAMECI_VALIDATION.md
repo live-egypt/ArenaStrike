@@ -13,21 +13,21 @@ Pull request: #4 (draft; not merged)
 - Unity CI run [48608603138](https://github.com/live-egypt/ArenaStrike/actions/runs/48608603138) successfully checked out the project, installed .NET, restored the cache, and built `UnityClient/Assets/Plugins/ArenaStrike.Core.dll` with zero warnings and zero errors.
 - That Unity run then stopped at the explicit secret preflight: GitHub reported all three secret-presence flags as false (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`). The Unity Test Runner was skipped and both mobile build jobs were skipped. This is a license-configuration blocker, not a Unity test failure.
 - The Unity project contains separate EditMode and PlayMode test assemblies and test source files. Actual Unity test counts/results remain unverified until a valid license is configured.
-- CodeQL run [48608602878](https://github.com/live-egypt/ArenaStrike/actions/runs/48608602878) had started and initialized the C# analysis at the time this log was written; its final conclusion was not yet available.
+- Advanced CodeQL run [48608602878](https://github.com/live-egypt/ArenaStrike/actions/runs/48608602878) completed with a configuration failure after uploading its SARIF: GitHub rejected advanced-configuration results because CodeQL default setup is already enabled for the repository. The advanced workflow was removed so it no longer conflicts with the repository's existing default CodeQL setup. Keep the default setup as the active CodeQL scanner unless repository security settings are intentionally changed.
 
 ## Corrective changes committed after the initial GameCI separation
 
 - Android GameCI build now uses `ubuntu-24.04` rather than a Windows runner. iOS export remains on Ubuntu; this produces an Xcode project, not a signed iOS app. A Mac/Xcode environment is still required for final iOS compilation, signing, and distribution.
 - Updated `docs/GITHUB_ACTIONS_UNITY_SETUP.md` to match current GameCI Personal activation instructions: activate Personal in Unity Hub, use the resulting `Unity_lic.ulf`, and configure `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`. The obsolete `.alf` to website conversion route is explicitly discouraged.
 - Removed the two imported NowSecure template workflows because they referenced a nonexistent Gradle project, contained an unresolved `groupId` placeholder, and required an unconfigured proprietary `NS_TOKEN`.
-- Replaced the incomplete CodeQL matrix with an explicit C# autobuild workflow.
+- Confirmed that GitHub CodeQL default setup is already enabled. Removed the conflicting advanced CodeQL workflow after GitHub rejected its SARIF upload; the repository's existing default setup remains the scanner.
 - Removed the automatic `pull_request_target` trigger from the optional CRDA template to avoid running an unconfigured third-party scanner with elevated event semantics.
 - Made Debricked and SecurityCodeScan optional/manual workflows until their required credentials and configuration are available.
 - Removed the Node.js scanner workflow because the repository's executable project code is C#/.NET and Unity C#; no Node.js application is present.
 
 ## Remaining CI investigation
 
-- OSV-Scanner, Hadolint, and the consolidated Security workflow had reported `startup_failure` on earlier commits. Their failure cause was not established from the available run metadata; they must not be treated as successful or as source-code findings.
+- OSV-Scanner, Hadolint, and the consolidated Security workflow reported `startup_failure` on earlier commits. Their cause is not established from the available run metadata; they must not be treated as successful or as source-code findings. The optional CodeQL advanced workflow failure was specifically caused by the repository's already-enabled default CodeQL setup and has been removed.
 - Other optional security integrations may require service accounts, tokens, or workflow-specific setup. Keep them separate from the required .NET and Unity gates.
 - Re-run the workflows after the latest workflow-hygiene commits and record their final conclusions before changing PR #4 from draft.
 - Unity EditMode/PlayMode tests, Android APK build, and iOS Xcode export remain blocked pending the three Unity Personal secrets.
