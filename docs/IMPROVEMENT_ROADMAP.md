@@ -277,3 +277,13 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - Corrected Anchore and Hadolint to target the actual server Dockerfile. Hadolint runner/action references were also aligned with pinned-action and fixed-runner policy.
 - Commits: `2dda97f7b8b9e53b8b4794367ac4982122c870ec`, `8007bdacd9a43645a96c1f80eb16aa5cbb37cee5`.
 - Re-run results on latest head are pending. Five other startup failures still expose no jobs or root-cause details through the Actions API; they remain blocked and must not be disabled or declared fixed.
+
+
+## Verified CI follow-up — 2026-12-10
+
+- .NET CI and build/test/smoke passed on head `ffaeb421df42dbd50896f7a6882825f5212d1c65`: [CI run](https://github.com/live-egypt/ArenaStrike/actions/runs/48451809186).
+- Anchore successfully built the actual server Dockerfile, generated SPDX 2.3, and uploaded artifact `arenastrike-image-sbom`. Artifact ID `16356392276`, SHA-256 `305671ed99eb572fde8dc714cea158529071fc8d5232207bb8a0e1f967877d3c`; ZIP/JSON parsed successfully and contains 13 package entries. SBOM is inventory evidence, not a vulnerability-free certification.
+- Unity Core DLL and .NET tests passed, but Unity EditMode/PlayMode failed because no GameCI license activation method is configured; Android/iOS jobs were skipped. This remains blocked until a maintainer configures the Unity license securely.
+- Contrast Scan failed due missing Organization ID and placeholder JAR path. NowSecure template is also unconfigured (placeholder group ID and required NS_TOKEN). Treat both as optional vendor integrations pending explicit account approval and actual Unity-produced APK/IPA artifacts; do not add secrets or claim coverage.
+- Seven workflows still end in startup_failure with no jobs/logs exposed: OSV-Scanner, Hadolint, Security, SecurityCodeScan, njsscan, Debricked, CRDA. Root cause remains unknown, not a license to disable them.
+- 11 DevSkim PR review threads and P1 ingress findings remain open. Audit remains **NOT CLOSED**.
