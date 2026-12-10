@@ -287,3 +287,14 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - Contrast Scan failed due missing Organization ID and placeholder JAR path. NowSecure template is also unconfigured (placeholder group ID and required NS_TOKEN). Treat both as optional vendor integrations pending explicit account approval and actual Unity-produced APK/IPA artifacts; do not add secrets or claim coverage.
 - Seven workflows still end in startup_failure with no jobs/logs exposed: OSV-Scanner, Hadolint, Security, SecurityCodeScan, njsscan, Debricked, CRDA. Root cause remains unknown, not a license to disable them.
 - 11 DevSkim PR review threads and P1 ingress findings remain open. Audit remains **NOT CLOSED**.
+
+
+## Ingress security follow-up — 2026-12-10
+
+- Re-inspected PR #4 head `9874b27489da78dea817728a8b95ad14434f5d18`. `Program.cs` enables forwarded headers but contains no deployment-specific trusted proxy allowlist; `/ws` accepts upgrades without a visible browser Origin allowlist.
+- This does **not** prove that arbitrary forwarded headers are currently trusted: ASP.NET Core has built-in trusted-proxy defaults. The gap is that the deployment's actual proxy trust boundary is not explicitly configured or tested.
+- No proxy IP/CIDR, browser origin, or native no-Origin policy can be safely invented from repository data. These values are deployment inputs and remain **BLOCKED** pending the actual hosting topology and client endpoint list.
+- Updated `docs/SECURITY.md` and `docs/RUNBOOK.md` to make the ingress gate explicit, separate browser Origin protection from authentication, and require real-Kestrel tests.
+- Latest exact-head CI evidence at inspection: Core CI PASS [run 48452642747](https://github.com/live-egypt/ArenaStrike/actions/runs/48452642747); Anchore SBOM PASS [run 48452642959](https://github.com/live-egypt/ArenaStrike/actions/runs/48452642959). Unity workflow FAIL [run 48452642929] due to licensing configuration; Unity tests/mobile builds remain unverified. Security, Hadolint, OSV-Scanner, njsscan and SecurityCodeScan show startup_failure [runs 48452649778, 48452645918, 48452648441, 48452647206, 48452644685]; root cause unavailable from exposed run records. The scan-analyze workflow also failed [run 48452642859]; its exact step-level cause requires log inspection.
+- PR #4 remains OPEN/DRAFT, 11 automated DevSkim review threads remain unresolved. No specialist review is recorded.
+- Next: obtain the approved proxy IP/CIDR list, browser Origin list, and native-client no-Origin decision; then implement configuration and real-server tests in one bounded security change. Do not merge, publish, deploy, or resolve review threads without evidence and approval.
