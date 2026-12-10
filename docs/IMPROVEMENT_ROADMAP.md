@@ -235,3 +235,13 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - **Next implementation gate:** inspect and extend the real-server smoke harness to exercise trusted/untrusted forwarded headers and browser/native Origin cases; then implement configuration with deny-safe production behavior and explicit local-development behavior. Request security/backend specialist review. Do not add a package or alter Core.
 - Unity activation remains **BLOCKED** until a supported licensed runner is available. The user currently works from Android only; do not prescribe Unity Hub/Editor steps that require a desktop environment.
 - No application code, workflow, dependency, secret, infrastructure, review resolution, merge, publication, or deployment was changed in this documentation update.
+
+
+## Integration program — 2026-12-10
+
+- Added `docs/INTEGRATIONS.md` as the single inventory for Unity packages/plugins, GitHub automation/security tools, ChatGPT-connected developer apps, content/design/research tools, and possible operations integrations.
+- **Baseline verified:** `UnityClient/Packages/manifest.json` currently has no package dependencies or scoped registries. `UnityClient/Assets/Plugins/README.md` documents only the generated Core DLL workflow; no third-party Unity plugin is approved by the current baseline.
+- **Architecture rule:** ChatGPT-connected apps are developer-side tools, not embedded game capabilities. They may assist with research, design, code review, issue/CI evidence, and documentation only through authorized scopes. They do not receive player secrets and cannot affect simulation outcomes.
+- **NOT ADMITTED:** Supabase/database persistence, new hosting providers, in-game AI services, external runtime SDKs, additional networking/serialization stacks, and new Unity packages. Each needs a concrete requirement, ADR, security/privacy/license review, platform compatibility evidence, tests, and human approval.
+- **Next:** Inventory each existing workflow's trigger, permissions, pinned action SHA, coverage, overlap, and exact-head run result; repair startup failures before considering consolidation. Audit Unity asset provenance/licensing. Keep Unity mobile build BLOCKED until licensed runner credentials and actual artifacts are available.
+- **No merge, release, deployment, infrastructure change, secret change, or runtime dependency addition is authorized by this phase.**
