@@ -75,3 +75,30 @@ Inspect all workflow files and Actions check-suite details for the five startup 
 - Security workflow startup failures: **BLOCKED / UNKNOWN ROOT CAUSE**.
 - PR review threads: **11 OPEN**; no automated finding was dismissed or resolved.
 - Phase: **NOT CLOSED**.
+
+
+## Follow-up: exact SBOM/Hadolint failure diagnosis — 2026-12-10
+
+### Repository revalidation
+- PR #4 remains OPEN/DRAFT, base `main`, branch `import/phase2-source`; no merge or main write.
+- Previous head `fcb15faf7dde754330b452dd9e1728bfc3ab6767` had exact-head CI outcomes captured below.
+
+### Confirmed root cause and correction
+- Anchore run [48451612288](https://github.com/live-egypt/ArenaStrike/actions/runs/48451612288) **FAIL**. Its job log conclusively shows `docker build . --file Dockerfile` failed because root-level `Dockerfile` does not exist. The actual production Dockerfile is `src/ArenaStrike.Server/Dockerfile`.
+- Corrected `.github/workflows/anchore-syft.yml` to build with `--file src/ArenaStrike.Server/Dockerfile`.
+- Corrected `.github/workflows/hadolint.yml` to lint that same real server Dockerfile; also pinned checkout and CodeQL SARIF upload actions and moved runner to `ubuntu-24.04`.
+- Commits: `2dda97f7b8b9e53b8b4794367ac4982122c870ec` (Anchore target path), `8007bdacd9a43645a96c1f80eb16aa5cbb37cee5` (Hadolint target + policy hardening).
+
+### Startup failures remain unresolved
+- Exact runs for OSV-Scanner [48451622198](https://github.com/live-egypt/ArenaStrike/actions/runs/48451622198), Hadolint [48451620447](https://github.com/live-egypt/ArenaStrike/actions/runs/48451620447), Security [48451616116](https://github.com/live-egypt/ArenaStrike/actions/runs/48451616116), SecurityCodeScan [48451618086](https://github.com/live-egypt/ArenaStrike/actions/runs/48451618086), and njsscan [48451614353](https://github.com/live-egypt/ArenaStrike/actions/runs/48451614353) ended `startup_failure` with zero jobs exposed by GitHub Actions API. This means no step ran; the API does not expose a root-cause message. The actual YAML has identifiable policy drift (mutable action refs/runners) but that is not proven to be the cause of startup_failure. Do not claim a cause or suppress the workflows.
+
+### Latest head verification
+- New head: `8007bdacd9a43645a96c1f80eb16aa5cbb37cee5`.
+- Exact-head checks were queued at inspection; Anchore job [48451754538](https://github.com/live-egypt/ArenaStrike/actions/runs/48451754538), Hadolint job/run must be checked after dispatch. No new pass/fail result is claimed.
+- Unity run [48451612225](https://github.com/live-egypt/ArenaStrike/actions/runs/48451612225) on prior head was still running; no Unity licensing or mobile artifact result is claimed.
+
+### Acceptance
+- Anchore missing-Dockerfile root cause: **IDENTIFIED AND CORRECTED; RE-RUN PENDING**.
+- Hadolint target mismatch: **CORRECTED; RE-RUN PENDING**.
+- Five workflow startup failures: **BLOCKED / ROOT CAUSE NOT EXPOSED**.
+- Workflow audit: **NOT CLOSED**; 11 DevSkim review threads remain open.
