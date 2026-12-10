@@ -100,7 +100,7 @@ configure these repository **Actions secrets** under
 - `UNITY_LICENSE`: the Unity license file contents in the format supported by
   the pinned GameCI action.
 - `UNITY_EMAIL`: the Unity account email required by the selected GameCI CLI.
-- `UNITY_PASSWORD`: the corresponding account password required by the
+- `UNITY_PASSWORD`: the corresponding Unity account password required by the
   selected GameCI CLI.
 
 Never place these values in source files, workflow YAML, issue comments, build
@@ -122,3 +122,27 @@ that EditMode and PlayMode test counts are non-zero and that both suites pass.
 A successful Core DLL build alone is not evidence that Unity imported or
 compiled the project.
 
+## Production ingress — required configuration (2026-12-10)
+
+The current `Program.cs` does not define the real reverse proxy addresses
+or a browser WebSocket Origin allowlist. Do not deploy this server publicly
+until the operator supplies those values and the application has matching
+configuration plus real-Kestrel regression tests.
+
+- Record exact trusted proxy IPs/CIDRs from the hosting topology; do not
+  guess. The app must trust forwarded headers only from those sources.
+- Record exact browser origins (scheme, hostname and port) that are allowed
+  to open WebSockets. Wildcard origins are not acceptable.
+- Decide and document the native-client policy for connections that omit
+  `Origin`. This is separate from browser Origin validation and is not
+  authentication.
+- Configure reverse-proxy TLS/WSS, trusted upstream routing, per-IP
+  connection and connection-rate limits, handshake/idle timeouts, message
+  and bandwidth budgets. Apply corresponding application limits after
+  WebSocket upgrade.
+- Keep local `ws://localhost` development settings isolated from production.
+
+Required verification before launch: trusted vs untrusted forwarded-header
+tests, allowed/denied/malformed browser Origin tests, native no-Origin tests,
+connection-flood tests, fragmentation/UTF-8/oversize tests, slow-reader tests,
+and a production WSS smoke test. All must be backed by actual test runs.
