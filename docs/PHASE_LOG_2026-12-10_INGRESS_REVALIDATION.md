@@ -45,3 +45,13 @@ Changing proxy trust or Origin behavior without knowing actual deployment addres
 
 ## Next action
 Implement one bounded server-ingress change after the deployment inputs are known. Keep PR #4 draft; no merge, publication, deployment, secret change, or review-thread resolution was performed.
+
+
+## Documentation commit evidence
+
+- Security gate documentation commit: `34c8a4fcb0f59ca6e7d59a74c8cb50c5840721d0`.
+- Runbook ingress checklist commit: `4c3c82ec036cbc1ca05b2e602a18a1f14ea33f6e`.
+- Roadmap update commit / current PR head at final inspection: `5f9771a0c328322a28f2db6f51e61c5ab97aa945`.
+- Phase log creation commit: `84b24c98bed46c593afc2310e09a9e3c831a8f36`.
+- PR #4 was re-fetched after the updates: still OPEN/DRAFT, base SHA unchanged, not merged. Review threads: 11 total, 11 unresolved.
+- No workflow runs were returned for the documentation-only current head at final inspection. Exact-head CI status is therefore **NOT RUN / NOT YET REPORTED**, not PASS.
