@@ -1,0 +1,50 @@
+name: Publish Server Container (GHCR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type PUBLISH to authorize a manual image publication"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-ghcr:
+    if: inputs.confirmation == 'PUBLISH'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build and push immutable source tag
+        id: publish
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/$(echo "$REPO" | tr '[:upper:]' '[:lower:]')-server"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -f src/ArenaStrike.Server/Dockerfile -t "$IMAGE:$SHA" .
+          docker push "$IMAGE:$SHA"
+          docker pull "$IMAGE:$SHA"
+          DIGEST_REF="$(docker image inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$SHA")"
+          case "$DIGEST_REF" in
+            *@sha256:*) ;;
+            *) echo "Registry digest was not returned" >&2; exit 1 ;;
+          esac
+          echo "image_ref=$DIGEST_REF" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Published server image"
+            echo
+            echo "`$DIGEST_REF`"
+            echo
+            echo "Source commit: `$SHA`"
+          } >> "$GITHUB_STEP_SUMMARY"

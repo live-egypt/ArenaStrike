@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ArenaStrike.Server</AssemblyName>
+    <RootNamespace>ArenaStrike.Server</RootNamespace>
+    <!-- No package references. The server uses only ASP.NET Core (framework) + Core.
+         Adding a package is a decision that belongs in docs/DECISIONS.md. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ArenaStrike.Core\ArenaStrike.Core.csproj" />
+  </ItemGroup>
+</Project>

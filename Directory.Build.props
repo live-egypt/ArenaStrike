@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- Shared for every .NET project in this repo. Language version is set per project:
+         Core = C# 9 (Unity compatible), Server/Tests = latest (C# 14 on .NET 10). -->
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <DebugType>portable</DebugType>
+    <Authors>ArenaStrike</Authors>
+    <Copyright>Copyright (c) ArenaStrike. MIT License.</Copyright>
+  </PropertyGroup>
+</Project>
