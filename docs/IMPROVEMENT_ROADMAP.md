@@ -208,3 +208,17 @@ The workflow run set for the newer head `6c97b634f5d29d15e8af642fa05ce44caf9ad78
 - **Unity BLOCKED:** run [48420737184](https://github.com/live-egypt/ArenaStrike/actions/runs/48420737184) built Core and passed .NET tests, then failed before Unity test discovery because GameCI had no license activation strategy. Android/iOS jobs were skipped.
 - **Security coverage PARTIAL:** MobSF, Microsoft Defender, Codacy, DevSkim, OSSAR, Bearer, Bandit and PSScriptAnalyzer passed. SecurityCodeScan, OSV-Scanner, Hadolint, njsscan and Security failed at startup without job records. Contrast failed because the workflow still references a placeholder JAR and lacks required organization configuration. These failures are not clean scans.
 - PR #4 remains OPEN/DRAFT; 11 DevSkim threads remain unresolved; no qualified specialist approval is recorded. PR #3 remains separate. No merge, release, package publication, deployment, or change to `main` occurred.
+
+
+## Revalidation update — 2026-12-10 — PR #4 head `a09ed5909d43c9761078733bdb54c75d40c0e773`
+
+- PR #4 remains OPEN/DRAFT against `main`; PR #3 remains a separate OPEN DXF workflow PR. No merge or change to `main`.
+- Current review inventory: 11/11 DevSkim review threads remain unresolved. The only submitted review found is an automated COMMENTED review; no qualified networking/security/Unity/QA specialist approval is recorded.
+- Core CI run [48431813409](https://github.com/live-egypt/ArenaStrike/actions/runs/48431813409) is PASS for this recorded head.
+- Unity Mobile run [48431813457](https://github.com/live-egypt/ArenaStrike/actions/runs/48431813457) is FAIL/BLOCKED by Unity licensing/test-runner availability; Android/iOS outputs are not verified.
+- Security scans are partial: Bandit, PSScriptAnalyzer, Codacy, DevSkim, Bearer, MobSF, Microsoft Defender and OSSAR passed. Security, Hadolint, OSV-Scanner, njsscan and SecurityCodeScan failed at startup; Contrast failed its placeholder/configuration setup. These are not clean security coverage.
+- Source reinspection found `Program.cs` currently enables forwarded headers without an explicit `KnownProxies`/`KnownNetworks` allowlist and exposes `/ws` without a visible browser Origin allowlist. Treat both as P1 ingress blockers; never trust arbitrary forwarded headers. Native clients require a separately documented policy.
+- Existing connection code has a bounded outbound queue and a pending-join guard, but the smoke test does not prove fragmentation, invalid UTF-8, binary frames, oversized payloads, slow-reader behavior or reconnect/disconnect race coverage.
+- Evidence and acceptance criteria are recorded in `docs/PHASE_LOG_2026-12-10_REVALIDATION.md`.
+- Next slice: design a minimal trusted-proxy and WebSocket Origin policy with integration tests on PR #4, then request security/backend specialist review. Do not infer production proxy addresses or allowed origins. Unity/mobile remains BLOCKED until a supported licensing environment exists.
+- No application code, workflow, dependency, review resolution, merge, publication or deployment was performed in this revalidation slice.
