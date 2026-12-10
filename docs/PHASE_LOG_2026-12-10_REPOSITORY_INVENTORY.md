@@ -101,3 +101,10 @@ A workflow marked PASS proves that particular scanner executed successfully; it 
 
 ## Release status
 **BLOCKED — Prototype / Pre-release.** CI .NET + real WebSocket smoke is green for the inspected PR merge ref, but Unity activation/build, unresolved review threads, ingress policy, authentication/abuse controls, device validation, and load/soak evidence remain incomplete.
+
+## Documentation commit evidence
+
+- This inventory report: `85a4bc893a77bc137ee9d97ff770d4ccdf9a778d`.
+- Roadmap evidence refresh: `1bf8ddfa3891fd326e8a4bab7a8f7e3d7709ee60`.
+- README inventory link: `d13b539e0ad1b392f4088d6172538f39bac8abbb`.
+- The above are documentation-only commits after the tested PR merge ref. Their exact-head CI status must be checked separately; do not infer that the new commits were tested by the earlier run.
