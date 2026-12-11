@@ -12,6 +12,7 @@
 - `tests/ArenaStrike.Tests/WebSocketLifecycleTests.cs` (new, 7 tests): ping/pong echo, duplicate hello produces exactly one welcome, binary frame ignored with surviving connection, malformed JSON ignored with surviving connection, fragmented hello reassembled into welcome, unjoined socket receives no snapshots, oversized message (> 256 bytes) causes server close.
 - `tests/ArenaStrike.Tests/DeterministicReplayTests.cs` (new, 2 tests): 600-tick, 4-player scripted replay hashed every 60 ticks with FNV-1a over every int/bool field in canonical order; two identical runs must match, a one-player input divergence must differ.
 - `tests/ArenaStrike.Tests/WebSocketIntegrationTests.cs` (refactor): now uses the shared helpers; assertions unchanged.
+- `tests/ArenaStrike.Tests/WebSocketLoadTests.cs` (new, 4 tests): connection-flood rejection at the 64-socket cap with server survival, 20-cycle reconnect storm with unique ids and zero ghost players (`/api/info`), 10x disconnect races while join is pending followed by a healthy normal join, and a slow-reader scenario proving outbound DropOldest backpressure: snapshots drop, ticks keep advancing (>= 30 ticks during a 1.5 s pause), ping/pong stays interactive.
 - `docs/ARCHITECTURE.md`: ASCII diagram replaced with four Mermaid diagrams.
 - No changes to `src/` — simulation and server code untouched.
 
@@ -24,13 +25,14 @@
 
 ## Verification evidence (local run, .NET SDK 10.0.404, `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`)
 - `dotnet build ArenaStrike.sln -c Release` — PASS, 0 errors, 0 warnings.
-- `dotnet test ArenaStrike.sln -c Release` — PASS, **54/54** (45 pre-existing + 7 lifecycle + 2 replay).
+- `dotnet test ArenaStrike.sln -c Release` — PASS, **58/58** (45 pre-existing + 7 lifecycle + 2 replay + 4 load).
 - `bash tools/verify-repo.sh` — PASS.
 - `bash tools/smoke-test.sh` — PASS (real server + real wire protocol).
 - CI on PR #13 head: all checks green (build-test-verify-smoke, CodeQL, Codacy, Bearer, Bandit, DevSkim, OSSAR, MobSF, Anchore SBOM, Defender, Scorecard).
 
 ## Defects found and fixed during test development
 - Player names longer than 16 characters are rejected by `Validation.IsValidName` (protocol allows `[A-Za-z0-9_-]{1,16}`); initial test names were shortened.
+- `tools/verify-repo.sh` caught `System.Text.Json` usage inside `WebSocketLoadTests.cs`, which violates the single-serializer invariant (ADR); replaced with a small hand-written integer scan of `/api/info`, consistent with the hand-written JSON style of `Wire`.
 - `Wire.TryDecodePing` accepts type `ping` only; server pongs (`type: "pong"`) are verified by re-typing the message as ping and decoding, since no `TryDecodePong` exists in protocol v1. A future protocol revision could add symmetric pong decoding (not done here: protocol change requires an ADR).
 
 ## Blocked items (require humans or missing evidence — not fabricated)

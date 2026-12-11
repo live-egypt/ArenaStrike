@@ -436,14 +436,14 @@ This is a content-production workstream. It does not bypass the current reposito
 ## Lifecycle coverage and in-process determinism update — 2026-12-11 — PR #13
 
 ### Evidence
-- Phase 1 (WebSocket correctness baseline): real-socket lifecycle matrix added against the live Kestrel endpoint — duplicate hello (single welcome), binary frames, malformed JSON, fragmented hello (RFC 6455 5.4 reassembly), unjoined-socket silence, oversized-message close, ping/pong echo. `dotnet test` = 54/54 PASS.
+- Phase 1 (WebSocket correctness baseline): real-socket lifecycle matrix added against the live Kestrel endpoint — duplicate hello (single welcome), binary frames, malformed JSON, fragmented hello (RFC 6455 5.4 reassembly), unjoined-socket silence, oversized-message close, ping/pong echo, 64-connection flood rejection, 20-cycle reconnect storm (unique ids, zero ghost players), disconnect races during pending joins, slow-reader DropOldest backpressure (ticks keep advancing, connection stays interactive). `dotnet test` = 58/58 PASS.
 - Phase 5 (Deterministic Core, in-process slice): 600-tick fixed-input replay hashed every 60 ticks with canonical FNV-1a over all int/bool state fields; two runs identical (PASS), one-player divergence detected (PASS). Cross-runtime (.NET vs IL2CPP) remains BLOCKED on a licensed Unity runner.
 - Documentation: `docs/ARCHITECTURE.md` now carries four Mermaid diagrams (system context, wire protocol sequence, tick loop, CI pipeline). Phase log: `docs/PHASE_LOG_2026-12-11_WEBSOCKET_LIFECYCLE_DETERMINISM.md`.
 
 ### Updated gate status
 | Phase / gate | Before | Now |
 |---|---|---|
-| WebSocket correctness baseline | PARTIAL | **PARTIAL+** (lifecycle matrix green; slow-reader/queue-saturation/reconnect-storm still open) |
+| WebSocket correctness baseline | PARTIAL | **PARTIAL+** (lifecycle + flood/storm/race/slow-reader matrix green; network-impairment (latency/loss) soak still open) |
 | Deterministic Core | PARTIAL | **PARTIAL+** (in-process replay-hash green; cross-runtime IL2CPP still BLOCKED) |
 | Ingress security | BLOCKED | BLOCKED (unchanged: real proxy CIDRs + origin policy required) |
 | Mobile validation | BLOCKED | BLOCKED (unchanged: Unity license + devices) |
