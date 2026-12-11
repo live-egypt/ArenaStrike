@@ -147,12 +147,14 @@ namespace ArenaStrike.Server
                 {
                     try
                     {
-                        await socket.CloseOutputAsync(
+                        using var closeCts = CancellationTokenSource.CreateLinkedTokenSource(linkedCts.Token);
+                        closeCts.CancelAfter(TimeSpan.FromSeconds(2));
+                        await socket.CloseAsync(
                             WebSocketCloseStatus.InvalidPayloadData,
                             "invalid UTF-8",
-                            linkedCts.Token);
+                            closeCts.Token);
                     }
-                    catch (Exception) { /* The peer may already have disconnected. */ }
+                    catch (Exception) { /* The peer may already have disconnected or not acknowledge the close. */ }
                     break;
                 }
                 message.SetLength(0);
