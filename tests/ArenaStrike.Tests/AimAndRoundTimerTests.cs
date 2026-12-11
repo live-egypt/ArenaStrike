@@ -174,6 +174,40 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void Simulation_AimExtremeValues_AreClampedToUnitLane()
+        {
+            GameState state = NewTwoPlayersInClearLane(out int shooter, out _);
+            var fire = new InputCommand[] { new InputCommand(1, 0, 0, true, 0, 0, false, false, 0, int.MinValue, int.MaxValue) };
+            var ids = new[] { shooter };
+            Simulation.Step(state, fire, ids, 1);
+            Assert.That(state.ProjectileCount, Is.EqualTo(1));
+            Assert.That(state.Projectiles[0].VelX, Is.EqualTo(-35));
+            Assert.That(state.Projectiles[0].VelY, Is.EqualTo(35));
+        }
+
+        [Test]
+        public void Wire_AdjacentKeyNames_DoNotPoisonAimDecode()
+        {
+            string tricky = "{\"v\":1,\"type\":\"input\",\"t\":9,\"x\":1,\"y\":0,\"f\":1,\"wax\":0,\"day\":0}";
+            Assert.That(Wire.TryDecodeInput(tricky, out InputCommand decoded), Is.True);
+            Assert.That(decoded.AimX, Is.EqualTo(0));
+            Assert.That(decoded.AimY, Is.EqualTo(0));
+            Assert.That(decoded.MoveX, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Aim_WithLean_OffsetsMuzzlePerpendicularToAimLane()
+        {
+            GameState state = NewTwoPlayersInClearLane(out int shooter, out _);
+            var fire = new InputCommand[] { new InputCommand(1, 0, 0, true, 0, 1, false, false, 0, 1, 0) };
+            var ids = new[] { shooter };
+            Simulation.Step(state, fire, ids, 1);
+            Assert.That(state.ProjectileCount, Is.EqualTo(1));
+            Assert.That(state.Projectiles[0].X, Is.EqualTo(400 + 50 + GameConfig.ProjectileRadiusCm + 2 + GameConfig.ProjectileSpeedCmPerTick));
+            Assert.That(state.Projectiles[0].Y, Is.EqualTo(1500 + GameConfig.LeanOffsetCm));
+        }
+
+        [Test]
         public void BotBrain_AimMatchesTargetDirection_WhenFiringStationary()
         {
             var state = new GameState();

@@ -37,5 +37,20 @@ namespace ArenaStrike.Tests
             Assert.That(GameConfig.PlayerRadiusCm, Is.GreaterThan(GameConfig.CrouchRadiusCm));
             Assert.That(GameConfig.CrouchRadiusCm, Is.GreaterThan(GameConfig.ProneRadiusCm));
         }
+
+        [Test]
+        public void MatchTimerLaw_IsTickAnchored()
+        {
+            Assert.That(GameConfig.MatchDurationTicks, Is.GreaterThan(0));
+            Assert.That(GameConfig.MatchDurationTicks % GameConfig.TickRate, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AimOverrideLaw_AimLaneIsEightWayUnit()
+        {
+            var clamped = Validation.ClampInput(new InputCommand(1, 0, 0, false, 0, 0, false, false, 0, 1, -1));
+            Assert.That(clamped.AimX, Is.InRange(-1, 1));
+            Assert.That(clamped.AimY, Is.InRange(-1, 1));
+        }
     }
 }

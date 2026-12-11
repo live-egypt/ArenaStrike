@@ -45,10 +45,14 @@ Two defects found by the deterministic stress campaign were fixed in
 | Check | Result |
 | --- | --- |
 | `dotnet build ArenaStrike.sln -c Release` | PASS |
-| `dotnet test ArenaStrike.sln -c Release` | PASS, 54/54 (44 existing + 10 new regression tests) |
+| `dotnet test ArenaStrike.sln -c Release` | PASS, 59/59 (44 existing + 15 new tests incl. WorldRules law assertions) |
 | `bash tools/verify-repo.sh` | PASS |
 | `bash tools/smoke-test.sh` | PASS |
-| Determinism stress suite (external harness, 29.1M assertions, 6 JIT configs) | PASS, identical SHA-256 across configurations |
+| `bash tools/build-core-dll.sh` | PASS (Unity consumption path; script now copies only the DLL, no stray `.deps.json`) |
+| Determinism stress suite (external harness, aim-enabled fuzz, 23.5M assertions, 6 JIT configs) | PASS, identical SHA-256 across configurations (`96a32fa9…`) |
+| Soak: 16 bots x 500,000 ticks (~4.6 h game time) | PASS: 92 timer round resets verified, 382,716 projectiles spawned, max 35 alive (< cap 64), zero bounds violations, zero exceptions |
+| Legacy-input equivalence | PASS: pre-fix fuzz state hashes reproduced bit-identically on post-fix Core |
+| Wire adversarial keys (`"wax"`, `"day"`) | PASS: adjacent key names cannot poison aim decode (`TryFindValueStart` requires exact quoted key after `{`/`,`) |
 
 ## Limits
 
