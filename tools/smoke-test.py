@@ -186,6 +186,7 @@ def get_info():
 
 def main():
     check_http()
+    check_protocol_frames()
 
     # A socket that has not completed hello must not receive world snapshots.
     unjoined_sock = socket.create_connection((HOST, PORT), timeout=5)
