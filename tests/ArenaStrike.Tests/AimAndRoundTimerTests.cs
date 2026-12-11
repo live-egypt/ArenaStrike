@@ -1,3 +1,4 @@
+using System;
 using ArenaStrike.Core;
 using NUnit.Framework;
 
@@ -367,6 +368,31 @@ namespace ArenaStrike.Tests
                 Assert.That(state.Events[state.EventCount - 1].Type, Is.EqualTo(GameEvent.RoundReset));
                 AssertSpawnPositionsAreSafeAndSeparated(state);
             }
+        }
+
+        [Test]
+        public void Simulation_Step_RoundReset_IsAllocationFree()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+            InputCommand[] noInputs = Array.Empty<InputCommand>();
+            int[] noIds = Array.Empty<int>();
+
+            // Warm JIT and the exact timer-reset path before measuring.
+            for (int i = 0; i < 3; i++)
+            {
+                state.Tick = (uint)GameConfig.MatchDurationTicks - 1;
+                Simulation.Step(state, noInputs, noIds, 0);
+            }
+
+            state.Tick = (uint)GameConfig.MatchDurationTicks - 1;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Simulation.Step(state, noInputs, noIds, 0);
+            long after = GC.GetAllocatedBytesForCurrentThread();
+
+            Assert.That(after - before, Is.EqualTo(0),
+                "Simulation.Step must not allocate while committing a timer-triggered round reset.");
         }
 
     }
