@@ -24,11 +24,11 @@ namespace ArenaStrike.Tests
         private static readonly Uri WsUri = new Uri($"ws://127.0.0.1:{Port}/ws");
 
         private Process? _serverProcess;
-        private string? _serverOutput;
+        private readonly StringBuilder _serverOutput = new StringBuilder();
         private string? _serverDir;
 
         [OneTimeSetUp]
-        public void StartServer()
+        public async Task StartServer()
         {
             _serverDir = FindRepoRoot(TestContext.CurrentContext.TestDirectory);
             _serverDir = Path.Combine(_serverDir, "src", "ArenaStrike.Server");
@@ -53,8 +53,21 @@ namespace ArenaStrike.Tests
             psi.Environment["ARENASTRIKE_MIN_PLAYERS"] = "0";
             _serverProcess = Process.Start(psi);
             Assert.That(_serverProcess, Is.Not.Null, "Failed to start the server process.");
+            _serverProcess!.OutputDataReceived += (_, e) => AppendServerOutput(e.Data);
+            _serverProcess.ErrorDataReceived += (_, e) => AppendServerOutput(e.Data);
+            _serverProcess.BeginOutputReadLine();
+            _serverProcess.BeginErrorReadLine();
 
-            WaitForHealthReady(TimeSpan.FromSeconds(30));
+            await WaitForHealthReady(TimeSpan.FromSeconds(30));
+        }
+
+        private void AppendServerOutput(string? line)
+        {
+            if (line == null) return;
+            lock (_serverOutput)
+            {
+                _serverOutput.AppendLine(line);
+            }
         }
 
         [OneTimeTearDown]
@@ -64,6 +77,7 @@ namespace ArenaStrike.Tests
             try
             {
                 if (!_serverProcess.HasExited) _serverProcess.Kill(entireProcessTree: true);
+                _serverProcess.WaitForExit(5000);
             }
             catch (Exception) { }
             _serverProcess.Dispose();
@@ -159,7 +173,9 @@ namespace ArenaStrike.Tests
                 catch (Exception) { }
                 await Task.Delay(250);
             }
-            Assert.Fail($"Server did not become healthy within {timeout.TotalSeconds}s.\nServer output:\n{_serverOutput}");
+            string output;
+            lock (_serverOutput) { output = _serverOutput.ToString(); }
+            Assert.Fail($"Server did not become healthy within {timeout.TotalSeconds}s.\nServer output:\n{output}");
         }
 
         private static async Task SendTextAsync(WebSocket ws, string text)
