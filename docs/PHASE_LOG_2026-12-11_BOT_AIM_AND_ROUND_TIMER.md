@@ -53,6 +53,32 @@ Two defects found by the deterministic stress campaign were fixed in
 | Soak: 16 bots x 500,000 ticks (~4.6 h game time) | PASS: 92 timer round resets verified, 382,716 projectiles spawned, max 35 alive (< cap 64), zero bounds violations, zero exceptions |
 | Legacy-input equivalence | PASS: pre-fix fuzz state hashes reproduced bit-identically on post-fix Core |
 | Wire adversarial keys (`"wax"`, `"day"`) | PASS: adjacent key names cannot poison aim decode (`TryFindValueStart` requires exact quoted key after `{`/`,`) |
+| Real-runtime E2E against live server (20 checks: handshake, welcome, bot spawn, spawn placement, flood drop + survival + rejoin, silent-idle survival > 5 s, 30 Hz cadence, live fire -> ammo, reload -> restore, `/api/info`, live `RoundReset` at tick 10800 = 2x5400 with scores wiped) | PASS, 20/20; measured cadence 30.3 ticks/s over 10 s |
+
+## Follow-up phase: real-runtime E2E campaign (server defect found and fixed)
+
+Running the actual server binary (`src/ArenaStrike.Server`, Kestrel on
+`127.0.0.1:8080`) with real WebSocket clients reproduced a server-side defect
+that deterministic Core tests cannot see:
+
+- Symptom: every client that joined and then sent no further input frames was
+  reset by the server exactly 5.0 s after connect (probe evidence: 30.2
+  snapshots/s received, then `Connection reset by peer` at t=5002 ms).
+- Root cause: `ConnectionManager.RunReceiveLoopAsync` re-checked
+  `connection.PlayerId == 0` before issuing the next `ReceiveAsync`. The id is
+  assigned asynchronously by the GameHost tick thread (up to one tick later),
+  so the pending receive stayed armed with the 5-second pre-join deadline and
+  was never re-armed when the id arrived.
+- Fix: `Connection.MarkHelloReceived()`/`HelloReceived` (ADR-017). The 5 s
+  deadline now applies only to pre-hello silence; post-join input-idle clients
+  stay connected. Flood dropping, hello size limits, and pre-hello deadline
+  semantics are unchanged.
+- Also fixed in the E2E harness itself (not shipped): cancelling a pending
+  `WebSocket.ReceiveAsync` aborts a .NET `ClientWebSocket`, so the harness now
+  uses a dedicated reader thread with a queue.
+- E2E result: 20/20 checks pass against the fixed server, including a live
+  `GameEvent.RoundReset` observed at tick 10800 (2 x `MatchDurationTicks`)
+  with all kill/death scores wiped, and a measured tick cadence of 30.3/s.
 
 ## Limits
 
