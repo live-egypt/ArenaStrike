@@ -498,3 +498,21 @@ The green .NET workflow is necessary but not sufficient for merge or release. Pr
 - No additional plugin was installed in this phase: the exposed Plugin Management surface does not provide marketplace search/install/connect. Re-inventory exact tool schemas after the owner connects any additional app.
 - Maintain USD 0 cost ceiling until explicit owner approval. No paid generation, hosted jobs, purchases, fabrication, publishing, merge, deployment, infrastructure or secret changes are authorized.
 - Do not add ChatGPT/plugin SDKs or services to the shipped game. Existing ADRs and server-authoritative architecture remain controlling.
+
+
+## Live exact-head checkpoint — 2026-12-11 20:42 UTC
+
+- PR #14 current head `97352efc448724794bdfd9c8e316b05c9795bb26`: CI run `48829665627` PASS, Release build 0 warnings/0 errors, 78/78 tests, verifier/catalog and real Kestrel/WebSocket smoke PASS. Unity run `48829665535`: Core DLL build PASS, activation preflight BLOCKED (`UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`); Editor tests skipped, Android/iOS skipped.
+- PR #15 current head before this docs refresh `78f4e251c4189a162866c5533c001e9cc69cdc6c`: CI run `48832982954` PASS, 44/44 tests, verifier/catalog/live smoke PASS.
+- PR #17 current head `e98a7e8155a7ebfd6fded1f7810c8b6518a3facb`: CI run `48833443069` PASS, 80/80 tests, verifier/catalog/live smoke PASS; Origin denial/allowance and WebSocket lifecycle probes passed.
+- PR #17 has six review threads: two resolved/outdated, four unresolved/current. The four current DevSkim alerts point to deliberate negative URL test literals in `IngressPolicyTests.cs`; retain the tests, do not hide literals or suppress the scanner. Await explicit reviewer disposition.
+- Security/OSV/Hadolint remain BLOCKED at workflow startup across PR heads. Runs create zero jobs and expose no job logs/artifacts; root cause is UNKNOWN.
+- Agent roles and hand-off contract remain defined in `docs/AGENT_WORK_QUEUE.md`; roles are not proof of assigned external agents or specialist sign-off.
+
+### Remaining gates
+1. Independent deterministic-simulation review and .NET/Unity IL2CPP replay: NOT RUN.
+2. Unity EditMode/PlayMode and Android/iOS/device tests: BLOCKED / NOT RUN.
+3. Scanner startup root-cause investigation: BLOCKED.
+4. PR #17 review disposition and production proxy/Origin configuration: IN PROGRESS / NOT CONFIGURED.
+5. Full PR inventory, branch-protection audit and human approvals: NOT COMPLETE.
+6. Release/deployment: BLOCKED; no authorization.
