@@ -302,5 +302,70 @@ namespace ArenaStrike.Tests
             }
         }
 
+
+        [Test]
+        public void RoundReset_WhenNoValidPlacementExists_PreservesStateWithoutPartialCommit()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+
+            var originalObstacles = (int[,])GameConfig.Obstacles.Clone();
+            var originalPositions = new Vec2[state.PlayerCount];
+            var originalHealth = new int[state.PlayerCount];
+            var originalKills = new int[state.PlayerCount];
+            var originalAlive = new bool[state.PlayerCount];
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                originalPositions[i] = state.Players[i].Position();
+                originalHealth[i] = state.Players[i].Health;
+                originalKills[i] = state.Players[i].Kills;
+                originalAlive[i] = state.Players[i].Alive;
+            }
+
+            state.Players[0].Kills = GameConfig.MatchScoreLimit;
+            state.Projectiles[0] = new ProjectileState
+            {
+                Id = 1,
+                OwnerId = 0,
+                X = 3800,
+                Y = 2800,
+                VelX = 0,
+                VelY = 0,
+                LifeTicks = 100
+            };
+            state.ProjectileCount = 1;
+
+            try
+            {
+                // Force every deterministic and grid candidate to collide with
+                // one obstacle, exercising the transactional failure path.
+                GameConfig.Obstacles[0, 0] = -1000;
+                GameConfig.Obstacles[0, 1] = -1000;
+                GameConfig.Obstacles[0, 2] = GameConfig.ArenaWidthCm + 1000;
+                GameConfig.Obstacles[0, 3] = GameConfig.ArenaHeightCm + 1000;
+
+                Simulation.Step(state, new InputCommand[0], new int[0], 0);
+
+                Assert.That(state.EventCount, Is.EqualTo(0),
+                    "An aborted reset must not emit RoundReset.");
+                Assert.That(state.ProjectileCount, Is.EqualTo(1),
+                    "An aborted reset must not clear projectiles.");
+                for (int i = 0; i < state.PlayerCount; i++)
+                {
+                    Assert.That(state.Players[i].Position(), Is.EqualTo(originalPositions[i]),
+                        $"Player {i} position changed during an aborted reset.");
+                    Assert.That(state.Players[i].Health, Is.EqualTo(originalHealth[i]));
+                    Assert.That(state.Players[i].Alive, Is.EqualTo(originalAlive[i]));
+                    Assert.That(state.Players[i].Kills,
+                        Is.EqualTo(i == 0 ? GameConfig.MatchScoreLimit : originalKills[i]));
+                }
+            }
+            finally
+            {
+                Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
+            }
+        }
     }
 }
