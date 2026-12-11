@@ -1,0 +1,44 @@
+name: Unity Personal License Activation Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-personal-license-probe
+  cancel-in-progress: false
+
+jobs:
+  activate-personal-license:
+    name: Install Unity and activate Personal license
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout ArenaStrike
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install project Unity Editor and Android module
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          version-file: UnityClient/ProjectSettings/ProjectVersion.txt
+          unity-version: 6000.3.30f1
+          build-targets: Android
+          cache-installation: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+          return-license: auto
+
+      - name: Report activation step completion
+        shell: bash
+        run: |
+          echo "Unity Editor setup completed."
+          echo "The activate-unity-license action completed successfully."
+          echo "No credentials or license contents are printed."
