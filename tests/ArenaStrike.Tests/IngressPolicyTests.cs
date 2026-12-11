@@ -9,9 +9,17 @@ namespace ArenaStrike.Tests
         [TestCase(null)]
         [TestCase("")]
         [TestCase("   ")]
-        public void AllowlistNotConfigured_AllowsAnyOrigin(string? config)
+        public void EmptyAllowlist_RejectsPresentBrowserOrigin(string? config)
         {
-            Assert.That(IngressPolicy.IsOriginAllowed("https://evil.example", config), Is.True);
+            Assert.That(IngressPolicy.IsOriginAllowed("https://evil.example", config), Is.False);
+        }
+
+        [Test]
+        public void MissingOrigin_IsAllowedForNativeClientEvenWhenAllowlistIsEmpty()
+        {
+            Assert.That(IngressPolicy.IsOriginAllowed(null, null), Is.True);
+            Assert.That(IngressPolicy.IsOriginAllowed("", ""), Is.True);
+            Assert.That(IngressPolicy.IsOriginAllowed("   ", "   "), Is.True);
         }
 
         [TestCase("https://good.example", "https://good.example", ExpectedResult = true)]
@@ -37,19 +45,19 @@ namespace ArenaStrike.Tests
 
         [TestCase("https://good.example")]
         [TestCase("https://good.example, https://other.example")]
-        public void MissingOriginHeader_IsNonBrowserClient_Allowed(string config)
+        public void MissingOriginHeader_IsAllowedForNativeClient(string config)
         {
             Assert.That(IngressPolicy.IsOriginAllowed(null, config), Is.True);
             Assert.That(IngressPolicy.IsOriginAllowed("", config), Is.True);
             Assert.That(IngressPolicy.IsOriginAllowed("   ", config), Is.True);
         }
 
-        [TestCase("*", "https://anything.example", ExpectedResult = true)]
-        [TestCase("*, https://good.example", "https://anything.example", ExpectedResult = true)]
-        [TestCase("https://good.example,*", "https://anything.example", ExpectedResult = true)]
-        public bool Wildcard_AllowsAnyOrigin(string config, string origin)
+        [TestCase("*", "https://anything.example")]
+        [TestCase("*, https://good.example", "https://anything.example")]
+        [TestCase("https://good.example,*", "https://anything.example")]
+        public void WildcardEntries_AreRejected(string config, string origin)
         {
-            return IngressPolicy.IsOriginAllowed(origin, config);
+            Assert.That(IngressPolicy.IsOriginAllowed(origin, config), Is.False);
         }
     }
 }
