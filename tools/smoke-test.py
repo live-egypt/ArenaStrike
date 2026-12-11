@@ -78,6 +78,19 @@ def check_origin_policy():
     finally:
         denied.close()
 
+    # Origin is a serialized origin tuple, not a general URI. Reject
+    # credentials, fragments and queries before the WebSocket upgrade.
+    for malformed_origin in (
+        "https://user:pass@allowed.example",
+        "https://allowed.example#fragment",
+        "https://allowed.example?query=1",
+    ):
+        malformed = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(malformed, origin=malformed_origin, expected_status=403)
+        finally:
+            malformed.close()
+
     allowed = socket.create_connection((HOST, PORT), timeout=5)
     try:
         ws_handshake(allowed, origin="https://allowed.example", expected_status=101)
