@@ -164,7 +164,7 @@ def check_protocol_frames():
 
     # Invalid UTF-8 in a text message and binary frames are protocol violations.
     for label, opcode, payload in (
-        ("invalid UTF-8", 0x1, b"\\xff"),
+        ("invalid UTF-8", 0x1, b"\xff"),
         ("binary frame", 0x2, b'{"v":1,"type":"hello","name":"Binary"}'),
     ):
         probe = socket.create_connection((HOST, PORT), timeout=5)
