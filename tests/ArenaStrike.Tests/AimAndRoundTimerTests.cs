@@ -225,5 +225,39 @@ namespace ArenaStrike.Tests
             Assert.That(cmd.AimX, Is.EqualTo(1));
             Assert.That(cmd.AimY, Is.EqualTo(0));
         }
+        [Test]
+        public void RoundReset_SpawnsSixteenPlayersOutsideObstaclesAndAtLeastThreeMetersApart()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+            }
+
+            // Exercise the timer boundary exactly, independent of elapsed test time.
+            state.Tick = (uint)GameConfig.MatchDurationTicks - 1;
+            Simulation.Step(state, new InputCommand[0], new int[0], 0);
+
+            Assert.That(state.Tick, Is.EqualTo((uint)GameConfig.MatchDurationTicks));
+            Assert.That(state.EventCount, Is.GreaterThan(0));
+            Assert.That(state.Events[state.EventCount - 1].Type, Is.EqualTo(GameEvent.RoundReset));
+
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                PlayerState player = state.Players[i];
+                Assert.That(player.Alive, Is.True);
+                Assert.That(GameConfig.PointHitsObstacle(player.X, player.Y, GameConfig.PlayerRadiusCm), Is.False,
+                    "Player " + player.Id + " spawned inside tactical cover.");
+
+                for (int j = 0; j < i; j++)
+                {
+                    long distanceSq = Vec2.DistanceSquared(player.Position(), state.Players[j].Position());
+                    Assert.That(distanceSq, Is.GreaterThanOrEqualTo(300L * 300L),
+                        "Players " + state.Players[j].Id + " and " + player.Id + " spawned less than 300 cm apart.");
+                }
+            }
+        }
+
     }
 }
