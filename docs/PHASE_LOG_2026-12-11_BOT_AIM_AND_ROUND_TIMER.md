@@ -45,7 +45,7 @@ Two defects found by the deterministic stress campaign were fixed in
 | Check | Result |
 | --- | --- |
 | `dotnet build ArenaStrike.sln -c Release` | PASS |
-| `dotnet test ArenaStrike.sln -c Release` | PASS, 60/60 (includes the 16-player round-reset spawn separation regression) |
+| `dotnet test ArenaStrike.sln -c Release` | PASS, 62/62 (includes 16-player join, simultaneous-respawn, and round-reset spawn regressions) |
 | `bash tools/verify-repo.sh` | PASS |
 | `bash tools/smoke-test.sh` | PASS |
 | `bash tools/build-core-dll.sh` | PASS (Unity consumption path; script now copies only the DLL, no stray `.deps.json`) |
@@ -91,6 +91,31 @@ Two defects found by the deterministic stress campaign were fixed in
   no job records/logs. Other completed scanners on this head (Codacy,
   OSSAR, DevSkim, Bandit, Bearer, Anchore, MobSF, PSScriptAnalyzer) passed;
   Microsoft Defender was still in progress when this log was written.
-- Scope limit: this patch hardens round resets only. Initial join and timed
-  respawn still have separate placement paths and need a later shared-spawn
-  invariant review; this change does not claim those paths are fixed.
+## Follow-up finding — shared spawn allocation across all entry paths
+
+- Deterministic analysis found the same placement defect in initial join and
+  simultaneous respawn. At tick 1920, the previous 8-candidate join/respawn
+  loops could place players 4 and 15 only 35.06 cm apart; other sampled ticks
+  also produced sub-300 cm overlaps. The loops rejected obstacles but accepted
+  the final candidate even when all candidates were crowded.
+- Replaced the three independent placement loops with one integer-only
+  FindSpawnPosition allocator used by player admission, timed respawn, and
+  round reset. It checks all relevant already-alive/placed players, rejects
+  obstacle intersections, tries 128 deterministic hashed candidates, then
+  performs a bounded 11x8 grid scan at 350 cm spacing.
+- Added independent maximum-player regression tests for join at tick 1920 and
+  simultaneous respawn at tick 1920; retained the round-reset regression.
+  All three assert player count, alive state, obstacle clearance, and pairwise
+  distance >= 300 cm.
+- Supplementary deterministic hash-model sweep: 256 tick values per path
+  (join, respawn, round reset) produced no obstacle intersections, no unsafe
+  fallback, and minimum observed separations of 300.53 cm, 300.53 cm, and
+  300.38 cm respectively. This is supplementary model evidence, not a
+  substitute for the C# regression tests.
+- Exact-head CI PASS on source/test head 5f5d5cb1b360618f587658fb3262020f42665c36,
+  PR merge ref 7fd3f30, run 48773158666: .NET Release build (0 errors),
+  62/62 tests including all three spawn regressions, repository invariants,
+  asset catalog validation, and real Kestrel/WebSocket smoke.
+- Unity Core DLL build PASS; Unity Editor tests BLOCKED because
+  UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD are absent. Android/iOS
+  builds were skipped. Security startup failures remain separately tracked.
