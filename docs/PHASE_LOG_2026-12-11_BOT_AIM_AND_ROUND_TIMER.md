@@ -119,3 +119,33 @@ Two defects found by the deterministic stress campaign were fixed in
 - Unity Core DLL build PASS; Unity Editor tests BLOCKED because
   UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD are absent. Android/iOS
   builds were skipped. Security startup failures remain separately tracked.
+
+
+## Transactional spawn hardening — 2026-12-11
+
+- The shared allocator now returns an explicit success/failure result. Player
+  admission resolves a legal position before consuming the next player ID or
+  increasing PlayerCount; if no slot exists, admission is rejected unchanged.
+- Timed respawn commits only after a valid position is found. If no legal slot
+  exists, the player remains dead and the deterministic retry occurs on the
+  next tick; no overlapping position or Respawn event is emitted.
+- Round reset resolves every position into a staging array before mutating
+  players or clearing projectiles. The grid fallback compares against staged
+  positions, not stale pre-reset PlayerState values. If the full roster cannot
+  be placed, the reset aborts without partial state mutation or RoundReset.
+  A score-triggered reset retries while the score threshold remains; a timer
+  reset is reconsidered at the next duration boundary.
+- Added ten parameterized full-capacity reset cases across five fixed seeds and
+  both timer/score triggers, plus repeated alternating timer/score resets.
+  Together with the join, simultaneous-respawn and timer-boundary tests, the
+  exact suite covers all three spawn paths and repeated resets.
+- Exact-head CI PASS on source/test head
+  40c6d3b3e47e62a600cfa6981de3f70276cdf332, PR merge ref
+  7ca0268, run 48774289919: Release build (0 errors), 73/73 NUnit tests,
+  repository invariants, asset catalog validation, and real Kestrel/WebSocket
+  smoke. The log explicitly shows the join, simultaneous-respawn, all ten
+  seeded timer/score cases, and repeated-reset test passing.
+- Unity Core DLL build PASS; Unity Editor tests BLOCKED by missing
+  UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD. Android/iOS jobs skipped.
+- Security, OSV-Scanner, and Hadolint remain startup_failure without job
+  records/logs on this source-change run; other scanners are tracked separately.
