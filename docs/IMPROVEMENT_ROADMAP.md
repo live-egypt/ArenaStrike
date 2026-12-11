@@ -454,3 +454,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - PR #14's .NET CI is green, but its Unity Mobile Build failed. This does not validate Unity/IL2CPP or mobile devices.
 - Security, OSV-Scanner and Hadolint startup failures recur across several independent PR heads with no jobs/logs exposed. Root cause remains unknown; no checks have been disabled or weakened.
 - Next engineering gate: review PR #14 spawn/respawn transactional semantics and invariants before any room blockout or asset production work that assumes safe spawn zones.
+
+
+## Spawn failure-path test and exact-head validation — 2026-12-11
+
+- PR #14 added two failure-path regressions for the existing transactional allocator: failed initial admission must not consume an ID or increment PlayerCount; failed timed respawn must remain dead without emitting a Respawn event or partially mutating player state.
+- Test commit: `68fe812b5c9a397701d87b750345538c656fefd0`; phase-log commit/current PR #14 head at the last check: `df9732cac8a104d37e67297b99b14633ad2e2d19`.
+- Exact-head .NET CI run `48808299257` was still queued at last observation; tests are NOT YET VERIFIED on the new head.
+- Unity Mobile Build run `48808299515` failed at preflight because all three Unity activation secret names were absent. Core DLL build passed; Unity EditMode/PlayMode and Android/iOS were skipped.
+- Security / OSV-Scanner / Hadolint runs `48808301921`, `48808306567`, `48808304431` ended in startup_failure with no jobs. Do not treat them as passes or infer a root cause.
+- Spawn placement remains IN PROGRESS until exact-head .NET CI passes and an independent deterministic-simulation reviewer assesses the tests and transactional semantics.
