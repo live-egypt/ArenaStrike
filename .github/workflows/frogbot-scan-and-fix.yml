@@ -1,5 +1,5 @@
-# Frogbot Scan and Fix is opt-in because it requires a separately configured JFrog Xray account.
-# It can create dependency-fix pull requests; it must not run automatically on every main push.
+# Frogbot is an optional JFrog Xray integration. It is manual because it can create dependency-fix PRs.
+# When JFrog credentials are absent, the scan step is skipped rather than reported as a successful scan.
 
 name: "Frogbot Scan and Fix"
 
@@ -11,16 +11,20 @@ permissions:
 
 jobs:
   create-fix-pull-requests:
-    if: ${{ secrets.JF_URL != '' && secrets.JF_ACCESS_TOKEN != '' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write
       security-events: write
+    env:
+      JF_URL: ${{ secrets.JF_URL }}
+      JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }}
+      JF_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: jfrog/frogbot@5d9c42c30f1169d8be4ba5510b40e75ffcbbc2a9 # v2.21.2
-        env:
-          JF_URL: ${{ secrets.JF_URL }}
-          JF_ACCESS_TOKEN: ${{ secrets.JF_ACCESS_TOKEN }}
-          JF_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check optional JFrog configuration
+        if: ${{ env.JF_URL == '' || env.JF_ACCESS_TOKEN == '' }}
+        run: echo "::notice::Frogbot was not run. Configure JF_URL and JF_ACCESS_TOKEN to enable this optional scan."
+      - name: Run Frogbot
+        if: ${{ env.JF_URL != '' && env.JF_ACCESS_TOKEN != '' }}
+        uses: jfrog/frogbot@5d9c42c30f1169d8be4ba5510b40e75ffcbbc2a9 # v2.21.2
