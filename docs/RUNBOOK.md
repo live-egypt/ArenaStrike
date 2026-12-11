@@ -44,15 +44,15 @@ without a proxy in front.
    `ForwardedHeaders:KnownNetworks` (list of CIDRs, e.g.
    `"10.0.0.0/8"`) in `appsettings.Production.json` or env vars
    (`ForwardedHeaders__KnownProxies__0=10.0.0.5`). Values forwarded by
-   any other peer are ignored, so clients cannot spoof their IP. If a
-   browser client exists, also set `WebSocket:AllowedOrigins` to the
-   exact scheme://host[:port] origins allowed to open `/ws` (e.g.
-   `"https://play.example.com"`); leave it empty while there are only
-   native clients, which send no Origin header.
-4. **Health check from outside the container:**
-   `curl -f https://<host>/health`. The chiseled image has no shell or
-   curl, so there is no in-container `HEALTHCHECK`. Orchestrators must
-   probe from outside.
+   any other peer are ignored, so clients cannot spoof their IP.
+   Browser WebSocket clients must be configured with exact origins in
+   `WebSocket:AllowedOrigins` (scheme, host and port). A missing or empty
+   allowlist denies every request carrying an Origin header; native clients
+   that omit Origin remain eligible under the separate native-client policy.
+   Wildcards are rejected.
+4. **Health check from outside the container:** `curl -f https://<host>/health`.
+   The chiseled image has no shell or curl, so there is no in-container
+   `HEALTHCHECK`. Orchestrators must probe from outside.
 5. **Logs:** stdout only. Collect with the orchestrator (container logs,
    systemd journal, cloud logging). The server logs joins/leaves and
    nothing sensitive.
@@ -61,7 +61,7 @@ without a proxy in front.
 
 - [ ] Proxy terminates TLS (`wss://` at the edge).
 - [ ] `ForwardedHeaders:KnownProxies`/`KnownNetworks` list the real proxy so `X-Forwarded-For` cannot be spoofed by clients.
-- [ ] If a browser client exists, `WebSocket:AllowedOrigins` is set to the exact allowed origins.
+- [ ] Every browser origin is explicitly listed in `WebSocket:AllowedOrigins`; empty and wildcard policies are rejected.
 - [ ] Application ingress is capped at 64 concurrent sockets; proxy adds per-IP connection and connection-rate limits.
 - [ ] Android production manifest has cleartext traffic disabled; mobile online config points to `wss://`.
 - [ ] Proxy rate-limits connections per IP.
@@ -91,8 +91,8 @@ without a proxy in front.
 2. Remove it from the repo in a new commit. Do not rewrite history on
    `main` (see ADR-001 - reverts are new PRs).
 3. Run gitleaks on the full history to confirm no other copy exists.
-4. File a private security report (see CONTRIBUTING.md). Do not paste
-   the secret into the report - describe it (provider, prefix, date).
+4. File a private security report (see CONTRIBUTING.md). Do not paste the
+   secret into the report - describe it (provider, prefix, date).
 
 ## Restart / rollback
 
@@ -137,18 +137,15 @@ compiled the project.
 
 ## Production ingress — required configuration (2026-12-10)
 
-The current `Program.cs` does not define the real reverse proxy addresses
-or a browser WebSocket Origin allowlist. Do not deploy this server publicly
-until the operator supplies those values and the application has matching
-configuration plus real-Kestrel regression tests.
+The repository does not contain deployment-specific trusted proxy addresses
+or browser origins. Do not invent these values.
 
 - Record exact trusted proxy IPs/CIDRs from the hosting topology; do not
   guess. The app must trust forwarded headers only from those sources.
 - Record exact browser origins (scheme, hostname and port) that are allowed
-  to open WebSockets. Wildcard origins are not acceptable.
-- Decide and document the native-client policy for connections that omit
-  `Origin`. This is separate from browser Origin validation and is not
-  authentication.
+  to open WebSockets. Wildcard origins are rejected.
+- A missing Origin header is accepted only for native clients that omit it;
+  this is a separate transport policy and is not authentication.
 - Configure reverse-proxy TLS/WSS, trusted upstream routing, per-IP
   connection and connection-rate limits, handshake/idle timeouts, message
   and bandwidth budgets. Apply corresponding application limits after
