@@ -104,14 +104,74 @@ Client: Collect input (tick N) -> Enqueue Wire.EncodeInput
 
 ## Diagrams
 
+### System context (one authority, one tick owner, one serializer)
+
+```mermaid
+flowchart LR
+    subgraph Client["UnityClient (untrusted)"]
+        INP["Input capture + local prediction"]
+    end
+    subgraph Server["ArenaStrike.Server (authoritative)"]
+        CM["ConnectionManager<br/>validate - rate limit - 64 sockets max"]
+        GH["GameHost<br/>tick loop at 30 Hz"]
+        SIM["Simulation.Step<br/>(ArenaStrike.Core)"]
+        GS[("GameState<br/>one writer")]
+    end
+    INP -- "input JSON (intent only)" --> CM
+    CM -- "JoinCommand / InputEnvelope<br/>(bounded channels)" --> GH
+    GH --> SIM --> GS
+    GH -- "Wire.EncodeSnapshot" --> CM
+    CM -- "snap JSON" --> INP
 ```
-+-------------+      input (JSON)       +-------------------+
-| UnityClient | ---------------------> | ConnectionManager |
-|  (predict)  | <--------------------- |  (validate, limit) |
-+-------------+      snap (JSON)        +---------+---------+
-                                        | GameHost (tick) |
-                                        |  Simulation.Step |
-                                        +---------+---------+
-                                                  |
-                                            GameState (one writer)
+
+### Wire protocol v1 (client lifecycle)
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant CM as ConnectionManager
+    participant GH as GameHost (tick thread)
+    C->>CM: WS connect /ws
+    C->>CM: hello {v, type, name}
+    CM->>GH: JoinCommand (bounded channel)
+    GH-->>CM: welcome {id, t}
+    CM-->>C: welcome
+    Note over CM: unjoined sockets receive no snapshots
+    loop every tick (30 Hz)
+        C->>CM: input {t, x, y, f, s, l, sp, r, w} (max 60/s)
+        CM->>GH: InputEnvelope (bounded channel)
+        GH->>GH: DrainJoins - DrainLeaves - DrainInputs - Simulation.Step
+        CM-->>C: snap {t, p[], j[], e[]}
+    end
+    C->>CM: ping {t}
+    CM-->>C: pong {t}
+    C->>CM: WS close
+    CM->>GH: LeaveCommand(playerId)
+```
+
+### Authoritative tick loop (one thread owns GameState)
+
+```mermaid
+flowchart TD
+    A["PeriodicTimer 33.333 ms (30 Hz)"] --> B["DrainJoins<br/>(bots yield slots to humans)"]
+    B --> C["DrainLeaves"]
+    C --> D["RebalanceBots"]
+    D --> E["DrainInputs<br/>(latest per player, tick plausibility)"]
+    E --> F["InjectBotInputs (BotBrain)"]
+    F --> G["Simulation.Step (integer only)"]
+    G --> H["Wire.EncodeSnapshot -> Broadcast"]
+    H --> A
+```
+
+### CI pipeline (.github/workflows/arenastrike-ci.yml)
+
+```mermaid
+flowchart LR
+    T["pull_request / push main / weekly cron"] --> CH["checkout (pinned SHA)"]
+    CH --> SDK["setup-dotnet 10.0.x"]
+    SDK --> B["dotnet build -c Release"]
+    B --> TS["dotnet test -c Release<br/>(incl. live-protocol WebSocket tests)"]
+    TS --> V["tools/verify-repo.sh"]
+    V --> AC["tools/validate-asset-catalog.py"]
+    AC --> S["tools/smoke-test.sh<br/>(real server + real wire protocol)"]
 ```
