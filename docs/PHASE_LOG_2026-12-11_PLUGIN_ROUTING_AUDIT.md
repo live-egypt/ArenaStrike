@@ -79,3 +79,10 @@ Re-fetch PR #15 and its exact-head Actions runs after the documentation commit, 
 
 ### Guardrails and next step
 No paid provider work was dispatched. Thrixel's displayed cube balance does not override the repository work queue's USD 0 ceiling. No CodeAgent wallet spend was authorized. Next, inspect exact workflow job diagnostics for the three startup failures and obtain a Unity-licensed runner before attempting Editor/mobile validation. Keep PR #15 draft and unmerged pending required review and CI disposition.
+
+
+## Follow-up diagnostics — Unity and scanner startup — 2026-12-11
+
+- Unity Mobile run `48829665535`, job `150140312713` (Unity EditMode and PlayMode tests): Core DLL build completed successfully with 0 errors. The explicit activation preflight then failed because `UNITY_LICENSE=false` and `UNITY_EMAIL=false`; `UNITY_PASSWORD=true`. The log prints only presence booleans, not secret values. EditMode/PlayMode were skipped, and Android/iOS jobs were skipped. This is a confirmed missing-two-secrets configuration blocker, not a Unity compilation or test failure.
+- PR #15 exact-head Security run `48829234880`, OSV-Scanner run `48829238810`, and Hadolint run `48829236978` each returned an empty Jobs API result. There are no job steps/logs exposed through the connected GitHub API, so the startup root cause remains **UNKNOWN / BLOCKED**.
+- No secret values were accessed or changed. Do not ask the owner to paste secrets into chat; repository administrators must configure them directly in GitHub Actions settings if/when Unity Personal activation is approved.
