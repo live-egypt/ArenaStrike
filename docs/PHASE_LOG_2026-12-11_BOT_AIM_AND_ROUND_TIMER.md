@@ -122,3 +122,24 @@ Two defects found by the deterministic stress campaign were fixed in
 - Documentation in ADR-016 and WORLD-RULES now describes the transactional
   failure behavior rather than implying that a best-effort fallback is always
   accepted.
+
+## Exact-head validation update — PR #16
+
+- Tested head: `d426f673d14a44b0ffff5a5a83972a37b0940e4e`.
+- CI run `48773150147`: PASS. Release build succeeded; all 70 NUnit tests
+  passed; `tools/verify-repo.sh` passed; asset catalog validation passed;
+  real Kestrel/WebSocket smoke passed, including pending-join disconnect,
+  repeated hello idempotency, snapshot, ping/pong, bad-name rejection and
+  rate-limit enforcement.
+- Unity workflow `48773150183`: BLOCKED at
+  `Validate Unity Personal activation secrets`; Unity EditMode/PlayMode
+  skipped. `Build ArenaStrike.Core.dll for Unity` passed. iOS and Android
+  jobs were skipped. The preflight confirms the required secrets are absent;
+  this is not a Unity test result.
+- Completed scanners at this observation: DevSkim, Bearer, Bandit, Codacy,
+  MobSF and Anchore SBOM PASS. OSSAR and Microsoft Defender were still running.
+- Security workflow `48773152388`, OSV-Scanner `48773153879`, and Hadolint
+  `48773156082`: startup_failure, no jobs/logs available. Cause remains
+  unverified; these are not passes.
+- Deterministic replay across IL2CPP, device tests, load/soak and physical
+  mobile performance remain NOT RUN.
