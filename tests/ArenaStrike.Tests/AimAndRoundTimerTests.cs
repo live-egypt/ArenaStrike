@@ -225,24 +225,67 @@ namespace ArenaStrike.Tests
             Assert.That(cmd.AimX, Is.EqualTo(1));
             Assert.That(cmd.AimY, Is.EqualTo(0));
         }
-        [Test]
-        public void RoundReset_SpawnsSixteenPlayersOutsideObstaclesAndAtLeastThreeMetersApart()
+        [TestCase(0, false)]
+        [TestCase(1, false)]
+        [TestCase(7, false)]
+        [TestCase(17, false)]
+        [TestCase(101, false)]
+        [TestCase(0, true)]
+        [TestCase(1, true)]
+        [TestCase(7, true)]
+        [TestCase(17, true)]
+        [TestCase(101, true)]
+        public void RoundReset_SpawnsSixteenPlayersSafelyAcrossSeedsAndTriggers(int seed, bool scoreTriggered)
         {
             var state = new GameState();
             Simulation.Reset(state);
             for (int i = 0; i < GameConfig.MaxPlayers; i++)
-            {
                 Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
-            }
 
-            // Exercise the timer boundary exactly, independent of elapsed test time.
-            state.Tick = (uint)GameConfig.MatchDurationTicks - 1;
+            state.Tick = scoreTriggered
+                ? (uint)(seed * 137)
+                : (uint)((seed + 1) * GameConfig.MatchDurationTicks - 1);
+
+            if (scoreTriggered)
+                state.Players[0].Kills = GameConfig.MatchScoreLimit;
+
             Simulation.Step(state, new InputCommand[0], new int[0], 0);
 
-            Assert.That(state.Tick, Is.EqualTo((uint)GameConfig.MatchDurationTicks));
             Assert.That(state.EventCount, Is.GreaterThan(0));
-            Assert.That(state.Events[state.EventCount - 1].Type, Is.EqualTo(GameEvent.RoundReset));
+            Assert.That(state.Events[state.EventCount - 1].Type, Is.EqualTo(GameEvent.RoundReset),
+                "A valid full-player reset must emit RoundReset.");
 
+            AssertAllPlayersHaveValidRoundSpawns(state);
+        }
+
+        [Test]
+        public void RoundReset_RepeatedTimerAndScoreResetsRemainSeparated()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+
+            var none = new InputCommand[0];
+            var noIds = new int[0];
+            uint[] seeds = { 1, 7, 19 };
+            for (int i = 0; i < seeds.Length; i++)
+            {
+                state.Tick = seeds[i] * (uint)GameConfig.MatchDurationTicks - 1;
+                Simulation.Step(state, none, noIds, 0);
+                Assert.That(state.Events[state.EventCount - 1].Type, Is.EqualTo(GameEvent.RoundReset));
+                AssertAllPlayersHaveValidRoundSpawns(state);
+
+                state.Players[i].Kills = GameConfig.MatchScoreLimit;
+                Simulation.Step(state, none, noIds, 0);
+                Assert.That(state.Events[state.EventCount - 1].Type, Is.EqualTo(GameEvent.RoundReset));
+                AssertAllPlayersHaveValidRoundSpawns(state);
+            }
+        }
+
+        private static void AssertAllPlayersHaveValidRoundSpawns(GameState state)
+        {
+            Assert.That(state.PlayerCount, Is.EqualTo(GameConfig.MaxPlayers));
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState player = state.Players[i];
