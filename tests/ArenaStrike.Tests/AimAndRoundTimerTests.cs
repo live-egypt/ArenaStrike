@@ -397,6 +397,72 @@ namespace ArenaStrike.Tests
 
 
         [Test]
+        public void TimerRoundReset_WhenPlacementFails_RetriesAtNextDurationBoundary()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+
+            state.Projectiles[0] = new ProjectileState
+            {
+                Id = 1,
+                OwnerId = 0,
+                X = 3900,
+                Y = 100,
+                VelX = 0,
+                VelY = 0,
+                LifeTicks = 100
+            };
+            state.ProjectileCount = 1;
+
+            var originalObstacles = (int[,])GameConfig.Obstacles.Clone();
+            var originalPositions = new Vec2[state.PlayerCount];
+            for (int i = 0; i < state.PlayerCount; i++)
+                originalPositions[i] = state.Players[i].Position();
+
+            try
+            {
+                // Force every deterministic candidate and grid fallback to fail
+                // on the first timer boundary.
+                GameConfig.Obstacles[0, 0] = -1000;
+                GameConfig.Obstacles[0, 1] = -1000;
+                GameConfig.Obstacles[0, 2] = 3850;
+                GameConfig.Obstacles[0, 3] = 2850;
+
+                state.Tick = (uint)GameConfig.MatchDurationTicks - 1;
+                Simulation.Step(state, Array.Empty<InputCommand>(), Array.Empty<int>(), 0);
+
+                Assert.That(state.Tick, Is.EqualTo((uint)GameConfig.MatchDurationTicks),
+                    "The simulation tick must advance even when reset placement fails.");
+                Assert.That(state.EventCount, Is.EqualTo(0),
+                    "A failed timer reset must not emit RoundReset.");
+                Assert.That(state.ProjectileCount, Is.EqualTo(1),
+                    "A failed timer reset must preserve projectiles.");
+                Assert.That(state.Projectiles[0].Id, Is.EqualTo(1));
+                for (int i = 0; i < state.PlayerCount; i++)
+                    Assert.That(state.Players[i].Position(), Is.EqualTo(originalPositions[i]),
+                        "A failed timer reset must not partially move players.");
+
+                // Restore valid geometry and prove the documented retry policy:
+                // the next attempt occurs at the next full duration boundary.
+                Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
+                state.Tick = (uint)(2 * GameConfig.MatchDurationTicks) - 1;
+                Simulation.Step(state, Array.Empty<InputCommand>(), Array.Empty<int>(), 0);
+
+                Assert.That(state.Tick, Is.EqualTo((uint)(2 * GameConfig.MatchDurationTicks)));
+                Assert.That(state.EventCount, Is.EqualTo(1));
+                Assert.That(state.Events[0].Type, Is.EqualTo(GameEvent.RoundReset));
+                Assert.That(state.ProjectileCount, Is.EqualTo(0));
+                AssertSpawnPositionsAreSafeAndSeparated(state);
+            }
+            finally
+            {
+                Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
+            }
+        }
+
+        [Test]
         public void RoundReset_WhenNoValidPlacementExists_PreservesStateWithoutPartialCommit()
         {
             var state = new GameState();
