@@ -400,7 +400,7 @@ namespace ArenaStrike.Core
                 bool crowded = false;
                 for (int j = 0; j < playerIndex; j++)
                 {
-                    if (Vec2.DistanceSquared(candidate, state.Players[j].Position()) < minSeparationSq)
+                    if (Vec2.DistanceSquared(candidate, assignedPositions[j]) < minSeparationSq)
                     {
                         crowded = true;
                         break;
