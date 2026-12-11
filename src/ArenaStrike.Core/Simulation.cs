@@ -32,21 +32,7 @@ namespace ArenaStrike.Core
             state.NextPlayerId++;
             int idx = state.PlayerCount;
             state.PlayerCount++;
-            Vec2 spawn = SpawnPosition(playerId, state.Tick, 0);
-            // Try a few deterministic offsets if the first spot is crowded.
-            for (int attempt = 0; attempt < 8; attempt++)
-            {
-                Vec2 candidate = SpawnPosition(playerId, state.Tick, attempt);
-                bool crowded = false;
-                if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm)) continue;
-                for (int i = 0; i < state.PlayerCount - 1; i++)
-                {
-                    long d2 = Vec2.DistanceSquared(candidate, state.Players[i].Position());
-                    if (d2 < (long)300 * 300) { crowded = true; break; }
-                }
-                if (!crowded) { spawn = candidate; break; }
-                spawn = candidate;
-            }
+            Vec2 spawn = FindSpawnPosition(state, idx, playerId, state.Tick, state.PlayerCount, 0);
             state.Players[idx] = new PlayerState
             {
                 Id = playerId,
@@ -112,24 +98,7 @@ namespace ArenaStrike.Core
                 {
                     if (state.Tick >= p.RespawnTick)
                     {
-                        Vec2 spawn = SpawnPosition(p.Id, state.Tick, 0);
-                        for (int attempt = 0; attempt < 8; attempt++)
-                        {
-                            Vec2 candidate = SpawnPosition(p.Id, state.Tick, attempt);
-                            if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm)) continue;
-                            bool crowded = false;
-                            for (int qi = 0; qi < state.PlayerCount; qi++)
-                            {
-                                if (qi == i || !state.Players[qi].Alive) continue;
-                                if (Vec2.DistanceSquared(candidate, state.Players[qi].Position()) < (long)300 * 300)
-                                {
-                                    crowded = true;
-                                    break;
-                                }
-                            }
-                            spawn = candidate;
-                            if (!crowded) break;
-                        }
+                        Vec2 spawn = FindSpawnPosition(state, i, p.Id, state.Tick, state.PlayerCount, 0);
                         p.X = spawn.X;
                         p.Y = spawn.Y;
                         p.Health = GameConfig.PlayerMaxHealth;
@@ -326,7 +295,7 @@ namespace ArenaStrike.Core
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState p = state.Players[i];
-                Vec2 resetPos = FindRoundSpawnPosition(state, i, p.Id);
+                Vec2 resetPos = FindSpawnPosition(state, i, p.Id, state.Tick, i, i);
                 p.X = resetPos.X;
                 p.Y = resetPos.Y;
                 p.Health = GameConfig.PlayerMaxHealth;
@@ -344,24 +313,30 @@ namespace ArenaStrike.Core
             }
         }
 
-        // Round reset places players sequentially. Candidate checks only inspect
-        // already-placed players, so the result is deterministic and independent
-        // of stale positions belonging to players that have not yet been moved.
-        private static Vec2 FindRoundSpawnPosition(GameState state, int playerIndex, int playerId)
+        // Shared deterministic placement for player admission, timed respawn,
+        // and round reset. consideredPlayerCount limits the set to players that
+        // are already placed; playerIndex is excluded because its old slot is stale.
+        private static Vec2 FindSpawnPosition(
+            GameState state,
+            int playerIndex,
+            int playerId,
+            uint tick,
+            int consideredPlayerCount,
+            int attemptBase)
         {
             const long minSeparationSq = 300L * 300L;
 
-            // Preserve the existing hashed distribution first, but reject both
-            // obstacle intersections and spawn overlap with earlier players.
+            // Try the established integer hash distribution first.
             for (int attempt = 0; attempt < 128; attempt++)
             {
-                Vec2 candidate = SpawnPosition(playerId, state.Tick, playerIndex + attempt);
+                Vec2 candidate = SpawnPosition(playerId, tick, attemptBase + attempt);
                 if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
                     continue;
 
                 bool crowded = false;
-                for (int j = 0; j < playerIndex; j++)
+                for (int j = 0; j < consideredPlayerCount; j++)
                 {
+                    if (j == playerIndex || !state.Players[j].Alive) continue;
                     if (Vec2.DistanceSquared(candidate, state.Players[j].Position()) < minSeparationSq)
                     {
                         crowded = true;
@@ -371,13 +346,13 @@ namespace ArenaStrike.Core
                 if (!crowded) return candidate;
             }
 
-            // Bounded deterministic fallback: an 11x8 grid at 350 cm spacing
-            // provides ample slots for MaxPlayers=16 while respecting the
-            // 300 cm separation rule. Rotate the scan start by player/tick.
+            // Bounded deterministic fallback: 11x8 cells at 350 cm spacing
+            // provide ample room for the current 16-player arena. The scan
+            // origin changes by player and tick without introducing RNG state.
             const int columns = 11;
             const int rows = 8;
             const int gridCount = columns * rows;
-            uint hash = (uint)playerId * 2654435761u ^ state.Tick;
+            uint hash = (uint)playerId * 2654435761u ^ tick;
             int start = (int)(hash % (uint)gridCount);
             Vec2 best = new Vec2(200, 200);
             long bestClearanceSq = -1;
@@ -390,8 +365,9 @@ namespace ArenaStrike.Core
                     continue;
 
                 long nearestSq = long.MaxValue;
-                for (int j = 0; j < playerIndex; j++)
+                for (int j = 0; j < consideredPlayerCount; j++)
                 {
+                    if (j == playerIndex || !state.Players[j].Alive) continue;
                     long distanceSq = Vec2.DistanceSquared(candidate, state.Players[j].Position());
                     if (distanceSq < nearestSq) nearestSq = distanceSq;
                 }
@@ -403,9 +379,8 @@ namespace ArenaStrike.Core
                 }
             }
 
-            // Defensive best-effort fallback for future map changes that leave
-            // fewer valid grid cells than players; current v1 geometry has ample
-            // capacity, and the regression test asserts that this path is avoided.
+            // Defensive best-effort fallback for future maps with insufficient
+            // legal cells. Current v1 geometry has enough cells for all players.
             return best;
         }
 
