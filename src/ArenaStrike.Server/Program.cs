@@ -36,19 +36,21 @@ var forwardedOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 };
-foreach (string entry in ParseConfigList(builder.Configuration["ForwardedHeaders:KnownProxies"]))
+foreach (string entry in ForwardedHeadersConfig.ReadEntries(builder.Configuration, "ForwardedHeaders:KnownProxies"))
 {
-    if (IPAddress.TryParse(entry, out IPAddress? proxyIp))
+    if (!IPAddress.TryParse(entry, out IPAddress? proxyIp))
     {
-        forwardedOptions.KnownProxies.Add(proxyIp);
+        throw new InvalidOperationException($"Invalid ForwardedHeaders:KnownProxies entry: '{entry}'.");
     }
+    forwardedOptions.KnownProxies.Add(proxyIp);
 }
-foreach (string entry in ParseConfigList(builder.Configuration["ForwardedHeaders:KnownNetworks"]))
+foreach (string entry in ForwardedHeadersConfig.ReadEntries(builder.Configuration, "ForwardedHeaders:KnownNetworks"))
 {
-    if (System.Net.IPNetwork.TryParse(entry, out System.Net.IPNetwork proxyNetwork))
+    if (!System.Net.IPNetwork.TryParse(entry, out System.Net.IPNetwork proxyNetwork))
     {
-        forwardedOptions.KnownIPNetworks.Add(proxyNetwork);
+        throw new InvalidOperationException($"Invalid ForwardedHeaders:KnownNetworks CIDR: '{entry}'.");
     }
+    forwardedOptions.KnownIPNetworks.Add(proxyNetwork);
 }
 app.UseForwardedHeaders(forwardedOptions);
 
@@ -93,14 +95,5 @@ app.Map("/ws", async (HttpContext context, ConnectionManager connections, GameHo
     using var ws = await context.WebSockets.AcceptWebSocketAsync();
     await connections.HandleConnectionAsync(ws, host, context.RequestAborted);
 });
-
-static string[] ParseConfigList(string? value)
-{
-    if (string.IsNullOrWhiteSpace(value))
-    {
-        return Array.Empty<string>();
-    }
-    return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-}
 
 app.Run();
