@@ -119,7 +119,7 @@ namespace ArenaStrike.Core
                 GameConfig.PointHitsObstacle(self.X + moveX * 30, self.Y + moveY * 30, GameConfig.PlayerRadiusCm))
             {
                 if (role == BotRole.Flanker &&
-                    TryComputeCornerDetour(self.X, self.Y, moveX, moveY, out int detourX, out int detourY))
+                    TryComputeCornerDetour(self.X, self.Y, moveX, moveY, aligned, target.X, target.Y, out int detourX, out int detourY))
                 {
                     moveX = detourX;
                     moveY = detourY;
@@ -228,7 +228,9 @@ namespace ArenaStrike.Core
             return diagDiff <= corridorCm;
         }
 
-        private static bool TryComputeCornerDetour(int x, int y, int moveX, int moveY, out int detourX, out int detourY)
+        private static bool TryComputeCornerDetour(
+            int x, int y, int moveX, int moveY, bool aligned, int targetX, int targetY,
+            out int detourX, out int detourY)
         {
             detourX = 0;
             detourY = 0;
@@ -239,33 +241,58 @@ namespace ArenaStrike.Core
             int oyMin = GameConfig.Obstacles[obstacleIdx, 1];
             int oxMax = GameConfig.Obstacles[obstacleIdx, 2];
             int oyMax = GameConfig.Obstacles[obstacleIdx, 3];
+            int pad = GameConfig.PlayerRadiusCm;
+            int cy = (oyMin + oyMax) / 2;
+
+            bool inXShadow = x >= oxMin - pad && x <= oxMax + pad;
+            bool inYShadow = y >= oyMin - pad && y <= oyMax + pad;
+            bool targetBeyondX = targetX < oxMin || targetX > oxMax;
+            bool targetBeyondY = targetY < oyMin || targetY > oyMax;
+
+            int exitX = (x - (oxMin - pad)) <= ((oxMax + pad) - x) ? -1 : 1;
+            int exitY = (y - (oyMin - pad)) <= ((oyMax + pad) - y) ? -1 : 1;
 
             int slideX;
             int slideY;
-            if (moveX != 0)
+            if (inXShadow && !inYShadow)
             {
-                slideX = moveX;
-                slideY = (y - oyMin) <= (oyMax - y) ? -1 : 1;
+                // Above or below the bunker inside its x-shadow. For diagonal
+                // targets keep the desired x push; otherwise commit to the
+                // nearer shadow edge so the aim-lane wobble cannot reverse us.
+                slideX = targetBeyondX && !aligned && moveX != 0 ? moveX : exitX;
+                slideY = 0;
+            }
+            else if (inYShadow && !inXShadow)
+            {
+                // Beside the bunker with x already clear. Slide along y toward
+                // the face on the target's side (stable for the whole approach
+                // so the slide direction never wobbles).
+                slideX = 0;
+                slideY = targetBeyondX
+                    ? (targetY <= cy ? -1 : 1)
+                    : (moveY != 0 ? moveY : exitY);
             }
             else
             {
-                slideX = (x - oxMin) <= (oxMax - x) ? -1 : 1;
-                slideY = moveY;
+                // Diagonal corner region (outside both shadows): push along
+                // the axis that still leads toward the target's far side.
+                if (targetBeyondX)
+                {
+                    slideX = moveX != 0 ? moveX : exitX;
+                    slideY = 0;
+                }
+                else
+                {
+                    slideX = 0;
+                    slideY = moveY != 0 ? moveY : exitY;
+                }
             }
 
+            if (slideX == 0 && slideY == 0) return false;
             if (!GameConfig.PointHitsObstacle(x + slideX * 30, y + slideY * 30, GameConfig.PlayerRadiusCm))
             {
                 detourX = slideX;
                 detourY = slideY;
-                return true;
-            }
-
-            int perpX = moveX != 0 ? 0 : slideX;
-            int perpY = moveX != 0 ? slideY : 0;
-            if (!GameConfig.PointHitsObstacle(x + perpX * 30, y + perpY * 30, GameConfig.PlayerRadiusCm))
-            {
-                detourX = perpX;
-                detourY = perpY;
                 return true;
             }
             return false;
