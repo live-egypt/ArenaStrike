@@ -460,7 +460,6 @@ namespace ArenaStrike.Tests
                 Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
             }
         }
-    }
 
         [Test]
         public void PlayerJoin_WhenNoValidPlacementExists_RejectsWithoutConsumingIdOrMutatingCount()
@@ -542,5 +541,5 @@ namespace ArenaStrike.Tests
                 Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
             }
         }
-
+    }
 }
