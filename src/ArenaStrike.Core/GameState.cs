@@ -22,11 +22,16 @@ namespace ArenaStrike.Core
         public int NextPlayerId;
         public int NextProjectileId;
 
+        // Per-match scratch storage for transactional round placement.
+        // It is not authoritative state and is intentionally not copied/hashed.
+        internal Vec2[] SpawnScratch;
+
         public GameState()
         {
             Players = new PlayerState[GameConfig.MaxPlayers];
             Projectiles = new ProjectileState[GameConfig.MaxProjectiles];
             Events = new GameEvent[GameConfig.MaxEventsPerTick];
+            SpawnScratch = new Vec2[GameConfig.MaxPlayers];
         }
 
         public void CopyFrom(GameState other)
