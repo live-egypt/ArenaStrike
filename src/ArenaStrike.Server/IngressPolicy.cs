@@ -70,7 +70,14 @@ namespace ArenaStrike.Server
             {
                 return false;
             }
-            if (!string.IsNullOrEmpty(uri.PathAndQuery) && uri.PathAndQuery != "/")
+            // RFC 6454/browser Origin serialization contains only scheme,
+            // host and optional port. Credentials, path, query and fragment
+            // are not valid Origin components; reject them rather than
+            // allowing Uri normalization to hide malformed input.
+            if (!string.IsNullOrEmpty(uri.UserInfo)
+                || !string.IsNullOrEmpty(uri.Fragment)
+                || !string.IsNullOrEmpty(uri.Query)
+                || (uri.AbsolutePath != "/" && !string.IsNullOrEmpty(uri.AbsolutePath)))
             {
                 return false;
             }
