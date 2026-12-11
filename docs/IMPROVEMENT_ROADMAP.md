@@ -486,3 +486,15 @@ Use the role matrix and hand-off contract in `docs/AGENT_WORK_QUEUE.md`. No role
 - Governance/release: **BLOCKED** — branch protection and qualified human approvals are not verified; no release authorization.
 
 The green .NET workflow is necessary but not sufficient for merge or release. Preserve all unresolved review threads and keep affected PRs in draft until their own acceptance evidence is complete.
+
+
+## Agent/plugin routing governance — 2026-12-11
+
+- Canonical capability and tool-routing reference: `docs/PLUGIN_CAPABILITY_MATRIX.md`.
+- Operational queue and accountable work packages: `docs/AGENT_WORK_QUEUE.md`.
+- Evidence for the current tool-inventory/routing documentation batch: `docs/PHASE_LOG_2026-12-11_PLUGIN_ROUTING_AUDIT.md`.
+- A listed or connected tool is not an assigned worker until a bounded task is dispatched and its provider/session/job ID is recorded. A successful tool call is not acceptance.
+- Route each task to one lead producer and a separate independent reviewer. Parallelize only independent tasks with disjoint outputs.
+- No additional plugin was installed in this phase: the exposed Plugin Management surface does not provide marketplace search/install/connect. Re-inventory exact tool schemas after the owner connects any additional app.
+- Maintain USD 0 cost ceiling until explicit owner approval. No paid generation, hosted jobs, purchases, fabrication, publishing, merge, deployment, infrastructure or secret changes are authorized.
+- Do not add ChatGPT/plugin SDKs or services to the shipped game. Existing ADRs and server-authoritative architecture remain controlling.
