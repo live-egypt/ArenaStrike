@@ -315,20 +315,29 @@ namespace ArenaStrike.Core
             bool timerExpired = state.Tick > 0 && state.Tick % (uint)GameConfig.MatchDurationTicks == 0;
             if (roundWon || timerExpired)
             {
-                ResetRound(state);
-                Emit(state, new GameEvent(GameEvent.RoundReset, 0, 0, state.Tick));
+                if (ResetRound(state))
+                    Emit(state, new GameEvent(GameEvent.RoundReset, 0, 0, state.Tick));
             }
         }
 
-        private static void ResetRound(GameState state)
+        private static bool ResetRound(GameState state)
         {
+            // Resolve every position before mutating the state. If the supported
+            // map cannot provide a valid slot, keep the current round intact.
+            // This avoids partially-reset or overlapping authoritative states.
+            Vec2[] resetPositions = new Vec2[GameConfig.MaxPlayers];
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                if (!TryFindRoundSpawnPosition(state, i, state.Players[i].Id, out resetPositions[i]))
+                    return false;
+            }
+
             state.ProjectileCount = 0;
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState p = state.Players[i];
-                Vec2 resetPos = FindRoundSpawnPosition(state, i, p.Id);
-                p.X = resetPos.X;
-                p.Y = resetPos.Y;
+                p.X = resetPositions[i].X;
+                p.Y = resetPositions[i].Y;
                 p.Health = GameConfig.PlayerMaxHealth;
                 p.Alive = true;
                 p.Kills = 0;
@@ -342,17 +351,17 @@ namespace ArenaStrike.Core
                 p.ReloadTicks = 0;
                 state.Players[i] = p;
             }
+            return true;
         }
 
-        // Round reset places players sequentially. Candidate checks only inspect
-        // already-placed players, so the result is deterministic and independent
-        // of stale positions belonging to players that have not yet been moved.
-        private static Vec2 FindRoundSpawnPosition(GameState state, int playerIndex, int playerId)
+        // Candidate checks inspect the positions already resolved for this reset.
+        // The temporary array makes placement transactional: no partial state
+        // mutation occurs if the map cannot fit every active player safely.
+        private static bool TryFindRoundSpawnPosition(GameState state, int playerIndex, int playerId, out Vec2 position)
         {
             const long minSeparationSq = 300L * 300L;
+            position = default(Vec2);
 
-            // Preserve the existing hashed distribution first, but reject both
-            // obstacle intersections and spawn overlap with earlier players.
             for (int attempt = 0; attempt < 128; attempt++)
             {
                 Vec2 candidate = SpawnPosition(playerId, state.Tick, playerIndex + attempt);
@@ -368,19 +377,18 @@ namespace ArenaStrike.Core
                         break;
                     }
                 }
-                if (!crowded) return candidate;
+                if (!crowded)
+                {
+                    position = candidate;
+                    return true;
+                }
             }
 
-            // Bounded deterministic fallback: an 11x8 grid at 350 cm spacing
-            // provides ample slots for MaxPlayers=16 while respecting the
-            // 300 cm separation rule. Rotate the scan start by player/tick.
             const int columns = 11;
             const int rows = 8;
             const int gridCount = columns * rows;
             uint hash = (uint)playerId * 2654435761u ^ state.Tick;
             int start = (int)(hash % (uint)gridCount);
-            Vec2 best = new Vec2(200, 200);
-            long bestClearanceSq = -1;
 
             for (int offset = 0; offset < gridCount; offset++)
             {
@@ -389,24 +397,24 @@ namespace ArenaStrike.Core
                 if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
                     continue;
 
-                long nearestSq = long.MaxValue;
+                bool crowded = false;
                 for (int j = 0; j < playerIndex; j++)
                 {
-                    long distanceSq = Vec2.DistanceSquared(candidate, state.Players[j].Position());
-                    if (distanceSq < nearestSq) nearestSq = distanceSq;
+                    if (Vec2.DistanceSquared(candidate, state.Players[j].Position()) < minSeparationSq)
+                    {
+                        crowded = true;
+                        break;
+                    }
                 }
-                if (nearestSq >= minSeparationSq) return candidate;
-                if (nearestSq > bestClearanceSq)
+                if (!crowded)
                 {
-                    bestClearanceSq = nearestSq;
-                    best = candidate;
+                    position = candidate;
+                    return true;
                 }
             }
 
-            // Defensive best-effort fallback for future map changes that leave
-            // fewer valid grid cells than players; current v1 geometry has ample
-            // capacity, and the regression test asserts that this path is avoided.
-            return best;
+            // No best-effort fallback: callers must preserve the old state.
+            return false;
         }
 
         public static Vec2 SpawnPosition(int playerId, uint tick, int attempt)
