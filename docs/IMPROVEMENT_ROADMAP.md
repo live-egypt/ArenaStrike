@@ -464,3 +464,25 @@ This is a content-production workstream. It does not bypass the current reposito
 - Unity Mobile Build run `48808299515` failed at preflight because all three Unity activation secret names were absent. Core DLL build passed; Unity EditMode/PlayMode and Android/iOS were skipped.
 - Security / OSV-Scanner / Hadolint runs `48808301921`, `48808306567`, `48808304431` ended in startup_failure with no jobs. Do not treat them as passes or infer a root cause.
 - Spawn placement remains IN PROGRESS until exact-head .NET CI passes and an independent deterministic-simulation reviewer assesses the tests and transactional semantics.
+
+
+## Execution checkpoint — 2026-12-11 18:03 UTC
+
+### Verified PR #14 gate
+- Exact head: `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
+- .NET CI run `48808691714`: **PASS** — Release build 0 warnings/0 errors; 77 tests passed; repository invariants, asset catalog validation and real Kestrel/WebSocket smoke passed.
+- Unity run `48808691573`: **BLOCKED** after Core DLL build PASS; activation preflight found all three required Unity Personal secret names absent. EditMode/PlayMode did not run; Android/iOS jobs skipped.
+- Security `48808698873`, OSV `48808694064`, Hadolint `48808696228`: **BLOCKED** — startup_failure with zero job records; cause unknown.
+- Other scanner execution runs on this SHA completed successfully, but findings/artifacts still require review; execution success alone is not a clean security disposition.
+
+### Agent orchestration workflow
+Use the role matrix and hand-off contract in `docs/AGENT_WORK_QUEUE.md`. No role assignment implies that an external agent or specialist accepted work. The mandatory sequence is repository snapshot → architecture/security gate → bounded implementation → tests → independent review → evidence documentation → human disposition. Parallel work is limited to independent read-only tasks or non-overlapping documentation changes. Producers cannot self-approve, and no workflow may merge, deploy, change secrets, or weaken CI.
+
+### Gate status
+- Deterministic spawn correctness: **IN PROGRESS** — exact-head .NET coverage now includes 77 tests, but independent simulation review and cross-runtime replay remain open.
+- Unity/IL2CPP/mobile: **BLOCKED** — no activation secrets, Editor tests, mobile builds or physical-device evidence.
+- Security scanner startup: **BLOCKED** — three workflows create no jobs; diagnostics/root cause still unknown.
+- Network/ingress: **IN PROGRESS** — PR #17 has unresolved review threads; production Origin/proxy values remain deployment-specific and unset.
+- Governance/release: **BLOCKED** — branch protection and qualified human approvals are not verified; no release authorization.
+
+The green .NET workflow is necessary but not sufficient for merge or release. Preserve all unresolved review threads and keep affected PRs in draft until their own acceptance evidence is complete.
