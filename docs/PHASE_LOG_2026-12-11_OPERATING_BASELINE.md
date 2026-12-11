@@ -103,3 +103,50 @@ Audit open PRs one at a time, beginning with the three gameplay/network PRs; cap
 1. Ask the repository administrator to inspect the exact failed Actions run summaries in GitHub UI and provide any workflow-level error; if absent, open a GitHub Support case with run IDs `48802376402`, `48802378411`, `48802374286`, `48789901848`, `48789899681`.
 2. Continue the complete open-PR audit, prioritizing gameplay/network/security changes; do not delete active PR branches.
 3. Verify the actual arena geometry in Core source/tests before approving any environment blockout.
+
+
+## Follow-up source and pull-request audit — 2026-12-11
+
+### Exact repository snapshot
+
+- Repository: `live-egypt/ArenaStrike`; default branch `main`; open PR search returned 15 open PRs: #3, #5–#15, #17, #18, #19.
+- No PR was merged/closed, no branch was deleted, and no changes were made to `main`.
+- PR #15 tracking head before this follow-up: `09caf9bb714f3a6c2bfac07e22b4e57b689ec20c`; PR #19: `19204eebd982e7186135504896303efa72dfb1ff`.
+- PR #13: `d224420f0835091089e411dd45d872e47b9cd648`; exact-head CI run `48789613961` passed build, test, repository verification, asset catalog validation and live server/protocol smoke. Seven of nine inline review threads remain unresolved; two are resolved/outdated. Open threads include test-only localhost context and a request to avoid overstating the paused-reader test. Current test is named `PausedReader_TickAndPingPongRemainResponsive`; its docs state it does not measure queue saturation or DropOldest.
+- PR #17: `3182e71a020933b1ccead045c455b618fde535f4`; exact-head CI run `48788509982` passed the CI build/test/verifier/catalog/live smoke job. Four of six inline Origin-test review threads remain unresolved. The branch source includes fail-closed browser Origin matching, native no-Origin transport handling, wildcard rejection, and indexed proxy-array parsing. Production proxy CIDRs and browser origins remain deployment-specific and unconfigured.
+- PR #14: `e619b302497eea752d1e18a93149566ff1f34501`; CI run `48788779173` passed the .NET build/test/verifier/catalog/live smoke job. Unity Mobile Build run `48788779233` failed; Unity/mobile validation is not passed.
+- PR #12: `85519c6a28ae6f5cf218dead34be420f7e09024c`; prior exact-head CI job passed, but Unity Mobile Build failed and Security/OSV/Hadolint had startup failures. It has no recorded submitted review at the last review check.
+- PR #18: `ab98b2c3c12274519fbd5d05ffcf88e7ccfbf0f3`; workflow-only PSScriptAnalyzer correction remains draft and requires exact-head execution evidence.
+- PR #19: exact-head CI + Policy Gate run `48789895301` passed (44/44 tests plus verifier/catalog/live smoke/YAML validation); branch protection and qualified specialist review remain unverified/manual gates.
+
+### Arena source contract — verified facts and open defect
+
+Read directly from `main` at base SHA `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`:
+
+- `src/ArenaStrike.Core/GameConfig.cs`, blob `7bb814045793744074ecf282617f05ef60dd3422`: 30 Hz, 4000 × 3000 cm (40 m × 30 m), four obstacle AABBs:
+  1. [1100, 800, 1400, 1200]
+  2. [2600, 800, 2900, 1200]
+  3. [1100, 1800, 1400, 2200]
+  4. [2600, 1800, 2900, 2200]
+- `tests/ArenaStrike.Tests/WorldRulesTests.cs`, blob `be109f44325604f8d580e07db91ef5e08cafb3a1`: checks exactly four obstacles, positive minima, strict interior maxima and valid rectangle extents.
+- `src/ArenaStrike.Core/Simulation.cs`, blob `32af01f744bb6774b093c78e0bf92b0cd348dbf7`: player spawn tries eight deterministic positions and checks obstacle overlap plus 300 cm player spacing. However, current main increments player ID and PlayerCount before spawn validation, and does not reject admission if all attempts are blocked/crowded. Respawn similarly falls back to the last candidate. Therefore the arena geometry is verified, but the spawn/respawn safety contract is **not** fully verified.
+- `docs/DECISIONS.md`, blob `300786af22ace545de6e946b8819fdc970e71376`: ADR-005 confirms integer centimetres/ticks and deterministic spawn inputs; ADR-006 confirms server authority and client movement prediction. No architecture decision was changed.
+
+### Classification
+
+- PASS: arena dimensions, tick rate and obstacle bounds were read from Core source and the existing world-rule test.
+- IN PROGRESS: spawn/respawn placement safety; PR #14 is the candidate change and needs a focused review of transactional capacity handling, all fallback paths and deterministic replay.
+- PASS (exact CI job only): PR #13, #14, #17, #19 .NET CI jobs as cited above.
+- FAIL: Unity Mobile Build on PR #12 and PR #14 (actual run conclusion failure; not a source-level diagnosis).
+- BLOCKED: Security, OSV-Scanner and Hadolint startup failures recur across multiple PRs; the Jobs API exposes no job graph for those runs. This indicates a shared pre-job symptom, but does not prove its root cause.
+- BLOCKED: branch protection confirmation, production ingress values, Unity license/device testing and independent specialist reviews.
+- NOT RUN: production WSS deployment test, cross-runtime .NET/IL2CPP replay, real-device performance, load/soak and production launch.
+
+### Files changed in this follow-up
+
+- Updated `docs/AGENT_WORK_QUEUE.md` with current open-PR evidence, exact CI IDs, unresolved review threads, verified Core arena geometry and the remaining spawn defect.
+- No source code, workflows, dependencies, secrets, infrastructure or production files changed.
+
+### Next bounded work package
+
+Review PR #14's spawn algorithm against the verified main-branch defect. Inspect all player admission and respawn branches, ensure failure does not consume IDs or mutate player counts/state, and ensure deterministic fallback never places a player inside an obstacle or too close to another live player. Keep the PR draft until exact-head tests and independent deterministic-simulation review are complete.
