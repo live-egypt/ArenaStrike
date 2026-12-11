@@ -329,8 +329,8 @@ namespace ArenaStrike.Tests
             {
                 Id = 1,
                 OwnerId = 0,
-                X = 3800,
-                Y = 2800,
+                X = 3900,
+                Y = 100,
                 VelX = 0,
                 VelY = 0,
                 LifeTicks = 100
@@ -343,8 +343,8 @@ namespace ArenaStrike.Tests
                 // one obstacle, exercising the transactional failure path.
                 GameConfig.Obstacles[0, 0] = -1000;
                 GameConfig.Obstacles[0, 1] = -1000;
-                GameConfig.Obstacles[0, 2] = GameConfig.ArenaWidthCm + 1000;
-                GameConfig.Obstacles[0, 3] = GameConfig.ArenaHeightCm + 1000;
+                GameConfig.Obstacles[0, 2] = 3850;
+                GameConfig.Obstacles[0, 3] = 2850;
 
                 Simulation.Step(state, new InputCommand[0], new int[0], 0);
 
