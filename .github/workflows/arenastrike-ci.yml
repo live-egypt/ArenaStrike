@@ -42,6 +42,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Validate workflow YAML syntax
+        run: |
+          python3 -m venv "$RUNNER_TEMP/policy-yaml-venv"
+          "$RUNNER_TEMP/policy-yaml-venv/bin/python" -m pip install --disable-pip-version-check --no-cache-dir PyYAML==6.0.2
+          "$RUNNER_TEMP/policy-yaml-venv/bin/python" - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          files = sorted(Path('.github/workflows').glob('*.yml'))
+          files += sorted(Path('.github/workflows').glob('*.yaml'))
+          if not files:
+              raise SystemExit('No workflow YAML files found')
+          for path in files:
+              with path.open(encoding='utf-8') as stream:
+                  yaml.safe_load(stream)
+              print(f'YAML OK: {path}')
+          PY
+
       - name: Validate repository governance policies
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -64,7 +82,8 @@ jobs:
                   failures.append(message)
 
           required = [
-              'AGENTS.md', 'docs/DECISIONS.md', 'docs/IMPROVEMENT_ROADMAP.md',
+              'AGENTS.md', 'docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md',
+              'docs/DECISIONS.md', 'docs/IMPROVEMENT_ROADMAP.md',
               'docs/SECURITY.md', 'docs/RUNBOOK.md', 'docs/AI_COLLABORATION.md',
               'docs/AI_USAGE_LOG.md', 'docs/PHASE_LOG_TEMPLATE.md',
           ]
