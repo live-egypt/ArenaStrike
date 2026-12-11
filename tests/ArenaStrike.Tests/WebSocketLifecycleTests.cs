@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using System.Text;
 using ArenaStrike.Core;
 using NUnit.Framework;
 
@@ -80,6 +81,31 @@ namespace ArenaStrike.Tests
             Assert.That(Wire.TryDecodeWelcome(welcome, out int playerId, out _), Is.True,
                 $"Fragmented hello must be reassembled and answered with a decodable welcome: {welcome}");
             Assert.That(playerId, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public async Task InvalidUtf8_FragmentedText_ClosesWith1007()
+        {
+            using ClientWebSocket ws = await WebSocketTestClient.ConnectAsync();
+            byte[] prefix = Encoding.UTF8.GetBytes("{\"v\":1,\"type\":\"hello\",\"name\":\"");
+            byte[] suffix = Encoding.UTF8.GetBytes("\"}");
+            var payload = new byte[prefix.Length + 2 + suffix.Length];
+            Buffer.BlockCopy(prefix, 0, payload, 0, prefix.Length);
+            payload[prefix.Length] = 0xC3;       // UTF-8 lead byte without a valid continuation.
+            payload[prefix.Length + 1] = 0x28;   // '(' is not a continuation byte.
+            Buffer.BlockCopy(suffix, 0, payload, prefix.Length + 2, suffix.Length);
+
+            // Split between the malformed lead byte and its invalid continuation.
+            await WebSocketTestClient.SendFragmentedTextBytesAsync(ws, payload, prefix.Length + 1);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var buffer = new byte[256];
+            WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+            Assert.That(result.MessageType, Is.EqualTo(WebSocketMessageType.Close));
+            Assert.That(result.CloseStatus, Is.EqualTo(WebSocketCloseStatus.InvalidPayloadData),
+                "Invalid UTF-8 in a fragmented text message must close with RFC 6455 status 1007.");
+
+            await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "ack", CancellationToken.None);
         }
 
         [Test]
