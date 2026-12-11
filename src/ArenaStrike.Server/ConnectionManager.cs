@@ -14,6 +14,7 @@ namespace ArenaStrike.Server
     public sealed class ConnectionManager
     {
         private const int MaxConcurrentConnections = 64;
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
         private int _activeConnectionCount;
@@ -134,7 +135,26 @@ namespace ArenaStrike.Server
                     continue;
                 }
                 if (message.Length > maxBytes) break;
-                string text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                string text;
+                try
+                {
+                    // RFC 6455 text messages must contain valid UTF-8 across
+                    // the complete (possibly fragmented) message. Replacement
+                    // fallback would silently turn malformed bytes into U+FFFD.
+                    text = StrictUtf8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                }
+                catch (DecoderFallbackException)
+                {
+                    try
+                    {
+                        await socket.CloseOutputAsync(
+                            WebSocketCloseStatus.InvalidPayloadData,
+                            "invalid UTF-8",
+                            linkedCts.Token);
+                    }
+                    catch (Exception) { /* The peer may already have disconnected. */ }
+                    break;
+                }
                 message.SetLength(0);
 
                 if (!Wire.TryGetMessageType(text, out string type)) continue;
