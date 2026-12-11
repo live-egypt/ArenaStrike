@@ -298,7 +298,7 @@ namespace ArenaStrike.Core
         {
             // Stage every spawn before mutating authoritative state. A failed
             // placement leaves players, scores, and projectiles untouched.
-            Vec2[] resetPositions = new Vec2[GameConfig.MaxPlayers];
+            Vec2[] resetPositions = state.SpawnScratch;
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 if (!TryFindRoundSpawnPosition(state, resetPositions, i, state.Players[i].Id, out resetPositions[i]))
