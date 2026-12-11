@@ -231,3 +231,58 @@ For code and runtime work, acceptance requires the repository's applicable .NET 
 7. Resolve all technical, rights, security and performance findings before marking assets approved.
 8. Require specialist human review for simulation, networking, security, Unity/mobile and competitive QA changes.
 9. Keep merge, publishing, deployment and release behind explicit human approval.
+
+
+## 10. Verified ChatGPT tool routing snapshot — 2026-12-11
+
+This section supersedes older namespace-count snapshots above. It records callable tool families exposed in the current ChatGPT session, not provider account entitlement, successful authentication, a dispatched job, or acceptance of output. The repository and PR metadata were read through the GitHub connector. No other provider was invoked in this audit.
+
+### 10.1 Exposed tool families and routing
+
+| Workstream | Exposed tool family | Route tasks here | Important boundary |
+|---|---|---|---|
+| Source control / CI | GitHub | Repository, branch, commit, PR, review-thread, workflow-run and artifact evidence; authorized branch-scoped docs/code changes | Source of truth; no merge or main write without explicit approval |
+| Coding / implementation | CodeAgent Mobile, Coder, Lovable, Codelit, GitHub | Scoped implementation plans, coding-agent supervision, app/tool prototypes, code changes | Must work from exact SHA and approved paths; independent review required |
+| Design / visual production | Figma, Spline, Thrixel, fal, Topview 3D Builder, WalkMyPlan, WebCAD, Flatma, to3D, Polytweaks, QtMesh Cloud | UI, room blockouts, concept assets, CAD-like fictional props, conversion, mesh review and quality evidence | No production acceptance without provenance, license, geometry, Unity import and mobile-budget checks |
+| 3D / science visualization | MolViewer, atlas, Anatomy | Reference visualization and anatomy/structure research | Reference-only unless a specific game-art task is approved; not a gameplay authority |
+| Physical prototyping | AutoQuote3D, Hardware API, 3DPACK.ING, PrintNexus Toolbox, NameSTL, Traslochi Milano by Decorato | Quotes, packing calculations, lithophane/text assets and physical logistics research | No purchase, fabrication, order or shipment without explicit approval |
+| Security / assurance | Security Advisory Scout, LintCove JS Security Review, Vibe Code Security Reviewer, Cookie Security Checker, IP Origin Check, Malwarebytes, Bitdefender, Norton | Advisory triage, authorized JS review, AI/API security, cookie checks, public IP reputation and defensive link/file checks | Use only relevant tools; findings need evidence and human/security review |
+| Backend / hosting / ops | Supabase, Render, Vercel, Remote Desktop Commander | Read-only diagnostics, approved local workstation checks, future platform evaluation | No new runtime service, infrastructure change or deploy without ADR and explicit approval |
+| Research / browser | Firecrawl, Parallel, Consensus, TinyFish, Browser Use | Public-source research, page extraction, evidence synthesis and approved browser navigation | Cite sources; no credentials or private project secrets in research prompts |
+| Work / knowledge systems | Airtable, Coda, monday.com, Todoist, Basic Memory Cloud, Dropbox, Dropbox Dash, Evernote, Fireflies, Gmail, Google Calendar | Backlog/evidence indexes, project notes, approved file/meeting/email/calendar retrieval | Repository docs remain canonical; do not expose private records beyond their permissions |
+| Media / communication | Descript, Wix, WebsitePublisher, Write For Me skill, Animation Maker skill, Cartoon Yourself | Video/audio editing, optional public site, writing and animation planning, stylized concept work | No public publishing or media rights assumptions; not a runtime dependency |
+| Automation / plugin administration | Automations, Plugin Creator, Plugin Management | Reminders and private-plugin authoring/permission metadata where supported | No general plugin-directory search/install/connect action is exposed in this session |
+| Additional utilities | Equation.io, joblet.ai | Math/geometry analysis and specialist hiring research when requested | Not a substitute for simulation tests; no recruiting/outreach without approval |
+
+### 10.2 User-mentioned entries not exposed as callable tools in this session
+
+The following names were not found as callable tool namespaces or installed skill entries in the session inventory checked on 2026-12-11: Tripo 3D, Build 3D Game Rooms, Parallax Card, Circular Frame Simulator, Mojulo, Polymend, Aholo Lux3D, Contour3D, AI Expert for 3DCP, Code Ontology Companion, Testkube Skills, Codex TestFlight Release, Codex Browser Recorder, Codex Material Themes, Code Tutor, Endor Labs Agent Kit, MECE/OpenCode, Life Sciences Databases, and Mobile App Builder as a distinct tool. This means **NOT EXPOSED HERE**, not that the products do not exist. The two user mentions of 3D CAD Converter are deduplicated as one requested capability. Some capabilities are installed as skills rather than callable provider tools (for example Animation Maker, Write For Me, Code Assistant, Sales and academic writing); use their skill instructions when applicable.
+
+### 10.3 Work package routing rules
+
+| Task ID | Work package | Primary route | Independent acceptance |
+|---|---|---|---|
+| AS-ORCH | Repository/PR/CI state and change control | GitHub; Documentation Steward | Maintainer checks exact SHA, reviews and CI |
+| AS-CORE | Deterministic Core, simulation, spawn, protocol | Code/Coder/CodeAgent for bounded implementation; GitHub for source evidence; Consensus/Parallel for cited research | Deterministic simulation specialist + replay/invariant tests |
+| AS-NET | WebSocket lifecycle, ingress, abuse limits | Code/Coder; Security Advisory Scout and Vibe Code Security Reviewer; GitHub Actions | Network/security specialist + real WebSocket adversarial tests |
+| AS-SEC | CVE, dependency, workflow, secret and AI-feature security | Security Advisory Scout, LintCove, Vibe Code Security Reviewer, defensive scanners, GitHub | Independent security reviewer; exact finding and remediation evidence |
+| AS-UNITY | Unity import, client integration, mobile builds | CodeAgent Mobile, Remote Desktop Commander only on authorized workstation, GitHub Actions; Figma for UI | Unity/mobile specialist; EditMode/PlayMode, Android IL2CPP, iOS export and device evidence |
+| AS-ROOM | Room geometry and gameplay readability | WalkMyPlan, Spline, Figma, Topview; Thrixel/fal only after cost gate | Gameplay designer + technical artist; Core bounds and route/sightline acceptance |
+| AS-MESH | Mesh authoring and asset QA | Thrixel, Spline, WebCAD, Flatma, to3D, QtMesh Cloud, Polytweaks | Independent technical artist; geometry, pivots, UVs, budgets, provenance and Unity import |
+| AS-ANIM | Animation, sound and media | Animation Maker skill, Descript, fal, Cartoon Yourself | Unity technical artist/audio reviewer; no gameplay authority |
+| AS-OPS | Hosting/observability and workstation diagnostics | Render/Vercel/Supabase only for approved read-only evaluation; Remote Desktop Commander for user-authorized machine | SRE/security reviewer; ADR and explicit approval for changes |
+| AS-DOC | Documentation, backlog, decision/evidence traceability | Write For Me skill, Coda/Airtable/monday.com/Basic Memory; GitHub docs | Documentation Steward verifies against repository and run evidence |
+
+### 10.4 Dispatch and evidence protocol
+
+- A row in this matrix is a routing rule, not a dispatched assignment. Record a provider job/session ID before describing work as started.
+- Before every provider call, inspect its current tool schema, account connection, permission, license, quota, data handling, export format and cost. Default budget remains USD 0 until a numeric ceiling is approved.
+- Use one lead producer and a different independent reviewer. Do not fan out identical prompts to multiple tools or let a producer approve its own output.
+- For source changes, record base SHA, head SHA, branch, allowed paths, commit, exact CI run IDs and review status.
+- For assets, record provider/model/version, prompt/settings, source and commercial rights, export settings, checksum, mesh report and Unity/device acceptance.
+- Classify every check PASS / FAIL / BLOCKED / NOT RUN. A tool being callable is not evidence that its task ran.
+- Keep the game runtime free of ChatGPT/plugin SDKs and external services unless an ADR explicitly approves a measured product requirement.
+
+### 10.5 Plugin connection limitations
+
+The current Plugin Management tools expose permission inspection/update, dependency metadata and uninstall operations; they do not expose a general marketplace search or install/connect operation. Plugin Creator creates private plugins and is not a general-purpose installer for third-party apps. Therefore no additional plugin was connected in this task. The owner can connect additional apps from the ChatGPT plugin/app directory; after connection, re-inventory the exact exposed tool schemas before assigning work.
