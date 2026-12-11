@@ -461,4 +461,86 @@ namespace ArenaStrike.Tests
             }
         }
     }
+
+        [Test]
+        public void PlayerJoin_WhenNoValidPlacementExists_RejectsWithoutConsumingIdOrMutatingCount()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            var originalObstacles = (int[,])GameConfig.Obstacles.Clone();
+
+            try
+            {
+                // Every hashed candidate and every grid fallback candidate
+                // is inside this test-only blocker.
+                GameConfig.Obstacles[0, 0] = -1000;
+                GameConfig.Obstacles[0, 1] = -1000;
+                GameConfig.Obstacles[0, 2] = 3850;
+                GameConfig.Obstacles[0, 3] = 2850;
+
+                bool added = Simulation.TryAddPlayer(state, out int playerId);
+
+                Assert.That(added, Is.False);
+                Assert.That(playerId, Is.EqualTo(0));
+                Assert.That(state.PlayerCount, Is.EqualTo(0));
+                Assert.That(state.NextPlayerId, Is.EqualTo(1));
+                Assert.That(state.Players[0].Id, Is.EqualTo(0));
+            }
+            finally
+            {
+                Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
+            }
+        }
+
+        [Test]
+        public void TimedRespawn_WhenNoValidPlacementExists_RemainsDeadWithoutPartialMutation()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Assert.That(Simulation.TryAddPlayer(state, out int playerId), Is.True);
+            int playerIndex = state.FindPlayer(playerId);
+            PlayerState player = state.Players[playerIndex];
+            player.Alive = false;
+            player.Health = 0;
+            player.RespawnTick = 1;
+            player.Kills = 3;
+            player.Deaths = 2;
+            player.Ammo = 4;
+            player.ReloadTicks = 5;
+            state.Players[playerIndex] = player;
+
+            Vec2 originalPosition = player.Position();
+            int originalNextPlayerId = state.NextPlayerId;
+            var originalObstacles = (int[,])GameConfig.Obstacles.Clone();
+
+            try
+            {
+                // Force all deterministic hashed and grid candidates to fail.
+                GameConfig.Obstacles[0, 0] = -1000;
+                GameConfig.Obstacles[0, 1] = -1000;
+                GameConfig.Obstacles[0, 2] = 3850;
+                GameConfig.Obstacles[0, 3] = 2850;
+
+                Simulation.Step(state, Array.Empty<InputCommand>(), Array.Empty<int>(), 0);
+
+                PlayerState after = state.Players[playerIndex];
+                Assert.That(state.Tick, Is.EqualTo(1u));
+                Assert.That(state.PlayerCount, Is.EqualTo(1));
+                Assert.That(state.NextPlayerId, Is.EqualTo(originalNextPlayerId));
+                Assert.That(after.Alive, Is.False);
+                Assert.That(after.Position(), Is.EqualTo(originalPosition));
+                Assert.That(after.Health, Is.EqualTo(0));
+                Assert.That(after.RespawnTick, Is.EqualTo(1u));
+                Assert.That(after.Kills, Is.EqualTo(3));
+                Assert.That(after.Deaths, Is.EqualTo(2));
+                Assert.That(after.Ammo, Is.EqualTo(4));
+                Assert.That(after.ReloadTicks, Is.EqualTo(5));
+                Assert.That(state.EventCount, Is.EqualTo(0));
+            }
+            finally
+            {
+                Array.Copy(originalObstacles, GameConfig.Obstacles, originalObstacles.Length);
+            }
+        }
+
 }
