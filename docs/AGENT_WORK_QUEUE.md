@@ -123,3 +123,12 @@ Review PR #14's spawn placement algorithm and tests against the verified main-br
 - The tests force all deterministic hashed/grid spawn candidates to be blocked using a temporary test-only AABB, and restore the global obstacle matrix in `finally`. They verify admission counters/ID remain unchanged and timed respawn remains dead without an event or partial player mutation.
 - PR #14 latest head is `df9732cac8a104d37e67297b99b14633ad2e2d19`, still OPEN / DRAFT. Exact-head Actions runs have not appeared yet: CI = NOT RUN / NOT OBSERVED for this SHA. Prior 75/75 result on `e619b302...` does not validate the new tests.
 - Remaining gap: no-valid-placement tests now cover join, timed respawn and round reset separately; however, they use a deliberately mutated global obstacle matrix and are not proof of a production deployment configuration. The fixed production geometry's 16-player safe placement is covered by seeded timer/score/reset tests.
+
+
+### Exact-head Actions follow-up — PR #14 `df9732cac8a104d37e67297b99b14633ad2e2d19`
+
+- CI run `48808299257`: QUEUED at the latest observation; no PASS is claimed yet.
+- Unity Mobile Build run `48808299515`: FAIL at the explicit Unity Personal secret preflight. The job log proves `tools/build-core-dll.sh` succeeded (0 warnings, 0 errors), then reported `HAS_UNITY_LICENSE=false`, `HAS_UNITY_EMAIL=false`, `HAS_UNITY_PASSWORD=false`. Unity EditMode/PlayMode was skipped; Android and iOS jobs were skipped. This is an environment configuration block, not a C# compile failure.
+- Security `48808301921`, OSV-Scanner `48808306567`, Hadolint `48808304431`: STARTUP_FAILURE; Jobs API returned empty job lists for all three.
+- PSScriptAnalyzer `48808299194`, Codacy `48808299197`, OSSAR `48808299320`: SUCCESS (execution only). Bearer, DevSkim, MobSF, Bandit, Syft and Defender were queued/in progress at last observation.
+- The two new no-valid-placement regression tests are present in commit `68fe812b5c9a397701d87b750345538c656fefd0`; the current head also includes phase-log commit `df9732c...`. CI remains pending on the exact current head.
