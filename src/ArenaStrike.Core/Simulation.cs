@@ -28,11 +28,14 @@ namespace ArenaStrike.Core
         {
             playerId = 0;
             if (state.PlayerCount >= GameConfig.MaxPlayers) return false;
-            playerId = state.NextPlayerId;
-            state.NextPlayerId++;
+            int candidatePlayerId = state.NextPlayerId;
             int idx = state.PlayerCount;
+            if (!TryFindSpawnPosition(state, idx, candidatePlayerId, state.Tick, state.PlayerCount, 0, out Vec2 spawn))
+                return false;
+
+            playerId = candidatePlayerId;
+            state.NextPlayerId++;
             state.PlayerCount++;
-            Vec2 spawn = FindSpawnPosition(state, idx, playerId, state.Tick, state.PlayerCount, 0);
             state.Players[idx] = new PlayerState
             {
                 Id = playerId,
@@ -98,20 +101,22 @@ namespace ArenaStrike.Core
                 {
                     if (state.Tick >= p.RespawnTick)
                     {
-                        Vec2 spawn = FindSpawnPosition(state, i, p.Id, state.Tick, state.PlayerCount, 0);
-                        p.X = spawn.X;
-                        p.Y = spawn.Y;
-                        p.Health = GameConfig.PlayerMaxHealth;
-                        p.Alive = true;
-                        p.FireCooldown = 0;
-                        p.FacingX = 1;
-                        p.FacingY = 0;
-                        p.Stance = GameConfig.StanceStand;
-                        p.Lean = 0;
-                        p.Stamina = GameConfig.MaxStamina;
-                        p.Ammo = GameConfig.MagazineSize;
-                        p.ReloadTicks = 0;
-                        Emit(state, new GameEvent(GameEvent.Respawn, p.Id, 0, state.Tick));
+                        if (TryFindSpawnPosition(state, i, p.Id, state.Tick, state.PlayerCount, 0, out Vec2 spawn))
+                        {
+                            p.X = spawn.X;
+                            p.Y = spawn.Y;
+                            p.Health = GameConfig.PlayerMaxHealth;
+                            p.Alive = true;
+                            p.FireCooldown = 0;
+                            p.FacingX = 1;
+                            p.FacingY = 0;
+                            p.Stance = GameConfig.StanceStand;
+                            p.Lean = 0;
+                            p.Stamina = GameConfig.MaxStamina;
+                            p.Ammo = GameConfig.MagazineSize;
+                            p.ReloadTicks = 0;
+                            Emit(state, new GameEvent(GameEvent.Respawn, p.Id, 0, state.Tick));
+                        }
                     }
                     state.Players[i] = p;
                     continue;
@@ -284,20 +289,28 @@ namespace ArenaStrike.Core
             bool timerExpired = state.Tick > 0 && state.Tick % (uint)GameConfig.MatchDurationTicks == 0;
             if (roundWon || timerExpired)
             {
-                ResetRound(state);
-                Emit(state, new GameEvent(GameEvent.RoundReset, 0, 0, state.Tick));
+                if (ResetRound(state))
+                    Emit(state, new GameEvent(GameEvent.RoundReset, 0, 0, state.Tick));
             }
         }
 
-        private static void ResetRound(GameState state)
+        private static bool ResetRound(GameState state)
         {
+            // Stage every spawn before mutating authoritative state. A failed
+            // placement leaves players, scores, and projectiles untouched.
+            Vec2[] resetPositions = new Vec2[GameConfig.MaxPlayers];
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                if (!TryFindRoundSpawnPosition(state, resetPositions, i, state.Players[i].Id, out resetPositions[i]))
+                    return false;
+            }
+
             state.ProjectileCount = 0;
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState p = state.Players[i];
-                Vec2 resetPos = FindSpawnPosition(state, i, p.Id, state.Tick, i, i);
-                p.X = resetPos.X;
-                p.Y = resetPos.Y;
+                p.X = resetPositions[i].X;
+                p.Y = resetPositions[i].Y;
                 p.Health = GameConfig.PlayerMaxHealth;
                 p.Alive = true;
                 p.Kills = 0;
@@ -311,22 +324,23 @@ namespace ArenaStrike.Core
                 p.ReloadTicks = 0;
                 state.Players[i] = p;
             }
+            return true;
         }
 
-        // Shared deterministic placement for player admission, timed respawn,
-        // and round reset. consideredPlayerCount limits the set to players that
-        // are already placed; playerIndex is excluded because its old slot is stale.
-        private static Vec2 FindSpawnPosition(
+        // Shared admission/respawn allocator. Only alive players other than the
+        // target index participate in crowd checks.
+        private static bool TryFindSpawnPosition(
             GameState state,
             int playerIndex,
             int playerId,
             uint tick,
             int consideredPlayerCount,
-            int attemptBase)
+            int attemptBase,
+            out Vec2 position)
         {
             const long minSeparationSq = 300L * 300L;
+            position = default(Vec2);
 
-            // Try the established integer hash distribution first.
             for (int attempt = 0; attempt < 128; attempt++)
             {
                 Vec2 candidate = SpawnPosition(playerId, tick, attemptBase + attempt);
@@ -343,19 +357,18 @@ namespace ArenaStrike.Core
                         break;
                     }
                 }
-                if (!crowded) return candidate;
+                if (!crowded)
+                {
+                    position = candidate;
+                    return true;
+                }
             }
 
-            // Bounded deterministic fallback: 11x8 cells at 350 cm spacing
-            // provide ample room for the current 16-player arena. The scan
-            // origin changes by player and tick without introducing RNG state.
             const int columns = 11;
             const int rows = 8;
             const int gridCount = columns * rows;
             uint hash = (uint)playerId * 2654435761u ^ tick;
             int start = (int)(hash % (uint)gridCount);
-            Vec2 best = new Vec2(200, 200);
-            long bestClearanceSq = -1;
 
             for (int offset = 0; offset < gridCount; offset++)
             {
@@ -364,24 +377,91 @@ namespace ArenaStrike.Core
                 if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
                     continue;
 
-                long nearestSq = long.MaxValue;
+                bool crowded = false;
                 for (int j = 0; j < consideredPlayerCount; j++)
                 {
                     if (j == playerIndex || !state.Players[j].Alive) continue;
-                    long distanceSq = Vec2.DistanceSquared(candidate, state.Players[j].Position());
-                    if (distanceSq < nearestSq) nearestSq = distanceSq;
+                    if (Vec2.DistanceSquared(candidate, state.Players[j].Position()) < minSeparationSq)
+                    {
+                        crowded = true;
+                        break;
+                    }
                 }
-                if (nearestSq >= minSeparationSq) return candidate;
-                if (nearestSq > bestClearanceSq)
+                if (!crowded)
                 {
-                    bestClearanceSq = nearestSq;
-                    best = candidate;
+                    position = candidate;
+                    return true;
                 }
             }
 
-            // Defensive best-effort fallback for future maps with insufficient
-            // legal cells. Current v1 geometry has enough cells for all players.
-            return best;
+            // No best-effort fallback: join fails, respawn retries next tick.
+            return false;
+        }
+
+        // Round-reset placement is transactional: compare against staged
+        // positions, never stale pre-reset PlayerState coordinates.
+        private static bool TryFindRoundSpawnPosition(
+            GameState state,
+            Vec2[] assignedPositions,
+            int playerIndex,
+            int playerId,
+            out Vec2 position)
+        {
+            const long minSeparationSq = 300L * 300L;
+            position = default(Vec2);
+
+            for (int attempt = 0; attempt < 128; attempt++)
+            {
+                Vec2 candidate = SpawnPosition(playerId, state.Tick, playerIndex + attempt);
+                if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
+                    continue;
+
+                bool crowded = false;
+                for (int j = 0; j < playerIndex; j++)
+                {
+                    if (Vec2.DistanceSquared(candidate, assignedPositions[j]) < minSeparationSq)
+                    {
+                        crowded = true;
+                        break;
+                    }
+                }
+                if (!crowded)
+                {
+                    position = candidate;
+                    return true;
+                }
+            }
+
+            const int columns = 11;
+            const int rows = 8;
+            const int gridCount = columns * rows;
+            uint hash = (uint)playerId * 2654435761u ^ state.Tick;
+            int start = (int)(hash % (uint)gridCount);
+
+            for (int offset = 0; offset < gridCount; offset++)
+            {
+                int cell = (start + offset) % gridCount;
+                Vec2 candidate = new Vec2(175 + (cell % columns) * 350, 175 + (cell / columns) * 350);
+                if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
+                    continue;
+
+                bool crowded = false;
+                for (int j = 0; j < playerIndex; j++)
+                {
+                    if (Vec2.DistanceSquared(candidate, assignedPositions[j]) < minSeparationSq)
+                    {
+                        crowded = true;
+                        break;
+                    }
+                }
+                if (!crowded)
+                {
+                    position = candidate;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static Vec2 SpawnPosition(int playerId, uint tick, int attempt)
