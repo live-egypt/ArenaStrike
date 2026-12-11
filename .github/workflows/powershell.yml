@@ -37,7 +37,7 @@ jobs:
           if ($results.Count -gt 0) {
             $report = $results | Select-Object Severity, RuleName, ScriptName, Line, Message | Format-Table -AutoSize | Out-String
             Write-Output $report
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "```text`n$report`n```"
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $report
           } else {
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "PSScriptAnalyzer completed: no findings for the configured security rules."
           }
