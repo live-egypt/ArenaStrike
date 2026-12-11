@@ -48,7 +48,8 @@ without a proxy in front.
    Browser WebSocket clients must be configured with exact origins in
    `WebSocket:AllowedOrigins` (scheme, host and port). A missing or empty
    allowlist denies every request carrying an Origin header; native clients
-   that omit Origin remain eligible under the separate native-client policy.
+   are eligible only when the Origin header is absent. A present but empty
+   or whitespace-only Origin header is malformed and is rejected.
    Wildcards are rejected.
 4. **Health check from outside the container:** `curl -f https://<host>/health`.
    The chiseled image has no shell or curl, so there is no in-container
