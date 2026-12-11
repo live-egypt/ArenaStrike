@@ -149,3 +149,26 @@ Two defects found by the deterministic stress campaign were fixed in
   UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD. Android/iOS jobs skipped.
 - Security, OSV-Scanner, and Hadolint remain startup_failure without job
   records/logs on this source-change run; other scanners are tracked separately.
+
+
+## Allocation guard for transactional round reset — 2026-12-11
+
+- The transactional round reset initially staged positions in a newly allocated
+  array. That would create a managed allocation at the 3-minute reset boundary,
+  despite the steady-state 30 Hz path remaining allocation-free.
+- Added a per-GameState fixed-capacity SpawnScratch array allocated with the
+  GameState instance. ResetRound reuses this scratch buffer; it is transient,
+  excluded from CopyFrom and authoritative state, and introduces no Span or
+  newer-than-C#-9 API into Core.
+- Added Simulation_Step_RoundReset_IsAllocationFree, which warms the exact
+  timer-reset path and measures the reset tick with
+  GC.GetAllocatedBytesForCurrentThread.
+- Exact-head CI PASS on source/test head
+  3149c19701d6a1f3bdd4af392b0cca467d5574a4, PR merge ref 85c3b63,
+  run 48775113049: Release build (0 errors), 74/74 tests, including the
+  allocation-free reset test, all 16-player spawn-path regressions,
+  ten fixed-seed timer/score cases and repeated resets; repository invariants,
+  asset catalog validation, and real Kestrel/WebSocket smoke all passed.
+- Unity Core DLL build PASS; Unity Editor tests BLOCKED by missing activation
+  secrets; Android and iOS jobs skipped. Security/OSV/Hadolint startup
+  failures remain unresolved separately.
