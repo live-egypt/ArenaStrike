@@ -432,3 +432,20 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Verification update — 2026-12-11 — round-reset spawn separation
+
+- Deterministic review found that ResetRound rejected obstacle intersections
+  but did not enforce the 300 cm player separation used by respawn placement.
+  A 16-player fixture at tick 5400 reproduced a pair only ~149.65 cm apart.
+- A bounded correction is committed on the existing PR #14 work branch:
+  128 deterministic hashed candidates followed by an 11x8 grid fallback;
+  candidates are checked against obstacles and already-placed players.
+- Added a maximum-player-count regression test for obstacle clearance,
+  pairwise separation, timer boundary, and RoundReset event emission.
+- Exact-head CI after this follow-up: PENDING / NOT RUN at documentation time.
+  Do not mark the gate PASS until GitHub Actions reports success for the new SHA.
+- Remaining spawn audit: initial player admission and timed respawn still use
+  separate algorithms and require a shared invariant test. Do not infer that
+  those paths are corrected by the round-reset patch.
