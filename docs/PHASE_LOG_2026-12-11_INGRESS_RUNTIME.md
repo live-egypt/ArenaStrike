@@ -12,7 +12,9 @@
 
 ## 2. المنطق الأساسي (بلا تغييرات على ArenaStrike.Core)
 
-### أ. سياسة Origin (`IngressPolicy.IsOriginAllowed`)
+### أ. سياسة Origin (`IngressPolicy.IsOriginAllowed`) — التصميم النهائي: **fail-closed**
+
+> تنقيح: جلسة متوازية طوّرت السياسة لتكون fail-closed — وجود Origin بلا قائمة بيضاء مُهيّأة ⇒ **رفض** (لا تعطيل صامت لحماية CSWSH)، غياب Origin (عميل أصلي) ⇒ سماح، البدل `*` مرفوض دائماً (يجب تعداد الأصول بدقة).
 ```mermaid
 flowchart TD
     A[طلب ترقية /ws] --> B{AllowedOrigins مُهيّأة؟}
