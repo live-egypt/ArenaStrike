@@ -201,3 +201,46 @@ Do not mark PR #14 accepted or ready to merge from the .NET green check alone. O
 ### Diagnostic refinement — 2026-12-11
 - Unity Mobile run `48829665535` job `150140312713`: Core DLL build PASS; activation preflight FAIL because the Actions secret-presence checks report `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Editor tests and Android/iOS jobs did not run. No secret values were read.
 - PR #15 Security/OSV-Scanner/Hadolint startup runs `48829234880`, `48829238810`, `48829236978` expose zero jobs and no logs through the available API. Root cause remains UNKNOWN; keep BLOCKED.
+
+
+## Exact-head refresh — 2026-12-11 20:42 UTC
+
+This section supersedes older status statements for the same PRs where the head SHA differs. Historical failures remain historical evidence.
+
+### Repository / PR snapshot
+- Default branch `main`; current PR base remains `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #14 OPEN/DRAFT, branch `vibe/bot-aim-round-timer-46354e`, HEAD `97352efc448724794bdfd9c8e316b05c9795bb26`.
+- PR #15 OPEN/DRAFT, branch `automation/phase3-ops-baseline`, HEAD before this batch `78f4e251c4189a162866c5533c001e9cc69cdc6c`.
+- PR #17 OPEN/DRAFT, branch `vibe/ingress-hardening-perf-guard-c96f9b`, HEAD `e98a7e8155a7ebfd6fded1f7810c8b6518a3facb`.
+- PR #13 and #19 remain OPEN/DRAFT at last queried heads `d224420f0835091089e411dd45d872e47b9cd648` and `19204eebd982e7186135504896303efa72dfb1ff`. Targeted recheck only; not a complete inventory of all open PRs.
+- No merge, main write, branch deletion, deployment or secret change.
+
+### New exact-head evidence
+- **PR #14 .NET CI PASS** — run `48829665627`, job `150140312004`, exact HEAD `97352efc448724794bdfd9c8e316b05c9795bb26`: Release build 0 warnings/0 errors; **78/78 tests passed**; repository verifier PASS; asset catalog PASS; real Kestrel/WebSocket smoke passed.
+- **PR #14 Unity BLOCKED** — run `48829665535`, job `150140312713`: Core DLL build PASS; secret-presence checks report `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Activation preflight failed. EditMode/PlayMode skipped; Android/iOS jobs skipped. No secret values read.
+- **PR #15 CI PASS** — run `48832982954`, job `150152092900`: 44/44 tests; repository verifier, 35-record asset catalog and real Kestrel/WebSocket smoke passed.
+- **PR #17 CI PASS** — run `48833443069`, job `150153701977`, exact HEAD `e98a7e8155a7ebfd6fded1f7810c8b6518a3facb`: Release build 0 warnings/0 errors; **80/80 tests passed**; verifier/catalog passed; live smoke confirmed rejected Origin probes (HTTP 403), allowed browser and native no-Origin handshakes, join/welcome/snapshot/pong, duplicate hello, bad-name rejection and rate limiting.
+- **Scanner startup BLOCKED** — PR #14 runs Security `48829670835`, OSV `48829668374`, Hadolint `48829673034`; PR #15 Security `48832986531`, OSV `48832990470`; PR #17 Security `48833450007`, OSV `48833448018`, Hadolint `48833445940`. All completed as `startup_failure`; Jobs API returned zero jobs, run artifacts empty. No job-level logs available; root cause UNKNOWN. Do not claim a fix or disable workflows.
+- Other scanner workflow runs on these heads completed successfully; this means execution success only. Findings and artifacts must still be reviewed before declaring a clean security gate.
+
+### PR #17 review-thread triage
+- Latest thread query: 6 total threads; 2 resolved/outdated, 4 unresolved/current.
+- All four current DevSkim alerts point to negative test inputs in `tests/ArenaStrike.Tests/IngressPolicyTests.cs` (HTTP/WS/WSS scheme variants used to prove invalid Origin rejection). They are test literals, not configured production endpoints or runtime connection destinations.
+- Recommended disposition: retain negative test coverage; do not obfuscate literals to evade scanning or globally suppress DevSkim. A maintainer/security reviewer should explicitly assess whether these test-only literals are acceptable and document a false-positive/accepted-risk disposition in the scanner finding and PR thread. Until then, keep all four threads open.
+- Current ingress source was re-read: absent Origin (`null`) is allowed for native clients; present empty/whitespace Origin and any present Origin with an empty allowlist are rejected; wildcard entries are rejected; exact scheme/host/effective-port match is required. This is not authentication.
+- PR #14 has zero inline review threads in the latest query; this is not evidence of independent simulation approval. No specialist review record was found.
+- PR #15 has zero inline review threads in the latest query; no maintainer approval was evidenced.
+
+### Updated work packages
+- AS-ARCH-004: **IN PROGRESS** — exact-head PR #14 test suite now 78/78 PASS. Independent simulation review and cross-runtime replay remain NOT RUN.
+- AS-NET-006: **IN PROGRESS** — PR #17 exact-head 80/80 and live Origin smoke PASS; 4 current DevSkim threads unresolved; production Origin/proxy configuration and specialist review remain open.
+- AS-CI-003: **BLOCKED** — Security/OSV/Hadolint continue failing before job creation across PR heads; root cause UNKNOWN.
+- AS-UNITY-008: **BLOCKED** — Unity Core DLL PASS; Editor tests and mobile builds NOT RUN because Unity license/email secret presence checks fail.
+- AS-ORCH-001: **IN PROGRESS** — targeted PR inventory refreshed; full open-PR inventory and branch-protection audit still required.
+- AS-RELEASE-011: **BLOCKED** — no release/deployment authorization.
+
+### Next bounded actions
+1. Inspect workflow-level metadata/configuration for zero-job startup failures without changing workflow definitions or permissions.
+2. Request qualified simulation review of PR #14 and security/network review of PR #17; automated tests are not specialist sign-off.
+3. Preserve the four current DevSkim threads until a reviewer records a reasoned disposition.
+4. Keep all PRs draft; no merge or production action.
