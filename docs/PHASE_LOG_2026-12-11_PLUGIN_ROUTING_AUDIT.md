@@ -48,3 +48,34 @@ Turn the existing plugin/agent catalogue into a verified task-routing reference 
 
 ## Next step
 Re-fetch PR #15 and its exact-head Actions runs after the documentation commit, then continue only the highest-priority unblocked work package from `docs/AGENT_WORK_QUEUE.md`.
+
+
+## Live connector verification — 2026-12-11 (read-only)
+
+### Repository preflight
+- Repository: `live-egypt/ArenaStrike`; default branch: `main`.
+- Latest observed `main` commit: `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #15: OPEN / DRAFT; branch `automation/phase3-ops-baseline`; exact head `d0a7d8f30fcd299b7172c8e40d703d16118c0cf9`; base `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #15 has no submitted human review or inline review threads in the inspected collections. CodeRabbit states draft PRs are not automatically reviewed; this is not an approval.
+- Exact-head Actions run `48829231621` (CI) completed SUCCESS. Bandit, Codacy, MobSF, Syft, PSScriptAnalyzer, Bearer, DevSkim, OSSAR and Microsoft Defender completed SUCCESS. Security, OSV-Scanner and Hadolint ended `startup_failure`; no clean result is claimed for those three workflows.
+- No merge, main write, branch deletion, deployment or release occurred.
+
+### Live connected-tool checks
+- Spline profile: connected Free account, 0 calls used today; dashboard opened only. No file or scene was created or changed.
+- Thrixel account: connected Free plan, 500 cubes displayed, no jobs running. No model was generated; budget ceiling remains USD 0.
+- QtMesh Cloud: ArenaStrike project exists under owner role, but latest scan is `no-data`, with zero scanned files and no scan timestamp. No mesh QA is evidenced.
+- CodeAgent Mobile: managed agents are listed as available, but there are no sessions. Wallet balance is USD 0.50; no wallet-backed agent task was started.
+- Security Advisory Scout: supplied NuGet versions NUnit 5.0.0, NUnit3TestAdapter 6.3.1, Microsoft.NET.Test.Sdk 18.12.0 and NUnit.Analyzers 4.15.0 each returned zero OSV advisories. This is limited source evidence, not a security certification; OSV version matching may be fuzzy.
+- Spline dashboard action was read-only. No Figma design operation, Thrixel generation, QtMesh scan, CodeAgent dispatch, Unity import/build or device test was performed.
+
+### Classification
+- **PASS** — live GitHub read-only inventory and exact-head CI retrieval.
+- **PASS** — account/profile and capability checks completed for Spline, Thrixel, QtMesh and CodeAgent Mobile.
+- **PASS (limited)** — four supplied NuGet versions returned no OSV advisories; this does not prove absence of vulnerabilities.
+- **BLOCKED** — QtMesh asset acceptance: no scan data exists.
+- **BLOCKED** — Unity/mobile validation: this session did not run Unity; the current #14 Unity Mobile workflow failed (run `48829665535`) and must be inspected before relying on it.
+- **BLOCKED** — Security, OSV-Scanner and Hadolint startup failures on PR #15 exact head; root cause remains unknown.
+- **NOT RUN** — asset generation, mesh scan, CodeAgent task, Figma authoring, Unity Editor/IL2CPP, iOS export, physical-device tests, load/soak tests.
+
+### Guardrails and next step
+No paid provider work was dispatched. Thrixel's displayed cube balance does not override the repository work queue's USD 0 ceiling. No CodeAgent wallet spend was authorized. Next, inspect exact workflow job diagnostics for the three startup failures and obtain a Unity-licensed runner before attempting Editor/mobile validation. Keep PR #15 draft and unmerged pending required review and CI disposition.
