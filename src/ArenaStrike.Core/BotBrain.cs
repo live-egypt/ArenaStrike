@@ -118,7 +118,16 @@ namespace ArenaStrike.Core
             if ((moveX != 0 || moveY != 0) &&
                 GameConfig.PointHitsObstacle(self.X + moveX * 30, self.Y + moveY * 30, GameConfig.PlayerRadiusCm))
             {
-                SteerAroundObstacle(self.X, self.Y, ref moveX, ref moveY);
+                if (role == BotRole.Flanker &&
+                    TryComputeCornerDetour(self.X, self.Y, moveX, moveY, out int detourX, out int detourY))
+                {
+                    moveX = detourX;
+                    moveY = detourY;
+                }
+                else
+                {
+                    SteerAroundObstacle(self.X, self.Y, ref moveX, ref moveY);
+                }
             }
 
             bool needReload = self.Ammo <= 0 && self.ReloadTicks == 0;
@@ -217,6 +226,49 @@ namespace ArenaStrike.Core
             int diagDiff = adx - ady;
             if (diagDiff < 0) diagDiff = -diagDiff;
             return diagDiff <= corridorCm;
+        }
+
+        private static bool TryComputeCornerDetour(int x, int y, int moveX, int moveY, out int detourX, out int detourY)
+        {
+            detourX = 0;
+            detourY = 0;
+            int obstacleIdx = GameConfig.FindBlockingObstacle(x + moveX * 30, y + moveY * 30, GameConfig.PlayerRadiusCm);
+            if (obstacleIdx < 0) return false;
+
+            int oxMin = GameConfig.Obstacles[obstacleIdx, 0];
+            int oyMin = GameConfig.Obstacles[obstacleIdx, 1];
+            int oxMax = GameConfig.Obstacles[obstacleIdx, 2];
+            int oyMax = GameConfig.Obstacles[obstacleIdx, 3];
+
+            int slideX;
+            int slideY;
+            if (moveX != 0)
+            {
+                slideX = moveX;
+                slideY = (y - oyMin) <= (oyMax - y) ? -1 : 1;
+            }
+            else
+            {
+                slideX = (x - oxMin) <= (oxMax - x) ? -1 : 1;
+                slideY = moveY;
+            }
+
+            if (!GameConfig.PointHitsObstacle(x + slideX * 30, y + slideY * 30, GameConfig.PlayerRadiusCm))
+            {
+                detourX = slideX;
+                detourY = slideY;
+                return true;
+            }
+
+            int perpX = moveX != 0 ? 0 : slideX;
+            int perpY = moveX != 0 ? slideY : 0;
+            if (!GameConfig.PointHitsObstacle(x + perpX * 30, y + perpY * 30, GameConfig.PlayerRadiusCm))
+            {
+                detourX = perpX;
+                detourY = perpY;
+                return true;
+            }
+            return false;
         }
 
         private static int WallClearanceScore(int x, int y)

@@ -84,16 +84,21 @@ namespace ArenaStrike.Core
 
         public static bool PointHitsObstacle(int x, int y, int padCm)
         {
+            return FindBlockingObstacle(x, y, padCm) >= 0;
+        }
+
+        public static int FindBlockingObstacle(int x, int y, int padCm)
+        {
             int count = Obstacles.GetLength(0);
             for (int i = 0; i < count; i++)
             {
                 if (x >= Obstacles[i, 0] - padCm && x <= Obstacles[i, 2] + padCm &&
                     y >= Obstacles[i, 1] - padCm && y <= Obstacles[i, 3] + padCm)
                 {
-                    return true;
+                    return i;
                 }
             }
-            return false;
+            return -1;
         }
     }
 }
