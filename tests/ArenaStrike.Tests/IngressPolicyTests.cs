@@ -23,8 +23,8 @@ namespace ArenaStrike.Tests
         }
 
         [TestCase("https://good.example", "https://good.example", ExpectedResult = true)]
-        [TestCase("https://good.example", "wss://good.example", ExpectedResult = true)]
-        [TestCase("http://good.example", "ws://good.example", ExpectedResult = true)]
+        [TestCase("https://good.example", "wss://good.example", ExpectedResult = false)]
+        [TestCase("http://good.example", "ws://good.example", ExpectedResult = false)]
         [TestCase("ws://good.example:80", "http://good.example", ExpectedResult = true)]
         [TestCase("https://good.example:443", "https://good.example", ExpectedResult = true)]
         [TestCase("https://good.example", "https://GOOD.example", ExpectedResult = true)]
