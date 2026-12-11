@@ -172,3 +172,15 @@ Two defects found by the deterministic stress campaign were fixed in
 - Unity Core DLL build PASS; Unity Editor tests BLOCKED by missing activation
   secrets; Android and iOS jobs skipped. Security/OSV/Hadolint startup
   failures remain unresolved separately.
+
+
+## Exact-head verification and implementation accuracy review — 2026-12-11
+
+- Repository state rechecked from GitHub. PR #14 remains Draft and open; current head: `ecfd54ad162bf5594f4be39cb44015590a491b4d`; base: `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PASS — GitHub Actions CI run `48775401940` on this exact PR head. Retrieved job log confirms Release build succeeded with 0 errors, NUnit `74/74` passed, repository verifier passed, asset catalog validator passed (35 concept records), and real Kestrel/WebSocket smoke passed.
+- PASS — the CI log includes full-arena 16-agent stress coverage and deterministic prediction/replay tests. This is repository CI evidence, not Unity/IL2CPP parity or physical-device testing.
+- PASS — DevSkim `48775402006`, MobSF `48775402004`, Codacy `48775402028`, Bandit `48775401970`, Bearer `48775401968`, PSScriptAnalyzer `48775401928`, Anchore SBOM `48775401967`, OSSAR `48775401894`, and Microsoft Defender `48775401939` completed successfully on the same head.
+- FAIL / unresolved infrastructure — Security `48775405878`, OSV-Scanner `48775404009`, and Hadolint `48775407418` ended as `startup_failure`; no job logs were available to attribute a root cause. Do not treat these as passed.
+- BLOCKED — Unity workflow `48775401973` failed at Unity Personal activation-secrets preflight. Unity EditMode/PlayMode did not execute; Android and iOS jobs were skipped. No Unity Editor, IL2CPP, or physical-device result is claimed.
+- Accuracy correction: the implementation does **not** contain one single allocator for all three entry paths. Join and timed respawn use `TryFindSpawnPosition`; round reset uses `TryFindRoundSpawnPosition` to compare against staged positions. They implement the same deterministic clearance/separation policy, but duplicated candidate-validation logic remains a maintenance risk. No unverified refactor was made.
+- Remaining acceptance gaps: no controlled test forces the no-valid-placement branch; no Unity/IL2CPP cross-runtime state-hash run; no physical-device or performance/thermal/battery measurements; startup-failing workflows require diagnosis. PR #14 stays Draft and unmerged.
