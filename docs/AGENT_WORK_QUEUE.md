@@ -196,3 +196,8 @@ Do not mark PR #14 accepted or ready to merge from the .NET green check alone. O
 - AS-UNITY-008: **BLOCKED**. No Unity execution in this session; current PR #14 Unity Mobile run `48829665535` failed. Inspect its job logs and licensing preflight; do not claim Editor tests or mobile builds.
 - Spline: connected Free account, no scene created. Thrixel: connected Free account with displayed 500 cubes, but no job submitted because cost ceiling is USD 0. CodeAgent Mobile: no sessions; managed agents available; wallet USD 0.50; no task dispatched.
 - No paid generation, fabrication, purchases, wallet-backed agent work, Figma edits, Unity import, scan, merge, deployment or release was performed.
+
+
+### Diagnostic refinement — 2026-12-11
+- Unity Mobile run `48829665535` job `150140312713`: Core DLL build PASS; activation preflight FAIL because the Actions secret-presence checks report `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Editor tests and Android/iOS jobs did not run. No secret values were read.
+- PR #15 Security/OSV-Scanner/Hadolint startup runs `48829234880`, `48829238810`, `48829236978` expose zero jobs and no logs through the available API. Root cause remains UNKNOWN; keep BLOCKED.
