@@ -7,6 +7,9 @@ on:
       - main
     paths:
       - .github/workflows/unity-license.yml
+      - UnityClient/Packages/manifest.json
+      - UnityClient/Assets/**/*.cs
+      - UnityClient/Assets/**/*.asmdef
 
 permissions:
   contents: read
