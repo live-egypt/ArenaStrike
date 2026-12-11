@@ -105,7 +105,9 @@ namespace ArenaStrike.Tests
             Assert.That(result.CloseStatus, Is.EqualTo(WebSocketCloseStatus.InvalidPayloadData),
                 "Invalid UTF-8 in a fragmented text message must close with RFC 6455 status 1007.");
 
-            await ws.CloseOutputAsync(WebSocketCloseStatus.InvalidPayloadData, "ack", CancellationToken.None);
+            // The server may terminate the TCP transport immediately after
+            // sending the protocol-error close frame; the observable contract
+            // under test is the RFC 6455 1007 status, not a graceful ack round-trip.
         }
 
         [Test]
