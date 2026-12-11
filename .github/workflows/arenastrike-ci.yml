@@ -136,7 +136,8 @@ jobs:
 
           dependency_manifests = {
               'directory.packages.props', 'directory.build.props',
-              'packages.lock.json', 'packages.config', 'global.json', 'nuget.config'
+              'packages.lock.json', 'packages.config', 'global.json', 'nuget.config',
+              'manifest.json', 'packages-lock.json'
           }
           dependency_change = any(
               path.lower().endswith('.csproj') or Path(path).name.lower() in dependency_manifests

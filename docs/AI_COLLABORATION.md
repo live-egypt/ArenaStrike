@@ -16,3 +16,10 @@
 - Include branch, base SHA, PR head SHA, CI run URL/ID, test commands/results, and unresolved risks in the PR description.
 - Request qualified human review for security, CI policy, Core, Server, Unity, or other specialist-sensitive changes.
 - Keep the PR unmerged until explicit human approval and all required checks pass.
+
+## Manual review gates (not CI-enforced)
+- Size thresholds are documented human-review rules; Policy Gate does not calculate diff size or infer approval from labels.
+- Maintainers must verify the written plan and explicit human approval in the PR history before merge.
+- Specialist review is a manual merge gate; Policy Gate does not verify reviewer identity, qualifications, or approval.
+- Branch protection must require human review and required checks. Verify it in repository settings before merge.
+- If authorized GitHub access cannot read branch-protection settings, mark the check BLOCKED and obtain confirmation from a repository administrator.
