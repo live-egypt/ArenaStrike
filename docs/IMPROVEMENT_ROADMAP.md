@@ -463,3 +463,25 @@ This is a content-production workstream. It does not bypass the current reposito
   asset catalog validation, and real WebSocket smoke.
 - BLOCKED — Unity EditMode/PlayMode due to absent Unity activation secrets;
   Android and iOS builds were skipped.
+
+
+## Spawn placement transaction gate — 2026-12-11
+
+- **Shared path:** join, timed respawn, and round reset use explicit success/
+  failure placement. No best-effort overlapping fallback is accepted.
+- **Admission:** resolve before consuming player ID or incrementing PlayerCount;
+  reject admission unchanged if no legal position exists.
+- **Respawn:** remain dead and retry next tick if no legal position exists.
+- **Round reset:** stage all positions, validate against staged positions and
+  obstacles, then commit players/projectiles together. Abort without partial
+  mutation or RoundReset event if the roster cannot be placed. Score-triggered
+  resets retry while the score condition persists; timer resets are checked at
+  the next timer boundary.
+- **Tests:** ten full-capacity fixed-seed cases across timer and score triggers,
+  repeated alternating resets, and explicit join/respawn/round-reset invariants.
+- **PASS:** CI run 48774289919 on source/test head
+  40c6d3b3e47e62a600cfa6981de3f70276cdf332 (merge ref 7ca0268): Release
+  build, 73/73 tests, repo invariants, asset catalog validation, and real
+  Kestrel/WebSocket smoke.
+- **BLOCKED:** Unity Editor tests due to missing activation secrets; Android
+  and iOS builds skipped. Security/OSV/Hadolint startup failures remain open.
