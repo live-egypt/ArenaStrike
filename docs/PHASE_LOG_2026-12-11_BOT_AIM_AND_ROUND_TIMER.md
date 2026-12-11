@@ -143,3 +143,11 @@ Two defects found by the deterministic stress campaign were fixed in
   unverified; these are not passes.
 - Deterministic replay across IL2CPP, device tests, load/soak and physical
   mobile performance remain NOT RUN.
+
+## Final-head correction — validation reset required
+
+- The latest PR #16 head is `66128ac11874421e8333660ffcb3d68dd35600ca`.
+- It is three commits ahead of the previously tested `d426f673d14a44b0ffff5a5a83972a37b0940e4e`.
+- The final source correction changes the grid-fallback separation check to compare against staged `assignedPositions`, not stale pre-reset player positions.
+- The earlier 70/70 test result does **not** validate this final source correction. Exact-head CI must run and pass before PR #16 can be considered validated.
+- Initial admission and timed respawn remain separate, unaudited placement paths. Unity/IL2CPP and physical-device checks remain blocked.
