@@ -2,6 +2,53 @@
 
 These instructions apply to every contributor, automation agent, and AI assistant working in this repository.
 
+## سياسة الالتزام الإلزامية
+
+تنطبق هذه السياسة على كل مساهم ووكيل آلي وسير عمل يستخدم أدوات ذكاء اصطناعي داخل هذا المستودع:
+
+1. اعمل على فرع مستقل مشتق من main، ولا تدفع مباشرة إلى main أو إلى فرع وكيل آخر.
+2. لا تدمج أي Pull Request، ولا تنشر إصدارًا أو خدمة، ولا تغيّر البنية التحتية أو إعدادات الإنتاج.
+3. لا تقرأ قيم الأسرار أو تنشئها أو تدوّرها أو تعدّلها؛ لا تضع أسرارًا أو بيانات حساسة في المصدر أو السجلات أو المطالبات.
+4. قبل الكتابة، افحص الفرع وSHA وحالة شجرة العمل والوثائق ذات الصلة وPRs المفتوحة وملفاتها وتعليقات المراجعة وآخر نتائج CI. إذا تعذر فحص لازم، توقف وصنّف الحالة BLOCKED مع السبب.
+5. التغيير الصغير لا يتجاوز 5 ملفات و300 سطر تغيير (الإضافات والحذف). ما يتجاوز ذلك يتطلب خطة موثقة وموافقة بشرية مسبقة قبل الكتابة؛ ويجب أن يوضح PR التصنيف والنطاق.
+6. أي تغيير معماري أو يمس Core أو Server أو Unity أو الأمن أو CI الحساس يتطلب ADR عند تغيير قرار معماري ومراجعة مختص مناسبة قبل الدمج.
+7. لا تعدّل ملفًا متداخلًا مع PR مفتوح أو عمل وكيل آخر دون تنسيق وموافقة موثقة مسبقًا. لا تغيّر فروع PRs القائمة.
+8. لا تصف أمرًا أو اختبارًا أو مراجعة أو بناءً بأنه ناجح ما لم يُنفّذ على SHA محدد وتتوفر نتيجة قابلة للتحقق ورابط/معرّف التشغيل عند انطباقه.
+9. صنّف كل فحص على حدة: PASS أو FAIL أو BLOCKED أو NOT RUN؛ اذكر السبب والقيود، ولا تحوّل الاختبارات غير المنفذة إلى نجاح.
+10. سجّل استخدام الأدوات الآلية ونطاقها والتحقق اليدوي والـ SHA المرتبط في docs/AI_USAGE_LOG.md، واتبع إجراءات التعاون في docs/AI_COLLABORATION.md.
+
+## Mandatory agent preflight
+
+Before editing any file, complete and report every checkpoint:
+
+1. Fetch the current remote state and inspect git status --short, the current branch, and the latest five commits.
+2. Record the exact branch name and HEAD SHA. Confirm the task branch is based on the current authorized main SHA.
+3. Confirm the required project documents exist, including AGENTS.md, docs/DECISIONS.md, and docs/IMPROVEMENT_ROADMAP.md.
+4. Inspect the latest relevant GitHub Actions runs for the target SHA and classify each result.
+5. List open PRs, inspect their changed-file lists, and read the latest review comments for any overlapping work.
+6. If any required checkpoint cannot be completed, do not edit; report BLOCKED: <reason>.
+
+## Change-size classification
+
+Count changed files and the sum of added plus deleted lines (generated files may be excluded only when explicitly justified in the PR).
+
+| Classification | Threshold | Required handling |
+| --- | --- | --- |
+| Small | At most 5 files and at most 300 changed lines | Isolated change and normal review |
+| Medium | Exceeds Small but at most 10 files and 600 changed lines | Written plan and scope in the PR |
+| Large | More than 10 files or more than 600 changed lines | Explicit human approval before writing |
+| Architectural / sensitive | Any size affecting Core, Server, Unity, security, or CI policy | ADR when a decision changes; relevant specialist review before merge |
+
+A task that exceeds its approved scope must stop and request approval before further edits.
+
+## Agent collaboration
+
+- Use one short-lived branch per task and one focused PR per change type.
+- Check docs/AI_COLLABORATION.md before editing files that may overlap another open PR or agent task.
+- Record tool use and evidence in docs/AI_USAGE_LOG.md.
+- Keep all unexecuted checks explicitly marked NOT RUN or BLOCKED.
+
+
 ## Mission and truth
 - Build a fair, responsive, server-authoritative multiplayer arena shooter for Android/iOS and desktop.
 - Treat the repository source and recorded CI evidence as the source of truth. Never claim a build, test, security review, device test, deployment, or approval succeeded unless its result is recorded.

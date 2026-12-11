@@ -30,3 +30,134 @@ jobs:
         run: python3 tools/validate-asset-catalog.py
       - name: Smoke test (real server + real wire protocol)
         run: bash tools/smoke-test.sh
+  policy-gate:
+    name: Policy Gate
+    runs-on: ubuntu-24.04
+    if: always()
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Validate repository governance policies
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          import subprocess
+          import sys
+
+          root = Path.cwd()
+          failures = []
+
+          def require(condition, message):
+              print(f"{'PASS' if condition else 'FAIL'}: {message}")
+              if not condition:
+                  failures.append(message)
+
+          required = [
+              'AGENTS.md', 'docs/DECISIONS.md', 'docs/IMPROVEMENT_ROADMAP.md',
+              'docs/SECURITY.md', 'docs/RUNBOOK.md', 'docs/AI_COLLABORATION.md',
+              'docs/AI_USAGE_LOG.md', 'docs/PHASE_LOG_TEMPLATE.md',
+          ]
+          for name in required:
+              require((root / name).is_file(), f'required document exists: {name}')
+
+          marker = '## سياسة الالتزام الإلزامية'
+          def policy_section(path):
+              text = (root / path).read_text(encoding='utf-8')
+              start = text.find(marker)
+              if start < 0:
+                  return None
+              end = text.find('\\n## ', start + len(marker))
+              return text[start:] if end < 0 else text[start:end]
+
+          agents_policy = policy_section('AGENTS.md')
+          chatgpt_policy = policy_section('docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md')
+          require(agents_policy is not None and chatgpt_policy is not None,
+                  'shared mandatory policy section exists in both instruction files')
+          require(agents_policy is not None and agents_policy == chatgpt_policy,
+                  'shared mandatory policy section is byte-identical in both instruction files')
+
+          event = os.environ.get('GITHUB_EVENT_NAME', '')
+          base_ref = os.environ.get('GITHUB_BASE_REF', '')
+          before = os.environ.get('GITHUB_EVENT_BEFORE', '')
+          try:
+              if event == 'pull_request':
+                  if not base_ref:
+                      raise RuntimeError('pull_request base ref is missing')
+                  subprocess.run(['git', 'fetch', 'origin', base_ref], check=True)
+                  changed = subprocess.check_output(
+                      ['git', 'diff', '--name-only', f'origin/{base_ref}...HEAD'], text=True
+                  ).splitlines()
+              elif event == 'push':
+                  if before and not re.fullmatch(r'0{40}', before):
+                      changed = subprocess.check_output(
+                          ['git', 'diff', '--name-only', before, 'HEAD'], text=True
+                      ).splitlines()
+                  else:
+                      changed = subprocess.check_output(
+                          ['git', 'diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'], text=True
+                      ).splitlines()
+              else:
+                  changed = []
+              require(True, f'changed-file comparison resolved for event {event or "unknown"}')
+          except Exception as exc:
+              changed = []
+              require(False, f'changed-file comparison failed closed: {exc}')
+
+          dependency_change = any(
+              path.lower().endswith('.csproj') or Path(path).name.lower() == 'directory.packages.props'
+              for path in changed
+          )
+          require(not dependency_change or 'docs/DECISIONS.md' in changed,
+                  'dependency/project-file changes include docs/DECISIONS.md')
+
+          tracked = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
+          def deployment_candidate(path):
+              p = Path(path)
+              parts = [part.lower() for part in p.parts]
+              name = p.name.lower()
+              if path.startswith('docs/') or p.suffix.lower() == '.md':
+                  return False
+              if any(part in {'test', 'tests', '__tests__'} for part in parts):
+                  return False
+              if name.startswith('docker-compose') and p.suffix.lower() in {'.yml', '.yaml'}:
+                  return True
+              if name.startswith('dockerfile'):
+                  return True
+              if path.startswith('.github/workflows/') and 'deploy' in name:
+                  return True
+              return any(re.search(r'(deploy|prod|release)', part) for part in parts)
+
+          latest_hits = []
+          for name in filter(None, tracked):
+              if not deployment_candidate(name):
+                  continue
+              file = root / name
+              if not file.is_file():
+                  continue
+              try:
+                  content = file.read_text(encoding='utf-8')
+              except (UnicodeDecodeError, OSError):
+                  continue
+              for line_no, line in enumerate(content.splitlines(), 1):
+                  if re.search(r':latest(?:\\b|$)', line):
+                      latest_hits.append(f'{name}:{line_no}: {line.strip()}')
+          require(not latest_hits, 'deployment files do not reference mutable :latest tags')
+          for hit in latest_hits:
+              print(f'  -> {hit}')
+
+          if failures:
+              print(f'POLICY GATE FAILED: {len(failures)} violation(s)')
+              sys.exit(1)
+          print('POLICY GATE PASSED')
+          PY
