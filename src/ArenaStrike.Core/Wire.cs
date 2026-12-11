@@ -26,7 +26,9 @@ namespace ArenaStrike.Core
                 ",\"l\":" + input.Lean.ToString() +
                 ",\"sp\":" + (input.Sprint ? "1" : "0") +
                 ",\"r\":" + (input.Reload ? "1" : "0") +
-                ",\"w\":" + input.Weapon.ToString() + "}";
+                ",\"w\":" + input.Weapon.ToString() +
+                ",\"ax\":" + input.AimX.ToString() +
+                ",\"ay\":" + input.AimY.ToString() + "}";
         }
 
         public static string EncodePing(uint tick)
@@ -140,8 +142,20 @@ namespace ArenaStrike.Core
             bool reload = TryFindInt(json, "r", out int rv) && rv == 1;
             int weapon = 0;
             if (TryFindInt(json, "w", out int wv) && wv == GameConfig.WeaponBurst) weapon = wv;
+            int aimX = 0;
+            int aimY = 0;
+            if (TryFindInt(json, "ax", out int axv))
+            {
+                if (axv < -1 || axv > 1) return false;
+                aimX = axv;
+            }
+            if (TryFindInt(json, "ay", out int ayv))
+            {
+                if (ayv < -1 || ayv > 1) return false;
+                aimY = ayv;
+            }
 
-            input = new InputCommand((uint)tick, x, y, f == 1, stance, lean, sprint, reload, weapon);
+            input = new InputCommand((uint)tick, x, y, f == 1, stance, lean, sprint, reload, weapon, aimX, aimY);
             return true;
         }
 

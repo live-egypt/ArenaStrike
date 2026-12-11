@@ -11,6 +11,7 @@ namespace ArenaStrike.Core
     {
         public const int Kill = 1;
         public const int Respawn = 2;
+        public const int RoundReset = 3;
 
         public int Type;
         public int PlayerId;

@@ -152,7 +152,12 @@ namespace ArenaStrike.Core
                 InputCommand input = FindInput(inputs, inputPlayerIds, inputCount, p.Id);
                 int mx = ClampMove(input.MoveX);
                 int my = ClampMove(input.MoveY);
-                if (mx != 0 || my != 0)
+                if (input.AimX != 0 || input.AimY != 0)
+                {
+                    p.FacingX = ClampMove(input.AimX);
+                    p.FacingY = ClampMove(input.AimY);
+                }
+                else if (mx != 0 || my != 0)
                 {
                     p.FacingX = mx;
                     p.FacingY = my;
@@ -296,7 +301,8 @@ namespace ArenaStrike.Core
                 }
             }
 
-            // 3. Match reset when any player reaches MatchScoreLimit.
+            // 3. Match reset when any player reaches MatchScoreLimit, or
+            //    when the match timer crosses a multiple of MatchDurationTicks.
             bool roundWon = false;
             for (int i = 0; i < state.PlayerCount; i++)
             {
@@ -306,37 +312,44 @@ namespace ArenaStrike.Core
                     break;
                 }
             }
-            if (roundWon)
+            bool timerExpired = state.Tick > 0 && state.Tick % (uint)GameConfig.MatchDurationTicks == 0;
+            if (roundWon || timerExpired)
             {
-                state.ProjectileCount = 0;
-                for (int i = 0; i < state.PlayerCount; i++)
+                ResetRound(state);
+                Emit(state, new GameEvent(GameEvent.RoundReset, 0, 0, state.Tick));
+            }
+        }
+
+        private static void ResetRound(GameState state)
+        {
+            state.ProjectileCount = 0;
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                PlayerState p = state.Players[i];
+                Vec2 resetPos = SpawnPosition(p.Id, state.Tick, i % 8);
+                for (int attempt = 0; attempt < 8; attempt++)
                 {
-                    PlayerState p = state.Players[i];
-                    Vec2 resetPos = SpawnPosition(p.Id, state.Tick, i % 8);
-                    for (int attempt = 0; attempt < 8; attempt++)
+                    Vec2 candidate = SpawnPosition(p.Id, state.Tick, i + attempt);
+                    if (!GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
                     {
-                        Vec2 candidate = SpawnPosition(p.Id, state.Tick, i + attempt);
-                        if (!GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
-                        {
-                            resetPos = candidate;
-                            break;
-                        }
+                        resetPos = candidate;
+                        break;
                     }
-                    p.X = resetPos.X;
-                    p.Y = resetPos.Y;
-                    p.Health = GameConfig.PlayerMaxHealth;
-                    p.Alive = true;
-                    p.Kills = 0;
-                    p.Deaths = 0;
-                    p.FireCooldown = 0;
-                    p.RespawnTick = 0;
-                    p.Stance = GameConfig.StanceStand;
-                    p.Lean = 0;
-                    p.Stamina = GameConfig.MaxStamina;
-                    p.Ammo = GameConfig.MagazineSize;
-                    p.ReloadTicks = 0;
-                    state.Players[i] = p;
                 }
+                p.X = resetPos.X;
+                p.Y = resetPos.Y;
+                p.Health = GameConfig.PlayerMaxHealth;
+                p.Alive = true;
+                p.Kills = 0;
+                p.Deaths = 0;
+                p.FireCooldown = 0;
+                p.RespawnTick = 0;
+                p.Stance = GameConfig.StanceStand;
+                p.Lean = 0;
+                p.Stamina = GameConfig.MaxStamina;
+                p.Ammo = GameConfig.MagazineSize;
+                p.ReloadTicks = 0;
+                state.Players[i] = p;
             }
         }
 

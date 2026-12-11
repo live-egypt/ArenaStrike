@@ -1,0 +1,195 @@
+using ArenaStrike.Core;
+using NUnit.Framework;
+
+namespace ArenaStrike.Tests
+{
+    [TestFixture]
+    public class AimAndRoundTimerTests
+    {
+        private static GameState NewTwoPlayersInClearLane(out int shooter, out int target)
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out shooter);
+            Simulation.TryAddPlayer(state, out target);
+            int si = state.FindPlayer(shooter);
+            int ti = state.FindPlayer(target);
+            state.Players[si].X = 400;
+            state.Players[si].Y = 1500;
+            state.Players[si].FacingX = 0;
+            state.Players[si].FacingY = 1;
+            state.Players[ti].X = 800;
+            state.Players[ti].Y = 1500;
+            return state;
+        }
+
+        [Test]
+        public void StationaryFire_WithAim_ShootsTowardAimLane()
+        {
+            GameState state = NewTwoPlayersInClearLane(out int shooter, out int target);
+            int ti = state.FindPlayer(target);
+            var fire = new InputCommand[] { new InputCommand(1, 0, 0, true, 0, 0, false, false, 0, 1, 0) };
+            var ids = new[] { shooter };
+            Simulation.Step(state, fire, ids, 1);
+            Assert.That(state.ProjectileCount, Is.EqualTo(1));
+            Assert.That(state.Projectiles[0].VelX, Is.EqualTo(GameConfig.ProjectileSpeedCmPerTick));
+            Assert.That(state.Projectiles[0].VelY, Is.EqualTo(0));
+            var none = new InputCommand[0];
+            var noIds = new int[0];
+            for (int t = 0; t < 30 && state.Players[ti].Health == GameConfig.PlayerMaxHealth; t++)
+            {
+                Simulation.Step(state, none, noIds, 0);
+            }
+            Assert.That(state.Players[ti].Health, Is.LessThan(GameConfig.PlayerMaxHealth));
+        }
+
+        [Test]
+        public void StationaryFire_WithoutAim_KeepsLegacyFacingFromLastMovement()
+        {
+            GameState state = NewTwoPlayersInClearLane(out int shooter, out int target);
+            int ti = state.FindPlayer(target);
+            var fire = new InputCommand[] { new InputCommand(1, 0, 0, true) };
+            var ids = new[] { shooter };
+            Simulation.Step(state, fire, ids, 1);
+            Assert.That(state.ProjectileCount, Is.EqualTo(1));
+            Assert.That(state.Projectiles[0].VelX, Is.EqualTo(0));
+            Assert.That(state.Projectiles[0].VelY, Is.EqualTo(GameConfig.ProjectileSpeedCmPerTick));
+            var none = new InputCommand[0];
+            var noIds = new int[0];
+            for (int t = 0; t < 30; t++)
+            {
+                Simulation.Step(state, none, noIds, 0);
+            }
+            Assert.That(state.Players[ti].Health, Is.EqualTo(GameConfig.PlayerMaxHealth));
+        }
+
+        [Test]
+        public void Aim_OverridesMovementFacing_AndAppliesWhileMoving()
+        {
+            GameState state = NewTwoPlayersInClearLane(out int shooter, out _);
+            int si = state.FindPlayer(shooter);
+            var move = new InputCommand[] { new InputCommand(1, 1, 0, false, 0, 0, false, false, 0, 0, 1) };
+            var ids = new[] { shooter };
+            Simulation.Step(state, move, ids, 1);
+            Assert.That(state.Players[si].FacingX, Is.EqualTo(0));
+            Assert.That(state.Players[si].FacingY, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ClampInput_ClampsAimToUnitLane()
+        {
+            var clamped = Validation.ClampInput(new InputCommand(5, 2, -9, true, 1, 4, true, false, 7, 3, -8));
+            Assert.That(clamped.AimX, Is.EqualTo(1));
+            Assert.That(clamped.AimY, Is.EqualTo(-1));
+            Assert.That(clamped.MoveX, Is.EqualTo(1));
+            Assert.That(clamped.MoveY, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void Wire_InputRoundtrip_PreservesAim()
+        {
+            var input = new InputCommand(77, 1, -1, true, 2, -1, true, true, 1, 0, -1);
+            string encoded = Wire.EncodeInput(input);
+            Assert.That(Wire.TryDecodeInput(encoded, out InputCommand decoded), Is.True);
+            Assert.That(decoded.AimX, Is.EqualTo(0));
+            Assert.That(decoded.AimY, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void Wire_InputWithoutAimFields_DecodesToZeroAim()
+        {
+            string legacy = "{\"v\":1,\"type\":\"input\",\"t\":9,\"x\":1,\"y\":0,\"f\":1}";
+            Assert.That(Wire.TryDecodeInput(legacy, out InputCommand decoded), Is.True);
+            Assert.That(decoded.AimX, Is.EqualTo(0));
+            Assert.That(decoded.AimY, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Wire_InputRejectsOutOfRangeAim()
+        {
+            string bad = "{\"v\":1,\"type\":\"input\",\"t\":9,\"x\":1,\"y\":0,\"f\":1,\"ax\":5,\"ay\":0}";
+            Assert.That(Wire.TryDecodeInput(bad, out _), Is.False);
+        }
+
+        [Test]
+        public void RoundTimer_ResetsRoundAtMatchDuration_AndKeepsTickMonotonic()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out int p1);
+            Simulation.TryAddPlayer(state, out int p2);
+            int i1 = state.FindPlayer(p1);
+            int i2 = state.FindPlayer(p2);
+            state.Players[i1].Kills = 4;
+            state.Players[i2].Deaths = 4;
+            state.Players[i2].Health = 1;
+            state.Players[i2].Alive = false;
+            state.Players[i2].RespawnTick = uint.MaxValue;
+
+            var none = new InputCommand[0];
+            var noIds = new int[0];
+            for (uint t = 0; t < GameConfig.MatchDurationTicks; t++)
+            {
+                Simulation.Step(state, none, noIds, 0);
+            }
+
+            Assert.That(state.Tick, Is.EqualTo((uint)GameConfig.MatchDurationTicks));
+            Assert.That(state.Players[i1].Kills, Is.EqualTo(0));
+            Assert.That(state.Players[i2].Deaths, Is.EqualTo(0));
+            Assert.That(state.Players[i2].Alive, Is.True);
+            Assert.That(state.Players[i2].Health, Is.EqualTo(GameConfig.PlayerMaxHealth));
+            Assert.That(state.ProjectileCount, Is.EqualTo(0));
+
+            bool sawRoundResetEvent = false;
+            for (int e = 0; e < state.EventCount; e++)
+            {
+                if (state.Events[e].Type == GameEvent.RoundReset) sawRoundResetEvent = true;
+            }
+            Assert.That(sawRoundResetEvent, Is.True);
+        }
+
+        [Test]
+        public void RoundTimer_ResetsAgainAtEveryDurationMultiple()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out int p1);
+            int i1 = state.FindPlayer(p1);
+            var none = new InputCommand[0];
+            var noIds = new int[0];
+            for (uint t = 0; t < (uint)GameConfig.MatchDurationTicks * 2; t++)
+            {
+                Simulation.Step(state, none, noIds, 0);
+                if (t > 0 && (t + 1) % (uint)GameConfig.MatchDurationTicks == 0)
+                {
+                    Assert.That(state.Players[i1].Kills, Is.EqualTo(0));
+                    Assert.That(state.Players[i1].Health, Is.EqualTo(GameConfig.PlayerMaxHealth));
+                }
+                if (t > 0 && (t + 1) % (uint)GameConfig.MatchDurationTicks == 10)
+                {
+                    state.Players[i1].Kills = 3;
+                }
+            }
+            Assert.That(state.Tick, Is.EqualTo((uint)GameConfig.MatchDurationTicks * 2));
+        }
+
+        [Test]
+        public void BotBrain_AimMatchesTargetDirection_WhenFiringStationary()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out int bot);
+            int bi = state.FindPlayer(bot);
+            state.Players[bi].X = 400;
+            state.Players[bi].Y = 1500;
+            Simulation.TryAddPlayer(state, out int foe);
+            int fi = state.FindPlayer(foe);
+            state.Players[fi].X = 1500;
+            state.Players[fi].Y = 1500;
+
+            InputCommand cmd = BotBrain.Decide(state, bot);
+            Assert.That(cmd.AimX, Is.EqualTo(1));
+            Assert.That(cmd.AimY, Is.EqualTo(0));
+        }
+    }
+}

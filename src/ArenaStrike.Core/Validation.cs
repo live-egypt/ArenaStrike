@@ -30,7 +30,9 @@ namespace ArenaStrike.Core
             int stance = input.Stance < 0 ? 0 : (input.Stance > GameConfig.StanceProne ? GameConfig.StanceProne : input.Stance);
             int lean = input.Lean < -1 ? -1 : (input.Lean > 1 ? 1 : input.Lean);
             int weapon = input.Weapon == GameConfig.WeaponBurst ? GameConfig.WeaponBurst : GameConfig.WeaponRifle;
-            return new InputCommand(input.Tick, mx, my, input.Fire, stance, lean, input.Sprint, input.Reload, weapon);
+            int aimX = input.AimX < -1 ? -1 : (input.AimX > 1 ? 1 : input.AimX);
+            int aimY = input.AimY < -1 ? -1 : (input.AimY > 1 ? 1 : input.AimY);
+            return new InputCommand(input.Tick, mx, my, input.Fire, stance, lean, input.Sprint, input.Reload, weapon, aimX, aimY);
         }
 
         /// <summary>

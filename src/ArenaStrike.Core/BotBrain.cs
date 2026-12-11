@@ -135,7 +135,10 @@ namespace ArenaStrike.Core
                 ? GameConfig.WeaponBurst
                 : GameConfig.WeaponRifle;
 
-            return new InputCommand(nextTick, moveX, moveY, shouldFire, stance, lean, shouldSprint, needReload, weapon);
+            int shotAimX = Sign(aimTargetX - self.X);
+            int shotAimY = Sign(aimTargetY - self.Y);
+
+            return new InputCommand(nextTick, moveX, moveY, shouldFire, stance, lean, shouldSprint, needReload, weapon, shotAimX, shotAimY);
         }
 
         private static bool TryComputeEvadeMove(GameState state, PlayerState self, out int moveX, out int moveY)

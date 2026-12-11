@@ -1,0 +1,59 @@
+# Phase Log - 2026-12-11 - Bot Aim Lane and Match Timer Reset
+
+## Scope
+
+Two defects found by the deterministic stress campaign were fixed in
+`ArenaStrike.Core` only (no server or Unity client source changes).
+
+## Defect 1: Stationary shots flew along stale facing
+
+- Evidence: 16-bot deterministic match, 120,000 ticks. Total kills froze at 3
+  after ~10 s of game time; summed player health stayed at 70/80 for the
+  remaining ~110,000 ticks while ~61,605 projectiles spawned
+  (1.03 spawns/tick). Of 145,937 stationary fire decisions only 7 (0.005%)
+  had `Facing` on the target lane, because `Simulation` updates facing from
+  movement only and `BotBrain` fires while standing still.
+- Controlled physics check (clear lane, two players 400 cm apart) confirmed
+  projectile physics, swept hit test, and damage are correct; the defect was
+  intent-to-direction decoupling, not the hit pipeline.
+- Fix: optional `AimX`/`AimY` 8-way lane on `InputCommand`, applied by
+  `Simulation.Step` to facing when present; `BotBrain` emits aim toward its
+  lead-adjusted target point. Legacy inputs (no aim) keep the exact legacy
+  behaviour, covered by `StationaryFire_WithoutAim_KeepsLegacyFacingFromLastMovement`.
+
+## Defect 2: MatchDurationTicks declared but never enforced
+
+- Evidence: `rg MatchDurationTicks` matched only `GameConfig.cs:71`. A bot-only
+  match never reached `MatchScoreLimit`, so the round reset never fired.
+- Fix: `Simulation.Step` resets the round at every multiple of
+  `MatchDurationTicks` and on score limit through one shared `ResetRound`,
+  emitting `GameEvent.RoundReset` (3). `Tick` never rewinds, preserving
+  prediction replay ordering.
+
+## References consulted
+
+- Valve Developer Community, "Latency Compensating Methods in Client/Server
+  In-game Protocol Design and Optimization" (weapon/firing state belongs in
+  shared authoritative code; aim is part of client input).
+- Server-authoritative shooter design guides (clients send inputs including
+  aim direction; server owns outcomes).
+- Deterministic lockstep literature (integer-only state, tick-anchored timers,
+  state-hash verification) supporting the tick-modulo timer design.
+
+## Checks
+
+| Check | Result |
+| --- | --- |
+| `dotnet build ArenaStrike.sln -c Release` | PASS |
+| `dotnet test ArenaStrike.sln -c Release` | PASS, 54/54 (44 existing + 10 new regression tests) |
+| `bash tools/verify-repo.sh` | PASS |
+| `bash tools/smoke-test.sh` | PASS |
+| Determinism stress suite (external harness, 29.1M assertions, 6 JIT configs) | PASS, identical SHA-256 across configurations |
+
+## Limits
+
+- Unity EditMode/PlayMode, device builds, and real IL2CPP cross-runtime state
+  hashes are NOT RUN in this environment; the Unity EditMode guard must run in
+  Unity CI before release.
+- UnityClient does not send aim yet; an on-screen aim stick is a client-only
+  follow-up and does not block this change (add-only protocol extension).
