@@ -466,3 +466,12 @@ This is a content-production workstream. It does not bypass the current reposito
   does not close those paths.
 - [ ] Require exact-head .NET CI, deterministic replay and Unity cross-runtime
   validation before accepting the phase.
+
+- **PR #16 exact-head validation:** .NET Release build, 70/70 NUnit tests,
+  repository invariants, asset catalog validation and real WebSocket smoke
+  PASS on `d426f673d14a44b0ffff5a5a83972a37b0940e4e` (run 48773150147).
+- **Unity/mobile:** BLOCKED at missing activation secrets; Unity tests skipped
+  and Android/iOS jobs skipped (run 48773150183).
+- **Security:** DevSkim, Bearer, Bandit, Codacy, MobSF and Anchore PASS at this
+  observation; OSSAR/Defender pending; Security, OSV and Hadolint
+  startup_failure with no job logs.
