@@ -47,7 +47,8 @@ namespace ArenaStrike.Tests
             Assert.That(timeout, Is.GreaterThan(TimeSpan.Zero), "Timed out waiting for a WebSocket message.");
             using var cts = new CancellationTokenSource(timeout);
             var buffer = new byte[8192];
-            using var message = new MemoryStream();
+            var fragments = new List<byte[]>();
+            int totalBytes = 0;
             while (true)
             {
                 WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
@@ -61,19 +62,38 @@ namespace ArenaStrike.Tests
                     Assert.Fail($"Expected a text WebSocket message, received {result.MessageType}.");
                 }
 
-                message.Write(buffer, 0, result.Count);
-                if (message.Length > 1024 * 1024)
+                totalBytes += result.Count;
+                if (totalBytes > 1024 * 1024)
                 {
                     Assert.Fail("WebSocket test message exceeded the 1 MiB safety limit.");
                 }
+
+                var fragment = new byte[result.Count];
+                Buffer.BlockCopy(buffer, 0, fragment, 0, result.Count);
+                fragments.Add(fragment);
 
                 if (result.EndOfMessage)
                 {
                     // Decode only after complete-message reassembly: a UTF-8
                     // code point is allowed to cross RFC 6455 frame boundaries.
-                    return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                    return DecodeTextFragments(fragments);
                 }
             }
+        }
+
+        internal static string DecodeTextFragments(IEnumerable<byte[]> fragments)
+        {
+            using var message = new MemoryStream();
+            foreach (byte[] fragment in fragments)
+            {
+                message.Write(fragment, 0, fragment.Length);
+                if (message.Length > 1024 * 1024)
+                {
+                    throw new InvalidDataException("WebSocket test message exceeded the 1 MiB safety limit.");
+                }
+            }
+
+            return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
         }
 
         public static async Task<string> ReceiveUntilTypeAsync(WebSocket ws, string expectedType, TimeSpan timeout)
