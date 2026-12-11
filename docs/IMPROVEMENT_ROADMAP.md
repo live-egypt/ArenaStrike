@@ -485,3 +485,17 @@ This is a content-production workstream. It does not bypass the current reposito
   Kestrel/WebSocket smoke.
 - **BLOCKED:** Unity Editor tests due to missing activation secrets; Android
   and iOS builds skipped. Security/OSV/Hadolint startup failures remain open.
+
+
+## Core allocation regression — transactional reset boundary
+
+- PASS — a preallocated per-GameState SpawnScratch buffer removes the
+  round-reset heap allocation without using Span or APIs newer than Core's
+  C# 9 / netstandard2.0 contract.
+- PASS — Simulation_Step_RoundReset_IsAllocationFree measures the exact timer
+  reset tick after JIT warmup and asserts zero allocated bytes.
+- PASS — CI run 48775113049 on source/test head
+  3149c19701d6a1f3bdd4af392b0cca467d5574a4: 74/74 tests, build, repo
+  invariants, asset catalog validator, and real Kestrel/WebSocket smoke.
+- BLOCKED — Unity Editor tests and mobile builds remain gated by missing
+  Unity activation secrets.
