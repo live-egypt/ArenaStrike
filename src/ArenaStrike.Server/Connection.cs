@@ -24,6 +24,7 @@ namespace ArenaStrike.Server
         private int _closeRequested;
         private int _joinStarted;
         private int _playerId;
+        private int _helloReceived;
 
         public Connection(WebSocket socket, ILogger logger)
         {
@@ -44,6 +45,13 @@ namespace ArenaStrike.Server
         // A client can send repeated hello frames before the tick thread assigns PlayerId.
         // Atomically allow only one pending join per socket.
         public bool TryBeginJoin() => Interlocked.CompareExchange(ref _joinStarted, 1, 0) == 0;
+
+        // Once a hello frame has been seen, the 5-second pre-join deadline no
+        // longer applies: PlayerId is assigned asynchronously by the tick thread,
+        // so a joined client may legally stay silent on the input channel.
+        public bool HelloReceived => Volatile.Read(ref _helloReceived) != 0;
+
+        public void MarkHelloReceived() => Volatile.Write(ref _helloReceived, 1);
 
         public bool TryAssignPlayerId(int playerId)
         {

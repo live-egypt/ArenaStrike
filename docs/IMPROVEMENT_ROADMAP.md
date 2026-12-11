@@ -432,3 +432,79 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Verification update — 2026-12-11 — round-reset spawn separation
+
+- Deterministic review found that ResetRound rejected obstacle intersections
+  but did not enforce the 300 cm player separation used by respawn placement.
+  A 16-player fixture at tick 5400 reproduced a pair only ~149.65 cm apart.
+- A bounded correction is committed on the existing PR #14 work branch:
+  128 deterministic hashed candidates followed by an 11x8 grid fallback;
+  candidates are checked against obstacles and already-placed players.
+- Added a maximum-player-count regression test for obstacle clearance,
+  pairwise separation, timer boundary, and RoundReset event emission.
+- Exact-head CI PASS on head d60de2a527f6efc8334897a48e27c9a9a9df1984,
+  PR merge ref 84df8d94e2a68f361dc568006caae98752166238, run 48772279717:
+  .NET build (0 errors), 60/60 tests including the new regression, repository
+  invariants, asset catalog validation, and real Kestrel/WebSocket smoke.
+- Unity EditMode/PlayMode BLOCKED by absent UNITY_LICENSE / UNITY_EMAIL /
+  UNITY_PASSWORD; Android and iOS jobs were skipped. Security, OSV-Scanner,
+  and Hadolint startup failures had no job records/logs; other listed scanners
+  passed, while Microsoft Defender was still running at documentation time.
+- Follow-up deterministic analysis found join and simultaneous respawn could
+  also violate the 300 cm separation rule (tick 1920 reproduced a 35.06 cm
+  pair). A shared FindSpawnPosition allocator now serves join, respawn, and
+  round reset, with obstacle checks, 128 deterministic candidates, and a
+  bounded grid fallback.
+- PASS — CI run 48773158666 on source/test head
+  5f5d5cb1b360618f587658fb3262020f42665c36: Release build, 62/62 tests
+  (including all three 16-player spawn-path regressions), repo invariants,
+  asset catalog validation, and real WebSocket smoke.
+- BLOCKED — Unity EditMode/PlayMode due to absent Unity activation secrets;
+  Android and iOS builds were skipped.
+
+
+## Spawn placement transaction gate — 2026-12-11
+
+- **Shared path:** join, timed respawn, and round reset use explicit success/
+  failure placement. No best-effort overlapping fallback is accepted.
+- **Admission:** resolve before consuming player ID or incrementing PlayerCount;
+  reject admission unchanged if no legal position exists.
+- **Respawn:** remain dead and retry next tick if no legal position exists.
+- **Round reset:** stage all positions, validate against staged positions and
+  obstacles, then commit players/projectiles together. Abort without partial
+  mutation or RoundReset event if the roster cannot be placed. Score-triggered
+  resets retry while the score condition persists; timer resets are checked at
+  the next timer boundary.
+- **Tests:** ten full-capacity fixed-seed cases across timer and score triggers,
+  repeated alternating resets, and explicit join/respawn/round-reset invariants.
+- **PASS:** CI run 48774289919 on source/test head
+  40c6d3b3e47e62a600cfa6981de3f70276cdf332 (merge ref 7ca0268): Release
+  build, 73/73 tests, repo invariants, asset catalog validation, and real
+  Kestrel/WebSocket smoke.
+- **BLOCKED:** Unity Editor tests due to missing activation secrets; Android
+  and iOS builds skipped. Security/OSV/Hadolint startup failures remain open.
+
+
+## Core allocation regression — transactional reset boundary
+
+- PASS — a preallocated per-GameState SpawnScratch buffer removes the
+  round-reset heap allocation without using Span or APIs newer than Core's
+  C# 9 / netstandard2.0 contract.
+- PASS — Simulation_Step_RoundReset_IsAllocationFree measures the exact timer
+  reset tick after JIT warmup and asserts zero allocated bytes.
+- PASS — CI run 48775113049 on source/test head
+  3149c19701d6a1f3bdd4af392b0cca467d5574a4: 74/74 tests, build, repo
+  invariants, asset catalog validator, and real Kestrel/WebSocket smoke.
+- BLOCKED — Unity Editor tests and mobile builds remain gated by missing
+  Unity activation secrets.
+
+
+## Verification checkpoint — 2026-12-11 — PR #14 exact head
+
+- Current PR #14 head `ecfd54ad162bf5594f4be39cb44015590a491b4d`: .NET Release build PASS, 74/74 NUnit PASS, repository invariants PASS, asset catalog validation PASS, real Kestrel/WebSocket smoke PASS (CI run `48775401940`).
+- Completed security checks on the same head: DevSkim, MobSF, Codacy, Bandit, Bearer, PSScriptAnalyzer, Anchore, OSSAR, Microsoft Defender — PASS.
+- Security, OSV-Scanner and Hadolint startup failures remain unresolved; Unity tests are blocked by missing Personal activation secrets; Android/iOS builds skipped.
+- Implementation note: join/respawn use `TryFindSpawnPosition`; transactional round reset uses separate `TryFindRoundSpawnPosition` against staged positions. Policy is aligned but code is duplicated; consolidate only after deterministic equivalence/replay tests.
+- Do not close Spawn acceptance globally until a no-valid-placement path is tested, Unity/IL2CPP state hashes are compared, and mobile/device/performance gates have real evidence.

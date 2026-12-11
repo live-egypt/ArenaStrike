@@ -103,7 +103,7 @@ namespace ArenaStrike.Server
                 WebSocketReceiveResult result;
                 try
                 {
-                    if (connection.PlayerId == 0)
+                    if (!connection.HelloReceived)
                     {
                         TimeSpan elapsed = DateTimeOffset.UtcNow - connectedAt;
                         if (elapsed >= TimeSpan.FromSeconds(5)) break;
@@ -141,6 +141,7 @@ namespace ArenaStrike.Server
 
                 if (type == "hello")
                 {
+                    connection.MarkHelloReceived();
                     if (connection.PlayerId != 0 || !connection.TryBeginJoin()) continue; // Already joined or queued.
                     if (!Wire.TryDecodeHello(text, out string name)) break;
                     if (!host.RequestJoin(name, connection))
