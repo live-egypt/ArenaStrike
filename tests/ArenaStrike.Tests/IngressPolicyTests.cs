@@ -18,8 +18,6 @@ namespace ArenaStrike.Tests
         public void MissingOrigin_IsAllowedForNativeClientEvenWhenAllowlistIsEmpty()
         {
             Assert.That(IngressPolicy.IsOriginAllowed(null, null), Is.True);
-            Assert.That(IngressPolicy.IsOriginAllowed("", ""), Is.True);
-            Assert.That(IngressPolicy.IsOriginAllowed("   ", "   "), Is.True);
         }
 
         [TestCase("https://good.example", "https://good.example", ExpectedResult = true)]
@@ -41,6 +39,8 @@ namespace ArenaStrike.Tests
         [TestCase("https://user:pass@good.example", "https://good.example", ExpectedResult = false)]
         [TestCase("https://good.example#fragment", "https://good.example", ExpectedResult = false)]
         [TestCase("https://good.example?query=1", "https://good.example", ExpectedResult = false)]
+        [TestCase("", "https://good.example", ExpectedResult = false)]
+        [TestCase("   ", "https://good.example", ExpectedResult = false)]
         public bool OriginMatching(string origin, string config)
         {
             return IngressPolicy.IsOriginAllowed(origin, config);
@@ -51,8 +51,6 @@ namespace ArenaStrike.Tests
         public void MissingOriginHeader_IsAllowedForNativeClient(string config)
         {
             Assert.That(IngressPolicy.IsOriginAllowed(null, config), Is.True);
-            Assert.That(IngressPolicy.IsOriginAllowed("", config), Is.True);
-            Assert.That(IngressPolicy.IsOriginAllowed("   ", config), Is.True);
         }
 
         [TestCase("*", "https://anything.example")]
