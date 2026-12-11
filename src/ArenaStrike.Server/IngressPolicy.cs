@@ -9,8 +9,9 @@ namespace ArenaStrike.Server
         /// <summary>
         /// Decides whether a WebSocket handshake may proceed based on Origin.
         /// A missing Origin is allowed for native clients that do not send it.
-        /// A present Origin requires an explicit exact-origin allowlist.
-        /// Wildcards are rejected; Origin validation is not authentication.
+        /// A present browser Origin requires an explicit exact-origin allowlist.
+        /// Scheme, host and effective port must match exactly. Wildcards are
+        /// rejected; Origin validation is not authentication.
         /// </summary>
         public static bool IsOriginAllowed(string? origin, string? allowedOriginsConfig)
         {
@@ -34,7 +35,7 @@ namespace ArenaStrike.Server
                 return false;
             }
 
-            if (!TryParseOrigin(origin, out string requestSchemeClass, out string requestHost, out int requestPort))
+            if (!TryParseOrigin(origin, out string requestScheme, out string requestHost, out int requestPort))
             {
                 return false;
             }
@@ -43,14 +44,14 @@ namespace ArenaStrike.Server
             {
                 // Wildcard entries are deliberately not accepted. Operators
                 // must enumerate exact browser origins.
-                if (entry == "*" || !TryParseOrigin(entry, out string allowedSchemeClass, out string allowedHost, out int allowedPort))
+                if (entry == "*" || !TryParseOrigin(entry, out string allowedScheme, out string allowedHost, out int allowedPort))
                 {
                     continue;
                 }
 
                 if (string.Equals(allowedHost, requestHost, StringComparison.OrdinalIgnoreCase)
                     && allowedPort == requestPort
-                    && string.Equals(allowedSchemeClass, requestSchemeClass, StringComparison.Ordinal))
+                    && string.Equals(allowedScheme, requestScheme, StringComparison.Ordinal))
                 {
                     return true;
                 }
@@ -59,9 +60,9 @@ namespace ArenaStrike.Server
             return false;
         }
 
-        private static bool TryParseOrigin(string value, out string schemeClass, out string host, out int port)
+        private static bool TryParseOrigin(string value, out string scheme, out string host, out int port)
         {
-            schemeClass = string.Empty;
+            scheme = string.Empty;
             host = string.Empty;
             port = 0;
 
@@ -74,8 +75,10 @@ namespace ArenaStrike.Server
                 return false;
             }
 
-            bool isSecure = uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeWss;
-            bool isInsecure = uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeWs;
+            // Browser Origin uses the page's HTTP(S) origin. Do not treat
+            // ws/wss as aliases: origin schemes must match exactly.
+            bool isSecure = uri.Scheme == Uri.UriSchemeHttps;
+            bool isInsecure = uri.Scheme == Uri.UriSchemeHttp;
             if (!isSecure && !isInsecure)
             {
                 return false;
@@ -86,7 +89,7 @@ namespace ArenaStrike.Server
                 return false;
             }
 
-            schemeClass = isSecure ? "secure" : "insecure";
+            scheme = isSecure ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
             host = uri.Host;
             port = uri.IsDefaultPort ? (isSecure ? 443 : 80) : uri.Port;
             return true;
