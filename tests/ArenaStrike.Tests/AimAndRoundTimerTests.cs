@@ -259,5 +259,58 @@ namespace ArenaStrike.Tests
             }
         }
 
+        [Test]
+        public void PlayerJoin_SixteenPlayersSpawnOutsideObstaclesAndThreeMetersApart()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            state.Tick = 1920;
+
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+            }
+
+            AssertSpawnPositionsAreSafeAndSeparated(state);
+        }
+
+        [Test]
+        public void SimultaneousRespawn_SixteenPlayersSpawnOutsideObstaclesAndThreeMetersApart()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+                state.Players[i].Alive = false;
+                state.Players[i].RespawnTick = 1920;
+            }
+
+            state.Tick = 1919;
+            Simulation.Step(state, new InputCommand[0], new int[0], 0);
+
+            Assert.That(state.Tick, Is.EqualTo(1920u));
+            AssertSpawnPositionsAreSafeAndSeparated(state);
+        }
+
+        private static void AssertSpawnPositionsAreSafeAndSeparated(GameState state)
+        {
+            Assert.That(state.PlayerCount, Is.EqualTo(GameConfig.MaxPlayers));
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                PlayerState player = state.Players[i];
+                Assert.That(player.Alive, Is.True);
+                Assert.That(GameConfig.PointHitsObstacle(player.X, player.Y, GameConfig.PlayerRadiusCm), Is.False,
+                    "Player " + player.Id + " spawned inside tactical cover.");
+
+                for (int j = 0; j < i; j++)
+                {
+                    long distanceSq = Vec2.DistanceSquared(player.Position(), state.Players[j].Position());
+                    Assert.That(distanceSq, Is.GreaterThanOrEqualTo(300L * 300L),
+                        "Players " + state.Players[j].Id + " and " + player.Id + " spawned less than 300 cm apart.");
+                }
+            }
+        }
+
     }
 }
