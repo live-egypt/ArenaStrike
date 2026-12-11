@@ -164,3 +164,13 @@ Review PR #14's spawn algorithm against the verified main-branch defect. Inspect
 - Security `48808301921`, OSV-Scanner `48808306567`, and Hadolint `48808304431`: STARTUP_FAILURE, with empty job lists.
 - No production Core implementation, world constants, protocol, workflow, secret, infrastructure or release configuration was changed by this follow-up; the two added tests are on PR #14's existing temporary review branch.
 - Acceptance remains open pending exact-head CI and independent simulation review. Unity/mobile, scanner startup, and branch-protection gates remain separately blocked.
+
+
+## Spawn-test compile failure and correction — 2026-12-11
+
+- Exact-head CI on PR #14 head `df9732cac8a104d37e67297b99b14633ad2e2d19`, run `48808299257`: **FAIL** at the Build step.
+- Actual compiler diagnostics: `CS1519: Invalid token '}' in a member declaration` at `AimAndRoundTimerTests.cs(463,5)` and `CS1513: } expected` at `AimAndRoundTimerTests.cs(546,2)`. Test, verifier, catalog and smoke steps were skipped.
+- Root cause: the two new test methods had been inserted after the test fixture's closing brace. This was an insertion-boundary error in the test file; no production Core source was changed by the follow-up.
+- Corrected the class/namespace brace placement on PR #14 in commit `bf75cf63d5893bc8003815e3a191c2b17412f9a0`. Re-fetched the file from GitHub and confirmed each new test method appears once inside the fixture and the final braces close the method, class and namespace.
+- Exact-head CI for `bf75cf63...`: NOT YET OBSERVED at this update. The failed run remains FAIL; no new test pass is claimed.
+- The separate Unity failure on `df9732c...` remains a missing-secrets preflight; Core DLL build passed, while Unity Editor tests and Android/iOS jobs were skipped. Security/OSV/Hadolint startup failures remain unresolved.
