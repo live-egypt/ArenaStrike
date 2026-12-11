@@ -86,6 +86,7 @@ jobs:
               'docs/DECISIONS.md', 'docs/IMPROVEMENT_ROADMAP.md',
               'docs/SECURITY.md', 'docs/RUNBOOK.md', 'docs/AI_COLLABORATION.md',
               'docs/AI_USAGE_LOG.md', 'docs/PHASE_LOG_TEMPLATE.md',
+              'docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md',
           ]
           for name in required:
               require((root / name).is_file(), f'required document exists: {name}')
@@ -133,8 +134,12 @@ jobs:
               changed = []
               require(False, f'changed-file comparison failed closed: {exc}')
 
+          dependency_manifests = {
+              'directory.packages.props', 'directory.build.props',
+              'packages.lock.json', 'packages.config', 'global.json', 'nuget.config'
+          }
           dependency_change = any(
-              path.lower().endswith('.csproj') or Path(path).name.lower() == 'directory.packages.props'
+              path.lower().endswith('.csproj') or Path(path).name.lower() in dependency_manifests
               for path in changed
           )
           require(not dependency_change or 'docs/DECISIONS.md' in changed,
