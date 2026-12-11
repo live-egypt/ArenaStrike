@@ -61,3 +61,26 @@ Two defects found by the deterministic stress campaign were fixed in
   Unity CI before release.
 - UnityClient does not send aim yet; an on-screen aim stick is a client-only
   follow-up and does not block this change (add-only protocol extension).
+
+
+## Follow-up finding — deterministic round-spawn separation
+
+- A deterministic reproduction of the existing reset placement rule found a
+  concrete 16-player collision at tick 5400: player IDs 7 and 8 were placed
+  approximately 149.65 cm apart, below the 300 cm minimum separation already
+  used by respawn logic. The previous reset loop rejected obstacles but did
+  not reject occupied spawn space.
+- The round reset now selects a candidate that is clear of obstacles and at
+  least 300 cm from players already placed in this reset. It first tries 128
+  deterministic hashed candidates, then uses a bounded 11x8 deterministic
+  grid fallback at 350 cm spacing. No random source, wall clock, float, or
+  external dependency is introduced.
+- Added the maximum-player-count regression test
+  RoundReset_SpawnsSixteenPlayersOutsideObstaclesAndAtLeastThreeMetersApart
+  to assert the timer boundary, reset event, obstacle clearance, and pairwise
+  spacing for the maximum player count.
+- CI for this follow-up commit: NOT RUN at authoring time. The test must pass
+  on the exact pushed head before this finding is considered closed.
+- Scope limit: this patch hardens round resets only. Initial join and timed
+  respawn still have separate placement paths and need a later shared-spawn
+  invariant review; this change does not claim those paths are fixed.
