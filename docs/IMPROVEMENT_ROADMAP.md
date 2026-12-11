@@ -444,8 +444,14 @@ This is a content-production workstream. It does not bypass the current reposito
   candidates are checked against obstacles and already-placed players.
 - Added a maximum-player-count regression test for obstacle clearance,
   pairwise separation, timer boundary, and RoundReset event emission.
-- Exact-head CI after this follow-up: PENDING / NOT RUN at documentation time.
-  Do not mark the gate PASS until GitHub Actions reports success for the new SHA.
+- Exact-head CI PASS on head d60de2a527f6efc8334897a48e27c9a9a9df1984,
+  PR merge ref 84df8d94e2a68f361dc568006caae98752166238, run 48772279717:
+  .NET build (0 errors), 60/60 tests including the new regression, repository
+  invariants, asset catalog validation, and real Kestrel/WebSocket smoke.
+- Unity EditMode/PlayMode BLOCKED by absent UNITY_LICENSE / UNITY_EMAIL /
+  UNITY_PASSWORD; Android and iOS jobs were skipped. Security, OSV-Scanner,
+  and Hadolint startup failures had no job records/logs; other listed scanners
+  passed, while Microsoft Defender was still running at documentation time.
 - Remaining spawn audit: initial player admission and timed respawn still use
   separate algorithms and require a shared invariant test. Do not infer that
   those paths are corrected by the round-reset patch.
