@@ -286,3 +286,19 @@ The following names were not found as callable tool namespaces or installed skil
 ### 10.5 Plugin connection limitations
 
 The current Plugin Management tools expose permission inspection/update, dependency metadata and uninstall operations; they do not expose a general marketplace search or install/connect operation. Plugin Creator creates private plugins and is not a general-purpose installer for third-party apps. Therefore no additional plugin was connected in this task. The owner can connect additional apps from the ChatGPT plugin/app directory; after connection, re-inventory the exact exposed tool schemas before assigning work.
+
+
+### 10.6 Live connector verification — 2026-12-11
+
+This is a read-only capability check from the current ChatGPT session. It updates tool state, not game runtime state.
+
+| Capability | Observed result | Classification / limit |
+|---|---|---|
+| GitHub | Repository read access confirmed; PR #15 remains open/draft at `d0a7d8f30fcd299b7172c8e40d703d16118c0cf9`. Exact-head CI run `48829231621` succeeded. | VERIFIED for read-only repository/CI inspection; no merge or release action taken. |
+| Spline | Connected account reports Free plan and 0 tool calls today. Dashboard opened; no scene was created or edited. | CONNECTED + AVAILABLE; no project asset output. |
+| Thrixel | Connected free account; 500 cubes shown, 0/2 jobs running, monthly operation quotas available. | CONNECTED + AVAILABLE. No generation submitted; project cost ceiling remains USD 0. |
+| QtMesh Cloud | ArenaStrike project exists, owner role; latest scan is `no-data`, zero files scanned, no scan timestamp. | CONNECTED + AVAILABLE; no mesh-quality evidence exists. No scan submitted. |
+| CodeAgent Mobile | Managed agents are listed as available; no sessions exist. Wallet balance is USD 0.50. | AVAILABLE, but no agent task dispatched. No wallet-backed task authorized. |
+| Security Advisory Scout | OSV version checks for NUnit 5.0.0, NUnit3TestAdapter 6.3.1, Microsoft.NET.Test.Sdk 18.12.0 and NUnit.Analyzers 4.15.0 returned zero advisories. | VERIFIED for these four supplied versions only; OSV fuzzy version matching and no-result limitations apply. |
+
+**No dispatch / no asset acceptance:** No Spline/Thrixel generation, QtMesh scan, CodeAgent task, Figma edit, Unity import, build or device test was performed. A connected account or exposed tool is not proof of authorization or accepted output. Do not spend Thrixel cubes or CodeAgent wallet funds while the approved cost ceiling is USD 0.
