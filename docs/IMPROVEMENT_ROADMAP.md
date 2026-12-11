@@ -91,6 +91,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Add regression coverage for one hello, duplicate hello before join assignment, duplicate hello after assignment, disconnect while join is pending, and reconnect.
 - Expand real-WebSocket tests for fragmentation, invalid UTF-8, oversized messages, binary frames, malformed protocol payloads, slow readers, outbound queue saturation, and concurrent disconnect.
 - Acceptance: repeatable smoke test passes; no ghost players, duplicate players, leaked tasks, or unbounded queues; tests exercise the actual Kestrel endpoint.
+- **2026-12-11 implementation slice (PR pending):** server accepts only text frames, strictly validates UTF-8 before protocol parsing, and the live Kestrel smoke now covers fragmented text reassembly, malformed UTF-8 rejection, binary-frame rejection, and a clean close handshake. Exact-head CI evidence is required before this slice can be marked verified.
 
 ### Phase 2 — CI and Unity toolchain reproducibility (P0)
 - Pin the Unity editor version to the exact version declared in `UnityClient/ProjectSettings/ProjectVersion.txt`.
