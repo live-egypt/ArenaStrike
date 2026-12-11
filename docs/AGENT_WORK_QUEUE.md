@@ -1,7 +1,7 @@
 # ArenaStrike — Agent Work Queue
 
 **Status:** Operational task ledger; no external task dispatch is implied.
-**Updated:** 2026-12-11 (repository recheck)
+**Updated:** 2026-12-11 (spawn failure-path follow-up)
 **Tracking branch:** `automation/phase3-ops-baseline` (PR #15)
 **Architecture authority:** `docs/DECISIONS.md`
 **Companion:** `docs/PLUGIN_CAPABILITY_MATRIX.md`
@@ -84,7 +84,7 @@ This ledger is a planning/evidence artifact. Updating a task status requires new
 - PR #15 remains OPEN / DRAFT, latest head `09caf9bb714f3a6c2bfac07e22b4e57b689ec20`; PR #19 remains OPEN / DRAFT, head `19204eebd982e7186135504896303efa72dfb1ff`.
 - PR #13 remains OPEN / DRAFT, head `d224420f0835091089e411dd45d872e47b9cd648`. Exact-head CI run `48789613961` passed Build, Test, repository verifier, asset catalog validation and real server/protocol smoke. Seven of nine inline threads remain unresolved; two are resolved/outdated. Open items include test-only localhost scanner context, and preserving accurate claims for the paused-reader test. The current code names it `PausedReader_TickAndPingPongRemainResponsive` and its phase log explicitly says it does not measure queue saturation/DropOldest. Do not resolve threads without the maintainer's recorded disposition.
 - PR #17 remains OPEN / DRAFT, head `3182e71a020933b1ccead045c455b618fde535f4`. Exact-head CI run `48788509982` passed the build/test/verifier/catalog/live smoke job. The recorded 75/75 test evidence is from its code-bearing predecessor `c08ee2566a7926bbf54737ba2d2db5999c55fd7f`, run `48787849552`; the current head adds documentation. Four of six Origin-test review threads remain unresolved; two are resolved. The exact-origin policy, fail-closed browser allowlist, no-Origin native transport path, and indexed trusted-proxy parsing are present in the source. Actual production proxy CIDRs/origins remain unset and cannot be invented.
-- PR #14 remains OPEN / DRAFT, head `e619b302497eea752d1e18a93149566ff1f34501`. CI run `48788779173` passed the build/test/verifier/catalog/live smoke job. Unity Mobile Build run `48788779233` failed; Unity/device validation is not a pass. Security, OSV-Scanner and Hadolint still show startup_failure.
+- PR #14 remains OPEN / DRAFT, latest head `df9732cac8a104d37e67297b99b14633ad2e2d19`. Its prior code-bearing head `e619b302497eea752d1e18a93149566ff1f34501` passed .NET CI run `48788779173` (75/75 NUnit); Unity Mobile Build run `48788779233` failed. Two additional failure-path tests were committed (`68fe812b5c9a397701d87b750345538c656fefd0`) for join and timed-respawn no-valid-placement semantics; phase-log update is `df9732c...`. **Exact-head CI for `df9732c...` has not appeared yet.** Unity/device validation remains unpassed. Security, OSV-Scanner and Hadolint still show startup_failure.
 - PR #12 remains OPEN and non-draft, head `85519c6a28ae6f5cf218dead34be420f7e09024c`; no submitted review was found in the earlier PR audit. Exact-head CI passed, but Unity Mobile Build failed and Security/OSV/Hadolint were startup_failure. Do not treat this as merge-ready.
 - PR #18 remains OPEN / DRAFT, head `ab98b2c3c12274519fbd5d05ffcf88e7ccfbf0f3`; its workflow-only correction requires exact-head execution evidence before acceptance.
 - PR #19's latest recorded head has Policy Gate + CI PASS (run `48789895301`, 44/44 tests); branch protection and specialist approvals remain unverified/manual gates.
@@ -112,3 +112,14 @@ Source reads from `main`:
 ### Next bounded engineering task
 
 Review PR #14's spawn placement algorithm and tests against the verified main-branch defect. Check all spawn/respawn paths, deterministic replay behavior, capacity failure semantics and rollback of player counters/state. Do not merge or mark accepted until exact-head CI and independent simulation review pass.
+
+
+### PR #14 spawn failure-path follow-up
+
+- Added two targeted tests on PR #14 branch `vibe/bot-aim-round-timer-46354e`:
+  - `PlayerJoin_WhenNoValidPlacementExists_RejectsWithoutConsumingIdOrMutatingCount`
+  - `TimedRespawn_WhenNoValidPlacementExists_RemainsDeadWithoutPartialMutation`
+- Test commit: `68fe812b5c9a397701d87b750345538c656fefd0`; phase-log commit: `df9732cac8a104d37e67297b99b14633ad2e2d19`.
+- The tests force all deterministic hashed/grid spawn candidates to be blocked using a temporary test-only AABB, and restore the global obstacle matrix in `finally`. They verify admission counters/ID remain unchanged and timed respawn remains dead without an event or partial player mutation.
+- PR #14 latest head is `df9732cac8a104d37e67297b99b14633ad2e2d19`, still OPEN / DRAFT. Exact-head Actions runs have not appeared yet: CI = NOT RUN / NOT OBSERVED for this SHA. Prior 75/75 result on `e619b302...` does not validate the new tests.
+- Remaining gap: no-valid-placement tests now cover join, timed respawn and round reset separately; however, they use a deliberately mutated global obstacle matrix and are not proof of a production deployment configuration. The fixed production geometry's 16-player safe placement is covered by seeded timer/score/reset tests.
