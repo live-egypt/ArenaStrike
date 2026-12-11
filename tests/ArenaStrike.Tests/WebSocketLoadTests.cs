@@ -69,7 +69,7 @@ namespace ArenaStrike.Tests
                 Assert.That(seenIds.Add(playerId), Is.True, $"Player id {playerId} was reused across reconnect cycles.");
             }
 
-            await WaitForHumansZeroAsync(TimeSpan.FromSeconds(10));
+            await ServerTestHost.WaitForHumansZeroAsync(TimeSpan.FromSeconds(10));
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace ArenaStrike.Tests
                 ws.Dispose();
             }
 
-            await WaitForHumansZeroAsync(TimeSpan.FromSeconds(10));
+            await ServerTestHost.WaitForHumansZeroAsync(TimeSpan.FromSeconds(10));
             await AssertHealthyAsync();
 
             using ClientWebSocket next = await WebSocketTestClient.ConnectAsync();
@@ -123,42 +123,6 @@ namespace ArenaStrike.Tests
             await WebSocketTestClient.SendTextAsync(ws, Wire.EncodeHello(name));
             await WebSocketTestClient.ReceiveUntilTypeAsync(ws, "welcome", TimeSpan.FromSeconds(10));
             return ws;
-        }
-
-        private static async Task WaitForHumansZeroAsync(TimeSpan timeout)
-        {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-            var deadline = DateTime.UtcNow + timeout;
-            while (DateTime.UtcNow < deadline)
-            {
-                try
-                {
-                    string json = await client.GetStringAsync(InfoUri);
-                    if (TryGetHumans(json, out int humans) && humans == 0) return;
-                }
-                catch (Exception) { }
-                await Task.Delay(250);
-            }
-            Assert.Fail($"Ghost players persisted: /api/info humans != 0 within {timeout.TotalSeconds}s.");
-        }
-
-        private static bool TryGetHumans(string json, out int humans)
-        {
-            humans = 0;
-            string needle = "\"humans\":";
-            int idx = json.IndexOf(needle, StringComparison.Ordinal);
-            if (idx < 0) return false;
-            int pos = idx + needle.Length;
-            int acc = 0, digits = 0;
-            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
-            {
-                acc = (acc * 10) + (json[pos] - '0');
-                digits++;
-                pos++;
-            }
-            if (digits == 0) return false;
-            humans = acc;
-            return true;
         }
 
         private static async Task AssertHealthyAsync()

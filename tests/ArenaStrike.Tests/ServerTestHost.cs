@@ -76,6 +76,42 @@ namespace ArenaStrike.Tests
             }
         }
 
+        public static async Task WaitForHumansZeroAsync(TimeSpan timeout)
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            var deadline = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < deadline)
+            {
+                try
+                {
+                    string json = await client.GetStringAsync($"http://127.0.0.1:{Port}/api/info");
+                    if (TryGetHumans(json, out int humans) && humans == 0) return;
+                }
+                catch (Exception) { }
+                Thread.Sleep(250);
+            }
+            Assert.Fail($"Ghost players persisted: /api/info humans != 0 within {timeout.TotalSeconds}s.\nServer output:\n{SnapshotOutput()}");
+        }
+
+        private static bool TryGetHumans(string json, out int humans)
+        {
+            humans = 0;
+            string needle = "\"humans\":";
+            int idx = json.IndexOf(needle, StringComparison.Ordinal);
+            if (idx < 0) return false;
+            int pos = idx + needle.Length;
+            int acc = 0, digits = 0;
+            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+            {
+                acc = (acc * 10) + (json[pos] - '0');
+                digits++;
+                pos++;
+            }
+            if (digits == 0) return false;
+            humans = acc;
+            return true;
+        }
+
         private static void AppendOutput(string? line)
         {
             if (line == null) return;

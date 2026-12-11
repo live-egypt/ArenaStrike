@@ -80,14 +80,28 @@ namespace ArenaStrike.Tests
             return tick;
         }
 
+        /// <summary>
+        /// Accepts both server-initiated close flavors observed against the
+        /// real server: a clean RFC 6455 Close frame, or a TCP reset
+        /// (Kestrel logs "the application aborted the connection" for
+        /// administrative closes such as full-arena and rate-limit).
+        /// </summary>
         public static async Task ExpectServerCloseAsync(WebSocket ws, TimeSpan timeout)
         {
             using var cts = new CancellationTokenSource(timeout);
             var buffer = new byte[8192];
-            while (true)
+            try
             {
-                WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
-                if (result.MessageType == WebSocketMessageType.Close) return;
+                while (true)
+                {
+                    WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+                    if (result.MessageType == WebSocketMessageType.Close) return;
+                }
+            }
+            catch (WebSocketException)
+            {
+                Assert.That(ws.State, Is.Not.EqualTo(WebSocketState.Open),
+                    "A mid-stream WebSocket error while the socket is still open is not a server close.");
             }
         }
     }
