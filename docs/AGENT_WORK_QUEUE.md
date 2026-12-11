@@ -1,7 +1,7 @@
 # ArenaStrike — Agent Work Queue
 
 **Status:** Operational task ledger; no external task dispatch is implied.
-**Updated:** 2026-12-11
+**Updated:** 2026-12-11 (repository recheck)
 **Tracking branch:** `automation/phase3-ops-baseline` (PR #15)
 **Architecture authority:** `docs/DECISIONS.md`
 **Companion:** `docs/PLUGIN_CAPABILITY_MATRIX.md`
@@ -24,7 +24,7 @@
 | AS-ORCH-001 | P0 / IN PROGRESS | Repository Orchestrator | GitHub metadata, PRs, branches, CI; no writes to `main` | None | Current branch/PR/head/review/CI inventory; exact-SHA run links; open blockers | $0; read-only | Maintainer verifies PR disposition |
 | AS-GOV-002 | P0 / BLOCKED | Governance Lead | PR #19 and governance docs only | AS-ORCH-001 | Exact-head Policy Gate + CI evidence; branch-protection and human-review confirmation | $0 | Repository administrator + qualified human reviewer |
 | AS-CI-003 | P0 / BLOCKED | CI/Supply-chain Engineer | Workflow diagnosis only; no suppressions or permission broadening | AS-ORCH-001 | Root cause or GitHub Support evidence for Security, OSV-Scanner and Hadolint startup failures; exact-head rerun | $0 | Security/CI specialist |
-| AS-ARCH-004 | P0 / NOT RUN | Simulation Architect | Read-only Core/world rules and ADR review | AS-GOV-002 | Verified arena dimensions, obstacles, spawn/collision contract and Unity visual boundary; cite source paths/tests | $0 | Deterministic simulation specialist |
+| AS-ARCH-004 | P0 / IN PROGRESS — geometry verified; spawn acceptance open | Simulation Architect | Read-only Core/world rules and ADR review | AS-GOV-002 | Verified arena dimensions, obstacles, spawn/collision contract and Unity visual boundary; cite source paths/tests | $0 | Deterministic simulation specialist |
 | AS-ENV-005 | P1 / BLOCKED | Environment Art Director | Design brief only; no Unity production assets | AS-ARCH-004 | Dimensioned blockout, route/sightline/spawn proposal, visual references and approval record | $0 concept-only; no paid generation | Art Director + gameplay designer |
 | AS-ART-006 | P1 / BLOCKED | Asset Production Lead | Asset manifest and art direction docs | AS-ENV-005 | Stable asset IDs, target budgets, source/provenance plan and owner-approved first batch | $0; numeric ceiling required before paid work | Technical artist + rights reviewer |
 | AS-MESH-007 | P1 / BLOCKED | 3D Asset Specialist | Isolated asset workspace only; no production Unity scene | AS-ART-006 | One editable pilot source + export, dimensions/pivot/scale, topology/UV/material report, license and SHA-256 | No paid generation until explicit ceiling approval | Independent technical artist + rights reviewer |
@@ -38,7 +38,7 @@
 ### Repository and pull requests
 
 - Repository: `live-egypt/ArenaStrike`; default branch: `main`; connected GitHub permissions report push/admin, but no merge or main write was performed in this phase.
-- PR #15: open, draft; head `f9b9876147a62ad4399600710df0b49c4f15cf3f`; base `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #15: open, draft; current head `09caf9bb714f3a6c2bfac07e22b4e57b689ec20`; base `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
 - PR #19: open, draft; head `19204eebd982e7186135504896303efa72dfb1ff`; base `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
 - PR #15 and #19 currently show no submitted reviews and no inline review threads. CodeRabbit comments explicitly say draft PRs were not automatically reviewed; these are not approvals.
 - Branch protection remains BLOCKED / NOT VERIFIED: the prior connected API attempt returned 403; repository rulesets returned empty and do not establish classic protection state.
@@ -74,3 +74,41 @@ The zero-job signature proves these checks did not reach a runner or execute the
 ## Change control
 
 This ledger is a planning/evidence artifact. Updating a task status requires new evidence; merely assigning a tool or starting a provider job does not change status to PASS. Record subsequent changes in a dated phase log and update the roadmap gate table.
+
+## Recheck and source verification — 2026-12-11 (latest connector snapshot)
+
+### Repository / PR inventory
+
+- Repository metadata confirms default branch `main`, repository permissions include admin/push for the connected identity; no main-branch write or merge was performed.
+- Search returned **15 open PRs**: #3, #5–#15, #17, #18, #19. Branch inventory still includes their active heads; no branch was deleted.
+- PR #15 remains OPEN / DRAFT, latest head `09caf9bb714f3a6c2bfac07e22b4e57b689ec20`; PR #19 remains OPEN / DRAFT, head `19204eebd982e7186135504896303efa72dfb1ff`.
+- PR #13 remains OPEN / DRAFT, head `d224420f0835091089e411dd45d872e47b9cd648`. Exact-head CI run `48789613961` passed Build, Test, repository verifier, asset catalog validation and real server/protocol smoke. Nine inline threads remain unresolved; two are resolved/outdated. Open items include test-only localhost scanner context, and preserving accurate claims for the paused-reader test. The current code names it `PausedReader_TickAndPingPongRemainResponsive` and its phase log explicitly says it does not measure queue saturation/DropOldest. Do not resolve threads without the maintainer's recorded disposition.
+- PR #17 remains OPEN / DRAFT, head `3182e71a020933b1ccead045c455b618fde535f4`. Exact-head CI run `48788509982` passed the build/test/verifier/catalog/live smoke job. The recorded 75/75 test evidence is from its code-bearing predecessor `c08ee2566a7926bbf54737ba2d2db5999c55fd7f`, run `48787849552`; the current head adds documentation. Three Origin-test review threads remain unresolved. The exact-origin policy, fail-closed browser allowlist, no-Origin native transport path, and indexed trusted-proxy parsing are present in the source. Actual production proxy CIDRs/origins remain unset and cannot be invented.
+- PR #14 remains OPEN / DRAFT, head `e619b302497eea752d1e18a93149566ff1f34501`. CI run `48788779173` passed the build/test/verifier/catalog/live smoke job. Unity Mobile Build run `48788779233` failed; Unity/device validation is not a pass. Security, OSV-Scanner and Hadolint still show startup_failure.
+- PR #12 remains OPEN and non-draft, head `85519c6a28ae6f5cf218dead34be420f7e09024c`; no submitted review was found in the earlier PR audit. Exact-head CI passed, but Unity Mobile Build failed and Security/OSV/Hadolint were startup_failure. Do not treat this as merge-ready.
+- PR #18 remains OPEN / DRAFT, head `ab98b2c3c12274519fbd5d05ffcf88e7ccfbf0f3`; its workflow-only correction requires exact-head execution evidence before acceptance.
+- PR #19's latest recorded head has Policy Gate + CI PASS (run `48789895301`, 44/44 tests); branch protection and specialist approvals remain unverified/manual gates.
+- The remaining Dependabot and DXF PRs (#3, #5–#11) remain in the open queue; each needs independent exact-head CI, dependency compatibility, and review evidence before disposition.
+
+### Verified Arena Core contract on main base SHA `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`
+
+Source reads from `main`:
+- `src/ArenaStrike.Core/GameConfig.cs` blob `7bb814045793744074ecf282617f05ef60dd3422`: `TickRate=30`, `ArenaWidthCm=4000`, `ArenaHeightCm=3000`; exactly four AABB obstacles:
+  - [1100, 800, 1400, 1200]
+  - [2600, 800, 2900, 1200]
+  - [1100, 1800, 1400, 2200]
+  - [2600, 1800, 2900, 2200]
+- `tests/ArenaStrike.Tests/WorldRulesTests.cs` blob `be109f44325604f8d580e07db91ef5e08cafb3a1`: asserts exactly four obstacles, positive minima, maxima strictly within arena bounds, and positive rectangle extents.
+- `src/ArenaStrike.Core/Simulation.cs` blob `32af01f744bb6774b093c78e0bf92b0cd348dbf7`: player spawn uses deterministic `SpawnPosition(playerId, tick, attempt)`, checks obstacle overlap and 300 cm player separation over eight attempts. However, the current main implementation still increments player ID/count before spawn search and does not fail admission if all attempts are invalid/crowded; respawn similarly falls back to the last candidate. This is **not yet a proven safe spawn contract**.
+- `docs/DECISIONS.md` blob `300786af22ace545de6e946b8819fdc970e71376`: ADR-005 confirms integer centimetres/ticks and deterministic spawn function; ADR-006 confirms server authority/client movement prediction. No new ADR was required for this read-only verification.
+
+### Work-package disposition
+
+- AS-ARCH-004: **IN PROGRESS**. Arena dimensions, tick rate and obstacle bounds are source-verified and covered by `WorldRulesTests`; transactional spawn admission/respawn safety remains open. PR #14 proposes a spawn-placement change and must be reviewed against this defect rather than accepted solely on its green .NET CI.
+- AS-SEC-009: **IN PROGRESS**. PR #17 contains meaningful ingress hardening, but production proxy/origin deployment values, specialist review and unresolved threads remain open.
+- AS-ORCH-001: **IN PROGRESS**. Fifteen open PRs remain; branch hygiene cannot complete until every dependent PR is resolved.
+- AS-CI-003: **BLOCKED**. Security / OSV-Scanner / Hadolint startup failures recur across PR #12, #13, #14, #15, #17 and #19. Multiple PRs and workflow files share the symptom; no jobs are created. This recurrence suggests a repository/workflow-level or GitHub-side pre-job issue, but the root cause is still unproven without the Actions run summary diagnostics.
+
+### Next bounded engineering task
+
+Review PR #14's spawn placement algorithm and tests against the verified main-branch defect. Check all spawn/respawn paths, deterministic replay behavior, capacity failure semantics and rollback of player counters/state. Do not merge or mark accepted until exact-head CI and independent simulation review pass.
