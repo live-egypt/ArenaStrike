@@ -452,6 +452,14 @@ This is a content-production workstream. It does not bypass the current reposito
   UNITY_PASSWORD; Android and iOS jobs were skipped. Security, OSV-Scanner,
   and Hadolint startup failures had no job records/logs; other listed scanners
   passed, while Microsoft Defender was still running at documentation time.
-- Remaining spawn audit: initial player admission and timed respawn still use
-  separate algorithms and require a shared invariant test. Do not infer that
-  those paths are corrected by the round-reset patch.
+- Follow-up deterministic analysis found join and simultaneous respawn could
+  also violate the 300 cm separation rule (tick 1920 reproduced a 35.06 cm
+  pair). A shared FindSpawnPosition allocator now serves join, respawn, and
+  round reset, with obstacle checks, 128 deterministic candidates, and a
+  bounded grid fallback.
+- PASS — CI run 48773158666 on source/test head
+  5f5d5cb1b360618f587658fb3262020f42665c36: Release build, 62/62 tests
+  (including all three 16-player spawn-path regressions), repo invariants,
+  asset catalog validation, and real WebSocket smoke.
+- BLOCKED — Unity EditMode/PlayMode due to absent Unity activation secrets;
+  Android and iOS builds were skipped.
