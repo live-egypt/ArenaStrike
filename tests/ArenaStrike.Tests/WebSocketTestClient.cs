@@ -47,7 +47,7 @@ namespace ArenaStrike.Tests
             Assert.That(timeout, Is.GreaterThan(TimeSpan.Zero), "Timed out waiting for a WebSocket message.");
             using var cts = new CancellationTokenSource(timeout);
             var buffer = new byte[8192];
-            var sb = new StringBuilder();
+            using var message = new MemoryStream();
             while (true)
             {
                 WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
@@ -55,8 +55,24 @@ namespace ArenaStrike.Tests
                 {
                     Assert.Fail($"Server closed the WebSocket connection (status {result.CloseStatus}): {result.CloseStatusDescription}.");
                 }
-                sb.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
-                if (result.EndOfMessage) return sb.ToString();
+
+                if (result.MessageType != WebSocketMessageType.Text)
+                {
+                    Assert.Fail($"Expected a text WebSocket message, received {result.MessageType}.");
+                }
+
+                message.Write(buffer, 0, result.Count);
+                if (message.Length > 1024 * 1024)
+                {
+                    Assert.Fail("WebSocket test message exceeded the 1 MiB safety limit.");
+                }
+
+                if (result.EndOfMessage)
+                {
+                    // Decode only after complete-message reassembly: a UTF-8
+                    // code point is allowed to cross RFC 6455 frame boundaries.
+                    return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                }
             }
         }
 
