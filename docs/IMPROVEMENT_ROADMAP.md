@@ -442,3 +442,15 @@ This is a content-production workstream. It does not bypass the current reposito
 - Current content-production blockers: verified arena contract, approved art direction and asset list, numeric generation cost ceiling, Unity license configuration, and independent rights/technical-art/mobile QA.
 - No paid generation, purchase, fabrication, merge, deployment or release was performed or authorized in this phase.
 - Next bounded work package: diagnose the exact-head workflow startup failures using GitHub's run UI/support diagnostics while preserving all checks; in parallel, continue the read-only PR/branch disposition audit.
+
+
+## Repository and arena revalidation — 2026-12-11
+
+- Latest repository search returned 15 open PRs (#3, #5–#15, #17–#19); branch cleanup is not safe until every active PR is dispositioned.
+- The current Core source on the PR base snapshot confirms a 30 Hz, 40 m × 30 m arena and four AABB cover blocks. `WorldRulesTests` validates their count and bounds.
+- The current `Simulation.TryAddPlayer` / respawn path still falls back to the last attempted spawn candidate if all eight attempts are blocked or crowded; player ID/count are advanced before admission is proven. Treat spawn/respawn placement as an open correctness defect, not as a fully verified world contract. PR #14 is under review for this scope.
+- PR #13's live WebSocket CI is green on its current head, but seven of nine review threads remain unresolved. Its paused-reader test correctly documents responsiveness only, not outbound queue saturation.
+- PR #17's exact-head .NET CI is green and its ingress implementation includes exact browser Origin matching and indexed trusted-proxy configuration parsing. Four of six review threads remain unresolved; production proxy CIDRs and browser origins are still unknown and must not be guessed.
+- PR #14's .NET CI is green, but its Unity Mobile Build failed. This does not validate Unity/IL2CPP or mobile devices.
+- Security, OSV-Scanner and Hadolint startup failures recur across several independent PR heads with no jobs/logs exposed. Root cause remains unknown; no checks have been disabled or weakened.
+- Next engineering gate: review PR #14 spawn/respawn transactional semantics and invariants before any room blockout or asset production work that assumes safe spawn zones.
