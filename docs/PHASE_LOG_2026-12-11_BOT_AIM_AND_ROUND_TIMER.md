@@ -227,3 +227,12 @@ that deterministic Core tests cannot see:
 - Exact-head CI: **NOT YET OBSERVED** at the time this entry was written. No test pass is claimed for this commit until the GitHub Actions run associated with this exact SHA completes.
 - Unity EditMode/PlayMode and Android/iOS remain blocked by the missing Unity activation secrets. Security/OSV-Scanner/Hadolint startup failures remain independent blockers.
 - Acceptance remains open until exact-head CI passes and a deterministic-simulation reviewer checks the new failure-path coverage.
+
+
+## Timer-reset failure/retry regression coverage — 2026-12-11
+
+- Added `TimerRoundReset_WhenPlacementFails_RetriesAtNextDurationBoundary` to `AimAndRoundTimerTests.cs`.
+- The test forces all deterministic spawn candidates to fail at the first timer boundary, then asserts the tick remains monotonic, player positions and projectiles are preserved, and no `RoundReset` event is emitted.
+- It restores the original obstacle geometry, advances to the next duration boundary, and asserts exactly one reset event, projectile cleanup, and safe/separated spawn positions.
+- This makes the existing retry policy explicit: a failed timer reset is retried at the next `MatchDurationTicks` boundary; the additional delay can therefore be one full match duration (currently 180 seconds).
+- Commit: pending exact-head CI. No test result is claimed until Actions completes on the resulting PR head.
