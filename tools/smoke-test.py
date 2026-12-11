@@ -106,12 +106,27 @@ def ws_recv_frame(sock, timeout=5):
     return opcode, payload
 
 def ws_expect_close(sock, label):
-    try:
-        opcode, _ = ws_recv_frame(sock, timeout=3)
-    except (EOFError, ConnectionResetError) as exc:
-        fail(f"{label}: connection ended without a close frame: {exc}")
-    if opcode != 0x8:
-        fail(f"{label}: expected WebSocket close frame, got opcode {opcode}")
+    # A joined client may already have queued world snapshots when it starts
+    # closing. Those text frames are valid in-flight data, not a failed
+    # handshake; consume them until the server's close response arrives.
+    deadline = time.monotonic() + 3
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            fail(f"{label}: timed out waiting for close frame")
+        try:
+            opcode, payload = ws_recv_frame(sock, timeout=remaining)
+        except (EOFError, ConnectionResetError, socket.timeout) as exc:
+            fail(f"{label}: connection ended or timed out before close frame: {exc}")
+        if opcode == 0x8:
+            return
+        if opcode == 0x1:
+            try:
+                payload.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                fail(f"{label}: server sent invalid UTF-8 before close: {exc}")
+            continue
+        fail(f"{label}: expected text data or close frame, got opcode {opcode}")
 
 def ws_expect_rejected(sock, label):
     # RFC 6455 implementations may send a close frame or abort an invalid
