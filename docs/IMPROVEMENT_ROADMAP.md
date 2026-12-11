@@ -432,3 +432,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Agent orchestration and evidence queue — 2026-12-11
+
+- The operational work queue is maintained in `docs/AGENT_WORK_QUEUE.md`; the provider/tool capability inventory remains in `docs/PLUGIN_CAPABILITY_MATRIX.md`.
+- Queue status is evidence-driven: assigning a role or starting a provider job does not count as acceptance. Each task records owner role, scoped paths, dependencies, outputs, cost approval, independent review and evidence.
+- Current P0 blockers: full open-PR disposition, administrator verification of branch protection, and startup-failure diagnostics for Security / OSV-Scanner / Hadolint. Exact-head CI and successful scanner execution are separate gates.
+- Current content-production blockers: verified arena contract, approved art direction and asset list, numeric generation cost ceiling, Unity license configuration, and independent rights/technical-art/mobile QA.
+- No paid generation, purchase, fabrication, merge, deployment or release was performed or authorized in this phase.
+- Next bounded work package: diagnose the exact-head workflow startup failures using GitHub's run UI/support diagnostics while preserving all checks; in parallel, continue the read-only PR/branch disposition audit.
