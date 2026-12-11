@@ -328,7 +328,7 @@ namespace ArenaStrike.Core
             Vec2[] resetPositions = new Vec2[GameConfig.MaxPlayers];
             for (int i = 0; i < state.PlayerCount; i++)
             {
-                if (!TryFindRoundSpawnPosition(state, i, state.Players[i].Id, out resetPositions[i]))
+                if (!TryFindRoundSpawnPosition(state, resetPositions, i, state.Players[i].Id, out resetPositions[i]))
                     return false;
             }
 
@@ -357,7 +357,7 @@ namespace ArenaStrike.Core
         // Candidate checks inspect the positions already resolved for this reset.
         // The temporary array makes placement transactional: no partial state
         // mutation occurs if the map cannot fit every active player safely.
-        private static bool TryFindRoundSpawnPosition(GameState state, int playerIndex, int playerId, out Vec2 position)
+        private static bool TryFindRoundSpawnPosition(GameState state, Vec2[] assignedPositions, int playerIndex, int playerId, out Vec2 position)
         {
             const long minSeparationSq = 300L * 300L;
             position = default(Vec2);
@@ -371,7 +371,7 @@ namespace ArenaStrike.Core
                 bool crowded = false;
                 for (int j = 0; j < playerIndex; j++)
                 {
-                    if (Vec2.DistanceSquared(candidate, state.Players[j].Position()) < minSeparationSq)
+                    if (Vec2.DistanceSquared(candidate, assignedPositions[j]) < minSeparationSq)
                     {
                         crowded = true;
                         break;
