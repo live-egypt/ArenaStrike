@@ -132,3 +132,12 @@ Review PR #14's spawn placement algorithm and tests against the verified main-br
 - Security `48808301921`, OSV-Scanner `48808306567`, Hadolint `48808304431`: STARTUP_FAILURE; Jobs API returned empty job lists for all three.
 - PSScriptAnalyzer `48808299194`, Codacy `48808299197`, OSSAR `48808299320`: SUCCESS (execution only). Bearer, DevSkim, MobSF, Bandit, Syft and Defender were queued/in progress at last observation.
 - The two new no-valid-placement regression tests are present in commit `68fe812b5c9a397701d87b750345538c656fefd0`; the current head also includes phase-log commit `df9732c...`. CI remains pending on the exact current head.
+
+
+### PR #14 compile-failure correction — 2026-12-11
+
+- The first exact-head CI attempt on `df9732cac8a104d37e67297b99b14633ad2e2d19`, run `48808299257`, **FAIL**: Build reported `CS1519` at line 463 and `CS1513` at line 546 in `AimAndRoundTimerTests.cs`. Test/verify/smoke steps were skipped.
+- Root cause: the two newly added test methods were inserted after the fixture's closing brace, outside the test class. This was an insertion-boundary error in the test file, not a production simulation defect.
+- Corrected the brace placement so both tests are members of `AimAndRoundTimerTests`. Fix commit: `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
+- Re-read the file from GitHub after the correction: both test method names occur once and the file ends with the expected method/class/namespace braces.
+- Exact-head Actions for `bf75cf63...`: **NOT YET OBSERVED** at last check; no CI pass is claimed. The previous failed run remains recorded and is not overwritten.
