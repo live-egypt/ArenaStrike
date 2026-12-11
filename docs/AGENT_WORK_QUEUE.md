@@ -1,0 +1,246 @@
+# ArenaStrike — Agent Work Queue
+
+**Status:** Operational task ledger; no external task dispatch is implied.
+**Updated:** 2026-12-11 (spawn failure-path follow-up)
+**Tracking branch:** `automation/phase3-ops-baseline` (PR #15)
+**Architecture authority:** `docs/DECISIONS.md`
+**Companion:** `docs/PLUGIN_CAPABILITY_MATRIX.md`
+
+## Operating rules
+
+- This file is the single task queue for agent/plugin work. The capability matrix describes tool fit; it does not authorize invoking every provider.
+- One active bounded work package at a time unless tasks have independent outputs and non-overlapping paths.
+- Owners below are accountable roles, not claims that a named person or external provider accepted an assignment.
+- Provider availability, license, endpoint/schema, credits, estimated cost and output rights must be checked before use.
+- Cost ceiling is **USD 0 until the project owner explicitly approves a numeric ceiling**. No paid generation, purchases, fabrication, or hosted jobs are authorized.
+- External outputs are untrusted. A different reviewer must accept them; the producer cannot self-approve.
+- No task may change Core/server authority, protocol, dependencies, infrastructure, secrets, deployment or release without the required ADR and human authorization.
+- Evidence must identify exact source SHA, asset checksum, command, result and date. Use PASS / FAIL / BLOCKED / NOT RUN.
+
+## Queue
+
+| ID | Priority / status | Accountable role | Scope / allowed paths | Dependencies | Deliverable and acceptance evidence | Cost / approval | Independent review |
+|---|---|---|---|---|---|---|---|
+| AS-ORCH-001 | P0 / IN PROGRESS | Repository Orchestrator | GitHub metadata, PRs, branches, CI; no writes to `main` | None | Current branch/PR/head/review/CI inventory; exact-SHA run links; open blockers | $0; read-only | Maintainer verifies PR disposition |
+| AS-GOV-002 | P0 / BLOCKED | Governance Lead | PR #19 and governance docs only | AS-ORCH-001 | Exact-head Policy Gate + CI evidence; branch-protection and human-review confirmation | $0 | Repository administrator + qualified human reviewer |
+| AS-CI-003 | P0 / BLOCKED | CI/Supply-chain Engineer | Workflow diagnosis only; no suppressions or permission broadening | AS-ORCH-001 | Root cause or GitHub Support evidence for Security, OSV-Scanner and Hadolint startup failures; exact-head rerun | $0 | Security/CI specialist |
+| AS-ARCH-004 | P0 / IN PROGRESS — geometry verified; spawn acceptance open | Simulation Architect | Read-only Core/world rules and ADR review | AS-GOV-002 | Verified arena dimensions, obstacles, spawn/collision contract and Unity visual boundary; cite source paths/tests | $0 | Deterministic simulation specialist |
+| AS-ENV-005 | P1 / BLOCKED | Environment Art Director | Design brief only; no Unity production assets | AS-ARCH-004 | Dimensioned blockout, route/sightline/spawn proposal, visual references and approval record | $0 concept-only; no paid generation | Art Director + gameplay designer |
+| AS-ART-006 | P1 / BLOCKED | Asset Production Lead | Asset manifest and art direction docs | AS-ENV-005 | Stable asset IDs, target budgets, source/provenance plan and owner-approved first batch | $0; numeric ceiling required before paid work | Technical artist + rights reviewer |
+| AS-MESH-007 | P1 / BLOCKED | 3D Asset Specialist | Isolated asset workspace only; no production Unity scene | AS-ART-006 | One editable pilot source + export, dimensions/pivot/scale, topology/UV/material report, license and SHA-256 | No paid generation until explicit ceiling approval | Independent technical artist + rights reviewer |
+| AS-UNITY-008 | P1 / BLOCKED | Unity Integration Engineer | Disposable validation project/scene only | AS-MESH-007; Unity license configured by maintainer | Import log, prefab candidate, editor test results, Android IL2CPP/iOS and device evidence | $0; no license secrets shared in chat | Unity/mobile specialist + QA |
+| AS-SEC-009 | P0 / IN PROGRESS | Security Lead | Read-only workflow/dependency/source review | AS-ORCH-001 | Finding ledger with exact evidence and remediation; no scanner suppressions | $0 | Independent security specialist |
+| AS-OPS-010 | P1 / NOT RUN | Operations Engineer | Documentation and read-only diagnostics | AS-CI-003; hosting topology supplied by owner | WSS/proxy/origin/rate-limit/observability/incident evidence; no guessed CIDRs/origins | $0; no infrastructure changes | SRE/security specialist |
+| AS-RELEASE-011 | P0 / BLOCKED | Human Maintainer | Release checklist only | All P0/P1 gates | Explicit human release authorization and immutable image digest evidence | Not applicable | Owner + required specialists |
+
+## Current evidence snapshot — 2026-12-11
+
+### Repository and pull requests
+
+- Repository: `live-egypt/ArenaStrike`; default branch: `main`; connected GitHub permissions report push/admin, but no merge or main write was performed in this phase.
+- PR #15: open, draft; current head `09caf9bb714f3a6c2bfac07e22b4e57b689ec20`; base `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #19: open, draft; head `19204eebd982e7186135504896303efa72dfb1ff`; base `main` at `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #15 and #19 currently show no submitted reviews and no inline review threads. CodeRabbit comments explicitly say draft PRs were not automatically reviewed; these are not approvals.
+- Branch protection remains BLOCKED / NOT VERIFIED: the prior connected API attempt returned 403; repository rulesets returned empty and do not establish classic protection state.
+
+### Exact-head CI
+
+| PR / head | Check | Result | Evidence |
+|---|---|---|---|
+| #15 / `f9b9876147a62ad4399600710df0b49c4f15cf3f` | CI build/test/invariants/catalog/real protocol smoke | PASS | Run 189 / ID `48802370787`; job `build-test-verify-smoke` completed successfully |
+| #15 / same | Bandit, Bearer, Syft, PSScriptAnalyzer, OSSAR, MobSF, Codacy, DevSkim, Defender | PASS (execution only) | Runs `48802370869`, `48802370911`, `48802371280`, `48802371004`, `48802370689`, `48802370888`, `48802370849`, `48802370655`, `48802370918` |
+| #15 / same | Security, OSV-Scanner, Hadolint | BLOCKED | Runs `48802376402`, `48802378411`, `48802374286`; each is `startup_failure` and the Jobs API returns zero jobs. No job logs exist through the connector; root cause is unknown. |
+| #19 / `19204eebd982e7186135504896303efa72dfb1ff` | CI + Policy Gate + workflow YAML validation | PASS | Run ID `48789895301`; 44/44 tests, verifier, catalog, real server/WebSocket smoke, Policy Gate, and 25 workflow YAML files |
+| #19 / same | Security, OSV-Scanner, Hadolint | BLOCKED | Runs `48789895203` is not a security workflow; Security workflow startup issue was observed on PR #15; OSV `48789901848` and Hadolint `48789899681` each have zero jobs. Do not infer their root cause. |
+
+The zero-job signature proves these checks did not reach a runner or execute their steps. It does **not** prove a YAML defect, runner defect, GitHub outage, or repository misconfiguration. Inspect the Actions run page in GitHub UI for any workflow-level diagnostic; if no diagnostic is shown, capture run IDs and timestamps for GitHub Support. Do not add `continue-on-error`, remove checks, or weaken permissions as a workaround.
+
+### Asset / Unity evidence
+
+- Asset catalog metadata is not production asset evidence.
+- No asset generation, model export, Unity import, Android/iOS build, or physical-device test was performed in this phase.
+- Unity activation secrets are not requested or read. Unity Editor/mobile validation remains BLOCKED until the authorized maintainer configures them in GitHub.
+- Paid generation remains unauthorized; provider-specific endpoint, schema, credits and cost have not been approved.
+
+## Immediate execution order
+
+1. Complete the full open-PR and branch disposition audit; do not delete active PR branches.
+2. Obtain administrator confirmation of branch protection and required human reviews.
+3. Diagnose startup-failure workflow-level errors from the GitHub Actions UI / Support; retain the checks unchanged.
+4. Verify the arena contract from Core source and tests before authoring any room geometry.
+5. Obtain written art-direction, first-batch and numeric cost-ceiling approval before any paid asset generation.
+6. Run one pilot asset through independent geometry, provenance and Unity acceptance before any batch expansion.
+
+## Change control
+
+This ledger is a planning/evidence artifact. Updating a task status requires new evidence; merely assigning a tool or starting a provider job does not change status to PASS. Record subsequent changes in a dated phase log and update the roadmap gate table.
+
+## Recheck and source verification — 2026-12-11 (latest connector snapshot)
+
+### Repository / PR inventory
+
+- Repository metadata confirms default branch `main`, repository permissions include admin/push for the connected identity; no main-branch write or merge was performed.
+- Search returned **15 open PRs**: #3, #5–#15, #17, #18, #19. Branch inventory still includes their active heads; no branch was deleted.
+- PR #15 remains OPEN / DRAFT, latest head `09caf9bb714f3a6c2bfac07e22b4e57b689ec20`; PR #19 remains OPEN / DRAFT, head `19204eebd982e7186135504896303efa72dfb1ff`.
+- PR #13 remains OPEN / DRAFT, head `d224420f0835091089e411dd45d872e47b9cd648`. Exact-head CI run `48789613961` passed Build, Test, repository verifier, asset catalog validation and real server/protocol smoke. Seven of nine inline threads remain unresolved; two are resolved/outdated. Open items include test-only localhost scanner context, and preserving accurate claims for the paused-reader test. The current code names it `PausedReader_TickAndPingPongRemainResponsive` and its phase log explicitly says it does not measure queue saturation/DropOldest. Do not resolve threads without the maintainer's recorded disposition.
+- PR #17 remains OPEN / DRAFT, head `3182e71a020933b1ccead045c455b618fde535f4`. Exact-head CI run `48788509982` passed the build/test/verifier/catalog/live smoke job. The recorded 75/75 test evidence is from its code-bearing predecessor `c08ee2566a7926bbf54737ba2d2db5999c55fd7f`, run `48787849552`; the current head adds documentation. Four of six Origin-test review threads remain unresolved; two are resolved. The exact-origin policy, fail-closed browser allowlist, no-Origin native transport path, and indexed trusted-proxy parsing are present in the source. Actual production proxy CIDRs/origins remain unset and cannot be invented.
+- PR #14 remains OPEN / DRAFT, latest head `df9732cac8a104d37e67297b99b14633ad2e2d19`. Its prior code-bearing head `e619b302497eea752d1e18a93149566ff1f34501` passed .NET CI run `48788779173` (75/75 NUnit); Unity Mobile Build run `48788779233` failed. Two additional failure-path tests were committed (`68fe812b5c9a397701d87b750345538c656fefd0`) for join and timed-respawn no-valid-placement semantics; phase-log update is `df9732c...`. **Exact-head CI for `df9732c...` has not appeared yet.** Unity/device validation remains unpassed. Security, OSV-Scanner and Hadolint still show startup_failure.
+- PR #12 remains OPEN and non-draft, head `85519c6a28ae6f5cf218dead34be420f7e09024c`; no submitted review was found in the earlier PR audit. Exact-head CI passed, but Unity Mobile Build failed and Security/OSV/Hadolint were startup_failure. Do not treat this as merge-ready.
+- PR #18 remains OPEN / DRAFT, head `ab98b2c3c12274519fbd5d05ffcf88e7ccfbf0f3`; its workflow-only correction requires exact-head execution evidence before acceptance.
+- PR #19's latest recorded head has Policy Gate + CI PASS (run `48789895301`, 44/44 tests); branch protection and specialist approvals remain unverified/manual gates.
+- The remaining Dependabot and DXF PRs (#3, #5–#11) remain in the open queue; each needs independent exact-head CI, dependency compatibility, and review evidence before disposition.
+
+### Verified Arena Core contract on main base SHA `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`
+
+Source reads from `main`:
+- `src/ArenaStrike.Core/GameConfig.cs` blob `7bb814045793744074ecf282617f05ef60dd3422`: `TickRate=30`, `ArenaWidthCm=4000`, `ArenaHeightCm=3000`; exactly four AABB obstacles:
+  - [1100, 800, 1400, 1200]
+  - [2600, 800, 2900, 1200]
+  - [1100, 1800, 1400, 2200]
+  - [2600, 1800, 2900, 2200]
+- `tests/ArenaStrike.Tests/WorldRulesTests.cs` blob `be109f44325604f8d580e07db91ef5e08cafb3a1`: asserts exactly four obstacles, positive minima, maxima strictly within arena bounds, and positive rectangle extents.
+- `src/ArenaStrike.Core/Simulation.cs` blob `32af01f744bb6774b093c78e0bf92b0cd348dbf7`: player spawn uses deterministic `SpawnPosition(playerId, tick, attempt)`, checks obstacle overlap and 300 cm player separation over eight attempts. However, the current main implementation still increments player ID/count before spawn search and does not fail admission if all attempts are invalid/crowded; respawn similarly falls back to the last candidate. This is **not yet a proven safe spawn contract**.
+- `docs/DECISIONS.md` blob `300786af22ace545de6e946b8819fdc970e71376`: ADR-005 confirms integer centimetres/ticks and deterministic spawn function; ADR-006 confirms server authority/client movement prediction. No new ADR was required for this read-only verification.
+
+### Work-package disposition
+
+- AS-ARCH-004: **IN PROGRESS**. Arena dimensions, tick rate and obstacle bounds are source-verified and covered by `WorldRulesTests`; transactional spawn admission/respawn safety remains open. PR #14 proposes a spawn-placement change and must be reviewed against this defect rather than accepted solely on its green .NET CI.
+- AS-SEC-009: **IN PROGRESS**. PR #17 contains meaningful ingress hardening, but production proxy/origin deployment values, specialist review and unresolved threads remain open.
+- AS-ORCH-001: **IN PROGRESS**. Fifteen open PRs remain; branch hygiene cannot complete until every dependent PR is resolved.
+- AS-CI-003: **BLOCKED**. Security / OSV-Scanner / Hadolint startup failures recur across PR #12, #13, #14, #15, #17 and #19. Multiple PRs and workflow files share the symptom; no jobs are created. This recurrence suggests a repository/workflow-level or GitHub-side pre-job issue, but the root cause is still unproven without the Actions run summary diagnostics.
+
+### Next bounded engineering task
+
+Review PR #14's spawn placement algorithm and tests against the verified main-branch defect. Check all spawn/respawn paths, deterministic replay behavior, capacity failure semantics and rollback of player counters/state. Do not merge or mark accepted until exact-head CI and independent simulation review pass.
+
+
+### PR #14 spawn failure-path follow-up
+
+- Added two targeted tests on PR #14 branch `vibe/bot-aim-round-timer-46354e`:
+  - `PlayerJoin_WhenNoValidPlacementExists_RejectsWithoutConsumingIdOrMutatingCount`
+  - `TimedRespawn_WhenNoValidPlacementExists_RemainsDeadWithoutPartialMutation`
+- Test commit: `68fe812b5c9a397701d87b750345538c656fefd0`; phase-log commit: `df9732cac8a104d37e67297b99b14633ad2e2d19`.
+- The tests force all deterministic hashed/grid spawn candidates to be blocked using a temporary test-only AABB, and restore the global obstacle matrix in `finally`. They verify admission counters/ID remain unchanged and timed respawn remains dead without an event or partial player mutation.
+- PR #14 latest head is `df9732cac8a104d37e67297b99b14633ad2e2d19`, still OPEN / DRAFT. Exact-head Actions runs have not appeared yet: CI = NOT RUN / NOT OBSERVED for this SHA. Prior 75/75 result on `e619b302...` does not validate the new tests.
+- Remaining gap: no-valid-placement tests now cover join, timed respawn and round reset separately; however, they use a deliberately mutated global obstacle matrix and are not proof of a production deployment configuration. The fixed production geometry's 16-player safe placement is covered by seeded timer/score/reset tests.
+
+
+### Exact-head Actions follow-up — PR #14 `df9732cac8a104d37e67297b99b14633ad2e2d19`
+
+- CI run `48808299257`: QUEUED at the latest observation; no PASS is claimed yet.
+- Unity Mobile Build run `48808299515`: FAIL at the explicit Unity Personal secret preflight. The job log proves `tools/build-core-dll.sh` succeeded (0 warnings, 0 errors), then reported `HAS_UNITY_LICENSE=false`, `HAS_UNITY_EMAIL=false`, `HAS_UNITY_PASSWORD=false`. Unity EditMode/PlayMode was skipped; Android and iOS jobs were skipped. This is an environment configuration block, not a C# compile failure.
+- Security `48808301921`, OSV-Scanner `48808306567`, Hadolint `48808304431`: STARTUP_FAILURE; Jobs API returned empty job lists for all three.
+- PSScriptAnalyzer `48808299194`, Codacy `48808299197`, OSSAR `48808299320`: SUCCESS (execution only). Bearer, DevSkim, MobSF, Bandit, Syft and Defender were queued/in progress at last observation.
+- The two new no-valid-placement regression tests are present in commit `68fe812b5c9a397701d87b750345538c656fefd0`; the current head also includes phase-log commit `df9732c...`. CI remains pending on the exact current head.
+
+
+### PR #14 compile-failure correction — 2026-12-11
+
+- The first exact-head CI attempt on `df9732cac8a104d37e67297b99b14633ad2e2d19`, run `48808299257`, **FAIL**: Build reported `CS1519` at line 463 and `CS1513` at line 546 in `AimAndRoundTimerTests.cs`. Test/verify/smoke steps were skipped.
+- Root cause: the two newly added test methods were inserted after the fixture's closing brace, outside the test class. This was an insertion-boundary error in the test file, not a production simulation defect.
+- Corrected the brace placement so both tests are members of `AimAndRoundTimerTests`. Fix commit: `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
+- Re-read the file from GitHub after the correction: both test method names occur once and the file ends with the expected method/class/namespace braces.
+- Exact-head Actions for `bf75cf63...`: **NOT YET OBSERVED** at last check; no CI pass is claimed. The previous failed run remains recorded and is not overwritten.
+
+
+## Exact-head recheck and agent workflow — 2026-12-11 18:03 UTC
+
+### Repository snapshot
+- Default branch: `main`; base commit currently recorded for this PR family: `7cffd78b8495eaf6910969fd2b7e4353e3fe4917` (commit message: harden repository with LFS rules, SECURITY policy and locked mode).
+- PR #14: OPEN / DRAFT, branch `vibe/bot-aim-round-timer-46354e`, exact head `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
+- PR #15 tracking branch: `automation/phase3-ops-baseline`, parent before this documentation batch `82a20540ae312dbf53f42498df2d66d418f83dbe`.
+- PR #13: OPEN / DRAFT, head `d224420f0835091089e411dd45d872e47b9cd648`; 7/9 review threads unresolved.
+- PR #17: OPEN / DRAFT, head `3182e71a020933b1ccead045c455b618fde535f4`; 6/6 review threads currently unresolved (earlier snapshot recorded 4/6; recheck is authoritative).
+- PR #19: OPEN / DRAFT, head `19204eebd982e7186135504896303efa72dfb1ff`.
+- This is a targeted PR recheck, not a fresh exhaustive inventory of every open PR. No merge, main write, branch deletion or deployment occurred.
+
+### PR #14 exact-head evidence
+- **PASS — CI run 48808691714**, exact SHA `bf75cf63d5893bc8003815e3a191c2b17412f9a0`: job `build-test-verify-smoke` succeeded. Actual log: Release build succeeded with 0 warnings / 0 errors; NUnit test run succeeded with **77 total tests**; repository invariant verification, asset catalog validation and real Kestrel/WebSocket smoke steps all succeeded.
+- **FAIL / BLOCKED — Unity Mobile Build run 48808691573**: Core DLL build succeeded (0 warnings / 0 errors), then activation preflight failed because `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` are not configured. EditMode/PlayMode did not run; Android and iOS jobs were skipped. No secret values were accessed.
+- **BLOCKED — Security run 48808698873, OSV-Scanner 48808694064, Hadolint 48808696228**: completed as `startup_failure`; Jobs API returned zero jobs for each. Root cause remains unknown; do not weaken or disable these workflows.
+- **PASS (execution only)**: PSScriptAnalyzer 48808691713, Bearer 48808691702, MobSF 48808691778, DevSkim 48808691735, Bandit 48808691724, OSSAR 48808691711, Codacy 48808691729, Anchore Syft 48808691710, Microsoft Defender 48808691706. A successful scanner run is not equivalent to zero findings or specialist approval; inspect artifacts/findings before closure.
+- The earlier compile failure on SHA `df9732cac8a104d37e67297b99b14633ad2e2d19` remains recorded as FAIL; it is superseded for current source verification by the successful exact-head run above, not erased.
+
+### Agent and workflow execution contract
+Use role-based agents as accountable work functions, not as claims of external human/provider assignment:
+1. **Repository Orchestrator** — read branch/PR/head/review/CI; select one bounded work package; verify exact SHA before and after work; never merge.
+2. **Core/Simulation Engineer** — inspect deterministic integer-only state transitions and spawn/respawn invariants; no Unity, sockets, wall clock or new dependencies in Core.
+3. **Network/Ingress Engineer** — inspect real WebSocket lifecycle, Origin and trusted-proxy policy; never invent deployment CIDRs/origins.
+4. **Unity/Mobile Engineer** — validate import, EditMode/PlayMode, IL2CPP and devices only when licensed runner/device evidence exists.
+5. **Security/Supply-chain Engineer** — inspect scanner outputs and startup diagnostics; never suppress findings or loosen permissions to force green.
+6. **QA/Performance Engineer** — maintain adversarial protocol, determinism, load/soak and device test evidence.
+7. **Documentation Steward** — update this queue, roadmap and dated phase log from verified evidence only.
+8. **Independent Reviewer / Human Maintainer** — accept/reject findings and authorize protected actions; producer cannot self-approve.
+
+Required hand-off for every work package: `Task ID → exact base/head SHA → allowed paths → preconditions → implementation/test owner → independent reviewer → CI run IDs/artifacts → PASS/FAIL/BLOCKED/NOT RUN → rollback/next gate`.
+Execution order: repository snapshot → architecture/security gate → one bounded change → local/CI tests → independent review → documentation → maintainer disposition. Parallelize only independent read-only investigations or disjoint documentation paths. Do not chain dependent stages while a required gate is blocked.
+
+### Current work-package updates
+- AS-ARCH-004: IN PROGRESS. PR #14 now has exact-head .NET CI PASS and the join/respawn failure-path tests are included in the 77-test run; independent deterministic-simulation review, replay cross-runtime, Unity/IL2CPP and device validation remain open.
+- AS-CI-003: BLOCKED. Three scanner workflows still fail before job creation on PR #14; root cause is unknown.
+- AS-SEC-009: IN PROGRESS. PR #17 still has unresolved Origin review threads; production ingress values and specialist review are not evidenced.
+- AS-ORCH-001: IN PROGRESS. This snapshot does not close the full open-PR inventory or branch-protection audit.
+- AS-UNITY-008: BLOCKED. Unity activation preflight prevents Editor tests and mobile builds.
+- AS-RELEASE-011: BLOCKED. No release or deployment authorization.
+
+### Acceptance criteria and next step
+Do not mark PR #14 accepted or ready to merge from the .NET green check alone. Obtain independent simulation review; inspect current scanner artifacts/findings and the workflow-level startup diagnostics; preserve unresolved PR #13/#17 review threads until each has a documented disposition. Keep all PRs draft and do not merge.
+
+
+## Live connector recheck — 2026-12-11
+
+- AS-ORCH-001: **PASS (read-only snapshot)**. PR #15 is OPEN/DRAFT at head `d0a7d8f30fcd299b7172c8e40d703d16118c0cf9`; exact-head CI run `48829231621` succeeded. No submitted PR review or inline review threads were returned. No merge/main write.
+- AS-CI-003: **BLOCKED**. Security, OSV-Scanner and Hadolint each ended `startup_failure` on PR #15 exact head; root cause is unknown and must be investigated from workflow-level diagnostics.
+- AS-SEC-009: **IN PROGRESS / PARTIAL**. Four NuGet versions were checked through OSV and returned no advisories; this does not replace full dependency inventory, scanner findings review, SAST or specialist approval.
+- AS-MESH-007: **BLOCKED**. QtMesh ArenaStrike project has no scan data (zero scanned files, no timestamp). No asset model is available or accepted.
+- AS-UNITY-008: **BLOCKED**. No Unity execution in this session; current PR #14 Unity Mobile run `48829665535` failed. Inspect its job logs and licensing preflight; do not claim Editor tests or mobile builds.
+- Spline: connected Free account, no scene created. Thrixel: connected Free account with displayed 500 cubes, but no job submitted because cost ceiling is USD 0. CodeAgent Mobile: no sessions; managed agents available; wallet USD 0.50; no task dispatched.
+- No paid generation, fabrication, purchases, wallet-backed agent work, Figma edits, Unity import, scan, merge, deployment or release was performed.
+
+
+### Diagnostic refinement — 2026-12-11
+- Unity Mobile run `48829665535` job `150140312713`: Core DLL build PASS; activation preflight FAIL because the Actions secret-presence checks report `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Editor tests and Android/iOS jobs did not run. No secret values were read.
+- PR #15 Security/OSV-Scanner/Hadolint startup runs `48829234880`, `48829238810`, `48829236978` expose zero jobs and no logs through the available API. Root cause remains UNKNOWN; keep BLOCKED.
+
+
+## Exact-head refresh — 2026-12-11 20:42 UTC
+
+This section supersedes older status statements for the same PRs where the head SHA differs. Historical failures remain historical evidence.
+
+### Repository / PR snapshot
+- Default branch `main`; current PR base remains `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- PR #14 OPEN/DRAFT, branch `vibe/bot-aim-round-timer-46354e`, HEAD `97352efc448724794bdfd9c8e316b05c9795bb26`.
+- PR #15 OPEN/DRAFT, branch `automation/phase3-ops-baseline`, HEAD before this batch `78f4e251c4189a162866c5533c001e9cc69cdc6c`.
+- PR #17 OPEN/DRAFT, branch `vibe/ingress-hardening-perf-guard-c96f9b`, HEAD `e98a7e8155a7ebfd6fded1f7810c8b6518a3facb`.
+- PR #13 and #19 remain OPEN/DRAFT at last queried heads `d224420f0835091089e411dd45d872e47b9cd648` and `19204eebd982e7186135504896303efa72dfb1ff`. Targeted recheck only; not a complete inventory of all open PRs.
+- No merge, main write, branch deletion, deployment or secret change.
+
+### New exact-head evidence
+- **PR #14 .NET CI PASS** — run `48829665627`, job `150140312004`, exact HEAD `97352efc448724794bdfd9c8e316b05c9795bb26`: Release build 0 warnings/0 errors; **78/78 tests passed**; repository verifier PASS; asset catalog PASS; real Kestrel/WebSocket smoke passed.
+- **PR #14 Unity BLOCKED** — run `48829665535`, job `150140312713`: Core DLL build PASS; secret-presence checks report `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Activation preflight failed. EditMode/PlayMode skipped; Android/iOS jobs skipped. No secret values read.
+- **PR #15 CI PASS** — run `48832982954`, job `150152092900`: 44/44 tests; repository verifier, 35-record asset catalog and real Kestrel/WebSocket smoke passed.
+- **PR #17 CI PASS** — run `48833443069`, job `150153701977`, exact HEAD `e98a7e8155a7ebfd6fded1f7810c8b6518a3facb`: Release build 0 warnings/0 errors; **80/80 tests passed**; verifier/catalog passed; live smoke confirmed rejected Origin probes (HTTP 403), allowed browser and native no-Origin handshakes, join/welcome/snapshot/pong, duplicate hello, bad-name rejection and rate limiting.
+- **Scanner startup BLOCKED** — PR #14 runs Security `48829670835`, OSV `48829668374`, Hadolint `48829673034`; PR #15 Security `48832986531`, OSV `48832990470`; PR #17 Security `48833450007`, OSV `48833448018`, Hadolint `48833445940`. All completed as `startup_failure`; Jobs API returned zero jobs, run artifacts empty. No job-level logs available; root cause UNKNOWN. Do not claim a fix or disable workflows.
+- Other scanner workflow runs on these heads completed successfully; this means execution success only. Findings and artifacts must still be reviewed before declaring a clean security gate.
+
+### PR #17 review-thread triage
+- Latest thread query: 6 total threads; 2 resolved/outdated, 4 unresolved/current.
+- All four current DevSkim alerts point to negative test inputs in `tests/ArenaStrike.Tests/IngressPolicyTests.cs` (HTTP/WS/WSS scheme variants used to prove invalid Origin rejection). They are test literals, not configured production endpoints or runtime connection destinations.
+- Recommended disposition: retain negative test coverage; do not obfuscate literals to evade scanning or globally suppress DevSkim. A maintainer/security reviewer should explicitly assess whether these test-only literals are acceptable and document a false-positive/accepted-risk disposition in the scanner finding and PR thread. Until then, keep all four threads open.
+- Current ingress source was re-read: absent Origin (`null`) is allowed for native clients; present empty/whitespace Origin and any present Origin with an empty allowlist are rejected; wildcard entries are rejected; exact scheme/host/effective-port match is required. This is not authentication.
+- PR #14 has zero inline review threads in the latest query; this is not evidence of independent simulation approval. No specialist review record was found.
+- PR #15 has zero inline review threads in the latest query; no maintainer approval was evidenced.
+
+### Updated work packages
+- AS-ARCH-004: **IN PROGRESS** — exact-head PR #14 test suite now 78/78 PASS. Independent simulation review and cross-runtime replay remain NOT RUN.
+- AS-NET-006: **IN PROGRESS** — PR #17 exact-head 80/80 and live Origin smoke PASS; 4 current DevSkim threads unresolved; production Origin/proxy configuration and specialist review remain open.
+- AS-CI-003: **BLOCKED** — Security/OSV/Hadolint continue failing before job creation across PR heads; root cause UNKNOWN.
+- AS-UNITY-008: **BLOCKED** — Unity Core DLL PASS; Editor tests and mobile builds NOT RUN because Unity license/email secret presence checks fail.
+- AS-ORCH-001: **IN PROGRESS** — targeted PR inventory refreshed; full open-PR inventory and branch-protection audit still required.
+- AS-RELEASE-011: **BLOCKED** — no release/deployment authorization.
+
+### Next bounded actions
+1. Inspect workflow-level metadata/configuration for zero-job startup failures without changing workflow definitions or permissions.
+2. Request qualified simulation review of PR #14 and security/network review of PR #17; automated tests are not specialist sign-off.
+3. Preserve the four current DevSkim threads until a reviewer records a reasoned disposition.
+4. Keep all PRs draft; no merge or production action.

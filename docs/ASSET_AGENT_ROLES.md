@@ -42,15 +42,15 @@ Parallel work is permitted only for independent assets with stable interfaces. S
 
 - **Research:** read-only; may search public documentation and candidate assets.
 - **Concept:** may create briefs and concept images; cannot write production files.
-- **Authoring:** may write only assigned asset folders in an isolated worktree/branch.
+- **Authoring:** may write only assigned asset folders in a temporary PR branch/worktree. `main` remains the only permanent branch.
 - **Integration:** may import and validate in a disposable Unity project/scene.
 - **Acceptance:** separate reviewer; read-only over candidate output and evidence.
-- **Release:** human maintainer only. No agent can merge, publish, deploy, change infrastructure, rotate secrets or bypass release gates.
+- **Release:** human maintainer authorization is required for production publication/deployment. No agent may rotate secrets, alter infrastructure or bypass release gates.
 
 ## Review and traceability
 
-Record agent/tool name, model/tool version where available, task prompt or brief ID, input references, generated output checksums, human changes, review decisions and test evidence. Provider job success is not QA acceptance.
+Record agent/tool name, model/tool version where available, task prompt or brief ID, input references, generated output checksums, human changes, review decisions and test evidence. Provider job success is not QA acceptance. Generated images, audio and 3D files remain untrusted until technical, provenance and specialist reviews pass.
 
 ## Tool selection policy
 
-Use the smallest tool set for each task. The connected Figma and Descript capabilities can support their specific design/media tasks; other providers are available only when the account is actually connected and the capability is relevant. The optional `fal` integration is a candidate for image/video/audio/3D generation but must be connected by the owner before use. Blender and Unity remain the authoring/integration ground truth. Do not send repository secrets, private player data or unreleased credentials to generation providers.
+Use the smallest tool set for each task. Figma and Descript are used only for their relevant design/media workflows when connected. The fal integration is connected for this project and may be used for bounded image/video/audio/3D concept generation. Before a paid generation, inspect the recommended endpoint, input schema, estimated cost/credits and output format. A generated image is not a model, rig or Unity-ready asset. Blender and Unity remain the authoring/integration ground truth. Do not send repository secrets, private player data or unreleased credentials to generation providers.

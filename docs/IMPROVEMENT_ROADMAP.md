@@ -432,3 +432,87 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Agent orchestration and evidence queue — 2026-12-11
+
+- The operational work queue is maintained in `docs/AGENT_WORK_QUEUE.md`; the provider/tool capability inventory remains in `docs/PLUGIN_CAPABILITY_MATRIX.md`.
+- Queue status is evidence-driven: assigning a role or starting a provider job does not count as acceptance. Each task records owner role, scoped paths, dependencies, outputs, cost approval, independent review and evidence.
+- Current P0 blockers: full open-PR disposition, administrator verification of branch protection, and startup-failure diagnostics for Security / OSV-Scanner / Hadolint. Exact-head CI and successful scanner execution are separate gates.
+- Current content-production blockers: verified arena contract, approved art direction and asset list, numeric generation cost ceiling, Unity license configuration, and independent rights/technical-art/mobile QA.
+- No paid generation, purchase, fabrication, merge, deployment or release was performed or authorized in this phase.
+- Next bounded work package: diagnose the exact-head workflow startup failures using GitHub's run UI/support diagnostics while preserving all checks; in parallel, continue the read-only PR/branch disposition audit.
+
+
+## Repository and arena revalidation — 2026-12-11
+
+- Latest repository search returned 15 open PRs (#3, #5–#15, #17–#19); branch cleanup is not safe until every active PR is dispositioned.
+- The current Core source on the PR base snapshot confirms a 30 Hz, 40 m × 30 m arena and four AABB cover blocks. `WorldRulesTests` validates their count and bounds.
+- The current `Simulation.TryAddPlayer` / respawn path still falls back to the last attempted spawn candidate if all eight attempts are blocked or crowded; player ID/count are advanced before admission is proven. Treat spawn/respawn placement as an open correctness defect, not as a fully verified world contract. PR #14 is under review for this scope.
+- PR #13's live WebSocket CI is green on its current head, but seven of nine review threads remain unresolved. Its paused-reader test correctly documents responsiveness only, not outbound queue saturation.
+- PR #17's exact-head .NET CI is green and its ingress implementation includes exact browser Origin matching and indexed trusted-proxy configuration parsing. Four of six review threads remain unresolved; production proxy CIDRs and browser origins are still unknown and must not be guessed.
+- PR #14's .NET CI is green, but its Unity Mobile Build failed. This does not validate Unity/IL2CPP or mobile devices.
+- Security, OSV-Scanner and Hadolint startup failures recur across several independent PR heads with no jobs/logs exposed. Root cause remains unknown; no checks have been disabled or weakened.
+- Next engineering gate: review PR #14 spawn/respawn transactional semantics and invariants before any room blockout or asset production work that assumes safe spawn zones.
+
+
+## Spawn failure-path test and exact-head validation — 2026-12-11
+
+- PR #14 added two failure-path regressions for the existing transactional allocator: failed initial admission must not consume an ID or increment PlayerCount; failed timed respawn must remain dead without emitting a Respawn event or partially mutating player state.
+- Test commit: `68fe812b5c9a397701d87b750345538c656fefd0`; phase-log commit/current PR #14 head at the last check: `df9732cac8a104d37e67297b99b14633ad2e2d19`.
+- Exact-head .NET CI run `48808299257` was still queued at last observation; tests are NOT YET VERIFIED on the new head.
+- Unity Mobile Build run `48808299515` failed at preflight because all three Unity activation secret names were absent. Core DLL build passed; Unity EditMode/PlayMode and Android/iOS were skipped.
+- Security / OSV-Scanner / Hadolint runs `48808301921`, `48808306567`, `48808304431` ended in startup_failure with no jobs. Do not treat them as passes or infer a root cause.
+- Spawn placement remains IN PROGRESS until exact-head .NET CI passes and an independent deterministic-simulation reviewer assesses the tests and transactional semantics.
+
+
+## Execution checkpoint — 2026-12-11 18:03 UTC
+
+### Verified PR #14 gate
+- Exact head: `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
+- .NET CI run `48808691714`: **PASS** — Release build 0 warnings/0 errors; 77 tests passed; repository invariants, asset catalog validation and real Kestrel/WebSocket smoke passed.
+- Unity run `48808691573`: **BLOCKED** after Core DLL build PASS; activation preflight found all three required Unity Personal secret names absent. EditMode/PlayMode did not run; Android/iOS jobs skipped.
+- Security `48808698873`, OSV `48808694064`, Hadolint `48808696228`: **BLOCKED** — startup_failure with zero job records; cause unknown.
+- Other scanner execution runs on this SHA completed successfully, but findings/artifacts still require review; execution success alone is not a clean security disposition.
+
+### Agent orchestration workflow
+Use the role matrix and hand-off contract in `docs/AGENT_WORK_QUEUE.md`. No role assignment implies that an external agent or specialist accepted work. The mandatory sequence is repository snapshot → architecture/security gate → bounded implementation → tests → independent review → evidence documentation → human disposition. Parallel work is limited to independent read-only tasks or non-overlapping documentation changes. Producers cannot self-approve, and no workflow may merge, deploy, change secrets, or weaken CI.
+
+### Gate status
+- Deterministic spawn correctness: **IN PROGRESS** — exact-head .NET coverage now includes 77 tests, but independent simulation review and cross-runtime replay remain open.
+- Unity/IL2CPP/mobile: **BLOCKED** — no activation secrets, Editor tests, mobile builds or physical-device evidence.
+- Security scanner startup: **BLOCKED** — three workflows create no jobs; diagnostics/root cause still unknown.
+- Network/ingress: **IN PROGRESS** — PR #17 has unresolved review threads; production Origin/proxy values remain deployment-specific and unset.
+- Governance/release: **BLOCKED** — branch protection and qualified human approvals are not verified; no release authorization.
+
+The green .NET workflow is necessary but not sufficient for merge or release. Preserve all unresolved review threads and keep affected PRs in draft until their own acceptance evidence is complete.
+
+
+## Agent/plugin routing governance — 2026-12-11
+
+- Canonical capability and tool-routing reference: `docs/PLUGIN_CAPABILITY_MATRIX.md`.
+- Operational queue and accountable work packages: `docs/AGENT_WORK_QUEUE.md`.
+- Evidence for the current tool-inventory/routing documentation batch: `docs/PHASE_LOG_2026-12-11_PLUGIN_ROUTING_AUDIT.md`.
+- A listed or connected tool is not an assigned worker until a bounded task is dispatched and its provider/session/job ID is recorded. A successful tool call is not acceptance.
+- Route each task to one lead producer and a separate independent reviewer. Parallelize only independent tasks with disjoint outputs.
+- No additional plugin was installed in this phase: the exposed Plugin Management surface does not provide marketplace search/install/connect. Re-inventory exact tool schemas after the owner connects any additional app.
+- Maintain USD 0 cost ceiling until explicit owner approval. No paid generation, hosted jobs, purchases, fabrication, publishing, merge, deployment, infrastructure or secret changes are authorized.
+- Do not add ChatGPT/plugin SDKs or services to the shipped game. Existing ADRs and server-authoritative architecture remain controlling.
+
+
+## Live exact-head checkpoint — 2026-12-11 20:42 UTC
+
+- PR #14 current head `97352efc448724794bdfd9c8e316b05c9795bb26`: CI run `48829665627` PASS, Release build 0 warnings/0 errors, 78/78 tests, verifier/catalog and real Kestrel/WebSocket smoke PASS. Unity run `48829665535`: Core DLL build PASS, activation preflight BLOCKED (`UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`); Editor tests skipped, Android/iOS skipped.
+- PR #15 current head before this docs refresh `78f4e251c4189a162866c5533c001e9cc69cdc6c`: CI run `48832982954` PASS, 44/44 tests, verifier/catalog/live smoke PASS.
+- PR #17 current head `e98a7e8155a7ebfd6fded1f7810c8b6518a3facb`: CI run `48833443069` PASS, 80/80 tests, verifier/catalog/live smoke PASS; Origin denial/allowance and WebSocket lifecycle probes passed.
+- PR #17 has six review threads: two resolved/outdated, four unresolved/current. The four current DevSkim alerts point to deliberate negative URL test literals in `IngressPolicyTests.cs`; retain the tests, do not hide literals or suppress the scanner. Await explicit reviewer disposition.
+- Security/OSV/Hadolint remain BLOCKED at workflow startup across PR heads. Runs create zero jobs and expose no job logs/artifacts; root cause is UNKNOWN.
+- Agent roles and hand-off contract remain defined in `docs/AGENT_WORK_QUEUE.md`; roles are not proof of assigned external agents or specialist sign-off.
+
+### Remaining gates
+1. Independent deterministic-simulation review and .NET/Unity IL2CPP replay: NOT RUN.
+2. Unity EditMode/PlayMode and Android/iOS/device tests: BLOCKED / NOT RUN.
+3. Scanner startup root-cause investigation: BLOCKED.
+4. PR #17 review disposition and production proxy/Origin configuration: IN PROGRESS / NOT CONFIGURED.
+5. Full PR inventory, branch-protection audit and human approvals: NOT COMPLETE.
+6. Release/deployment: BLOCKED; no authorization.
