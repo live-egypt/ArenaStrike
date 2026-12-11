@@ -7,33 +7,31 @@ namespace ArenaStrike.Server
     public static class IngressPolicy
     {
         /// <summary>
-        /// Decides whether a WebSocket handshake may proceed based on the
-        /// Origin header. Rules:
-        /// - Allowlist not configured (null/empty): allow, policy is opt-in.
-        /// - Allowlist "*" : allow every origin, including garbage values.
-        /// - Origin header missing or empty: allow. Native clients (Unity,
-        ///   tools) do not send Origin; only browsers do.
-        /// - Otherwise the origin must match an entry exactly on
-        ///   scheme-class (http/ws are insecure, https/wss are secure),
-        ///   host (case-insensitive), and port (default ports normalized).
-        /// Origin entries with a path are invalid and never match.
+        /// Decides whether a WebSocket handshake may proceed based on Origin.
+        /// A missing Origin is allowed for native clients that do not send it.
+        /// A present Origin requires an explicit exact-origin allowlist.
+        /// Wildcards are rejected; Origin validation is not authentication.
         /// </summary>
         public static bool IsOriginAllowed(string? origin, string? allowedOriginsConfig)
         {
-            if (string.IsNullOrWhiteSpace(allowedOriginsConfig))
+            // Native Unity/tools clients may omit Origin. This is a transport
+            // distinction only; it does not authenticate or authorize a client.
+            if (string.IsNullOrWhiteSpace(origin))
             {
                 return true;
+            }
+
+            // Fail closed for browser requests when the operator forgot to
+            // configure an allowlist. Never silently disable CSWSH protection.
+            if (string.IsNullOrWhiteSpace(allowedOriginsConfig))
+            {
+                return false;
             }
 
             string trimmedConfig = allowedOriginsConfig.Trim();
             if (trimmedConfig == "*")
             {
-                return true;
-            }
-
-            if (string.IsNullOrWhiteSpace(origin))
-            {
-                return true;
+                return false;
             }
 
             if (!TryParseOrigin(origin, out string requestSchemeClass, out string requestHost, out int requestPort))
@@ -43,14 +41,13 @@ namespace ArenaStrike.Server
 
             foreach (string entry in trimmedConfig.Split(EntrySeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                if (entry == "*")
-                {
-                    return true;
-                }
-                if (!TryParseOrigin(entry, out string allowedSchemeClass, out string allowedHost, out int allowedPort))
+                // Wildcard entries are deliberately not accepted. Operators
+                // must enumerate exact browser origins.
+                if (entry == "*" || !TryParseOrigin(entry, out string allowedSchemeClass, out string allowedHost, out int allowedPort))
                 {
                     continue;
                 }
+
                 if (string.Equals(allowedHost, requestHost, StringComparison.OrdinalIgnoreCase)
                     && allowedPort == requestPort
                     && string.Equals(allowedSchemeClass, requestSchemeClass, StringComparison.Ordinal))
