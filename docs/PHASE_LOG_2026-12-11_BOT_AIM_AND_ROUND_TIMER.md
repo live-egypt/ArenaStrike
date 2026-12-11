@@ -94,3 +94,24 @@ Two defects found by the deterministic stress campaign were fixed in
 - Scope limit: this patch hardens round resets only. Initial join and timed
   respawn still have separate placement paths and need a later shared-spawn
   invariant review; this change does not claim those paths are fixed.
+
+
+## Follow-up hardening — transactional round placement (2026-12-11)
+
+- Replaced the best-effort grid fallback with an explicit `TryFindRoundSpawnPosition`
+  result. A placement is accepted only when it is obstacle-clear and at least
+  300 cm from every player already assigned in this reset.
+- Round reset now resolves all positions into a bounded `MaxPlayers` array
+  before mutating any player or clearing projectiles. If the fixed map cannot
+  provide a complete valid placement, the reset is aborted without committing
+  a partial or overlapping state; the timer/score trigger remains deterministic.
+- Added ten parameterized full-capacity cases across five fixed tick seeds and
+  both timer- and score-triggered resets, plus repeated alternating timer/score
+  resets. Each case asserts the reset event, all 16 players alive, obstacle
+  clearance, and pairwise separation >= 300 cm.
+- These are source changes only at this point. Build, unit tests, repository
+  invariants, protocol smoke, deterministic replay, Unity/IL2CPP and security
+  scans are NOT RUN on this new branch until CI executes on its exact head.
+- Initial admission and timed respawn remain separate best-effort placement
+  paths and are explicitly out of scope for this commit; they remain open
+  correctness work and must not be represented as globally fixed.
