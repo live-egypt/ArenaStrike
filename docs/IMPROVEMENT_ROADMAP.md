@@ -455,3 +455,14 @@ This is a content-production workstream. It does not bypass the current reposito
 - Remaining spawn audit: initial player admission and timed respawn still use
   separate algorithms and require a shared invariant test. Do not infer that
   those paths are corrected by the round-reset patch.
+
+
+## Spawn invariant hardening — 2026-12-11
+
+- [ ] Round-reset placement is transactional: all player positions are
+  validated before state mutation; no crowded best-effort fallback is allowed.
+- [ ] Validate timer and score triggers over fixed seeds and repeated resets.
+- [ ] Audit initial admission and timed respawn separately; the current patch
+  does not close those paths.
+- [ ] Require exact-head .NET CI, deterministic replay and Unity cross-runtime
+  validation before accepting the phase.
