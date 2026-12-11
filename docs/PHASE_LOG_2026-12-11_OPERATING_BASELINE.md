@@ -150,3 +150,17 @@ Read directly from `main` at base SHA `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`
 ### Next bounded work package
 
 Review PR #14's spawn algorithm against the verified main-branch defect. Inspect all player admission and respawn branches, ensure failure does not consume IDs or mutate player counts/state, and ensure deterministic fallback never places a player inside an obstacle or too close to another live player. Keep the PR draft until exact-head tests and independent deterministic-simulation review are complete.
+
+
+## Spawn failure-path follow-up — 2026-12-11
+
+- Reviewed PR #14's deterministic spawn allocator and found that the previously documented "no valid placement" evidence covered round reset only.
+- Added two missing test cases on PR #14:
+  - `PlayerJoin_WhenNoValidPlacementExists_RejectsWithoutConsumingIdOrMutatingCount`
+  - `TimedRespawn_WhenNoValidPlacementExists_RemainsDeadWithoutPartialMutation`
+- Test commit: `68fe812b5c9a397701d87b750345538c656fefd0`; current PR #14 head after its phase-log update: `df9732cac8a104d37e67297b99b14633ad2e2d19`.
+- Exact-head .NET CI run `48808299257` was QUEUED at the latest observation; no PASS is claimed for the two new tests yet.
+- Unity run `48808299515`: FAIL at the activation-secret preflight. The retrieved log shows Core DLL build PASS (0 warnings/errors), then `HAS_UNITY_LICENSE=false`, `HAS_UNITY_EMAIL=false`, `HAS_UNITY_PASSWORD=false`; EditMode/PlayMode tests were skipped, and Android/iOS jobs were skipped.
+- Security `48808301921`, OSV-Scanner `48808306567`, and Hadolint `48808304431`: STARTUP_FAILURE, with empty job lists.
+- No production Core implementation, world constants, protocol, workflow, secret, infrastructure or release configuration was changed by this follow-up; the two added tests are on PR #14's existing temporary review branch.
+- Acceptance remains open pending exact-head CI and independent simulation review. Unity/mobile, scanner startup, and branch-protection gates remain separately blocked.
