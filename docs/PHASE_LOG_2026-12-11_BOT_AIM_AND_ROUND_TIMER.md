@@ -45,7 +45,7 @@ Two defects found by the deterministic stress campaign were fixed in
 | Check | Result |
 | --- | --- |
 | `dotnet build ArenaStrike.sln -c Release` | PASS |
-| `dotnet test ArenaStrike.sln -c Release` | PASS, 59/59 (44 existing + 15 new tests incl. WorldRules law assertions) |
+| `dotnet test ArenaStrike.sln -c Release` | PASS, 60/60 (includes the 16-player round-reset spawn separation regression) |
 | `bash tools/verify-repo.sh` | PASS |
 | `bash tools/smoke-test.sh` | PASS |
 | `bash tools/build-core-dll.sh` | PASS (Unity consumption path; script now copies only the DLL, no stray `.deps.json`) |
@@ -79,8 +79,18 @@ Two defects found by the deterministic stress campaign were fixed in
   RoundReset_SpawnsSixteenPlayersOutsideObstaclesAndAtLeastThreeMetersApart
   to assert the timer boundary, reset event, obstacle clearance, and pairwise
   spacing for the maximum player count.
-- CI for this follow-up commit: NOT RUN at authoring time. The test must pass
-  on the exact pushed head before this finding is considered closed.
+- Exact-head CI PASS: run 48772279717 on PR merge ref 84df8d94e2a68f361dc568006caae98752166238
+  (head d60de2a527f6efc8334897a48e27c9a9a9df1984). Build succeeded with
+  zero errors; all 60 tests passed, including the new 16-player regression;
+  repository invariants and asset catalog validation passed; the real
+  Kestrel/WebSocket smoke test received welcome and passed.
+- Unity workflow BLOCKED at activation preflight: UNITY_LICENSE,
+  UNITY_EMAIL, and UNITY_PASSWORD are absent. Unity EditMode/PlayMode did
+  not start; Android and iOS builds were skipped.
+- Security workflow, OSV-Scanner, and Hadolint reported startup_failure with
+  no job records/logs. Other completed scanners on this head (Codacy,
+  OSSAR, DevSkim, Bandit, Bearer, Anchore, MobSF, PSScriptAnalyzer) passed;
+  Microsoft Defender was still in progress when this log was written.
 - Scope limit: this patch hardens round resets only. Initial join and timed
   respawn still have separate placement paths and need a later shared-spawn
   invariant review; this change does not claim those paths are fixed.
