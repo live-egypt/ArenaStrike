@@ -14,6 +14,7 @@ namespace ArenaStrike.Server
     public sealed class ConnectionManager
     {
         private const int MaxConcurrentConnections = 64;
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
         private int _activeConnectionCount;
@@ -121,7 +122,9 @@ namespace ArenaStrike.Server
                     break;
                 }
                 if (result.MessageType == WebSocketMessageType.Close) break;
-                if (result.MessageType != WebSocketMessageType.Text) continue;
+                // ADR-003 defines a text-JSON protocol. Binary messages are invalid;
+                // close the connection instead of silently accepting an unsupported frame.
+                if (result.MessageType != WebSocketMessageType.Text) break;
 
                 int maxBytes = connection.PlayerId == 0
                     ? GameConfig.MaxHelloMessageBytes
@@ -134,7 +137,17 @@ namespace ArenaStrike.Server
                     continue;
                 }
                 if (message.Length > maxBytes) break;
-                string text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                string text;
+                try
+                {
+                    text = StrictUtf8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                }
+                catch (DecoderFallbackException)
+                {
+                    // WebSocket text payloads must be valid UTF-8. Do not replace
+                    // malformed byte sequences before protocol parsing.
+                    break;
+                }
                 message.SetLength(0);
 
                 if (!Wire.TryGetMessageType(text, out string type)) continue;
