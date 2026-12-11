@@ -16,6 +16,7 @@ These instructions apply to every contributor, automation agent, and AI assistan
 8. لا تصف أمرًا أو اختبارًا أو مراجعة أو بناءً بأنه ناجح ما لم يُنفّذ على SHA محدد وتتوفر نتيجة قابلة للتحقق ورابط/معرّف التشغيل عند انطباقه.
 9. صنّف كل فحص على حدة: PASS أو FAIL أو BLOCKED أو NOT RUN؛ اذكر السبب والقيود، ولا تحوّل الاختبارات غير المنفذة إلى نجاح.
 10. سجّل استخدام الأدوات الآلية ونطاقها والتحقق اليدوي والـ SHA المرتبط في docs/AI_USAGE_LOG.md، واتبع إجراءات التعاون في docs/AI_COLLABORATION.md.
+<!-- END SHARED POLICY -->
 
 ## Mandatory agent preflight
 

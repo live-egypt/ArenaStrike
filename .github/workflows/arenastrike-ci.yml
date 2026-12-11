@@ -77,8 +77,8 @@ jobs:
               start = text.find(marker)
               if start < 0:
                   return None
-              end = text.find('\n## ', start + len(marker))
-              return (text[start:] if end < 0 else text[start:end]).strip()
+              end = text.find('<!-- END SHARED POLICY -->', start + len(marker))
+              return None if end < 0 else text[start:end].strip()
 
           agents_policy = policy_section('AGENTS.md')
           chatgpt_policy = policy_section('docs/CHATGPT_PROJECT_INSTRUCTIONS_AR.md')
