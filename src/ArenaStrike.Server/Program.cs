@@ -82,7 +82,10 @@ app.Map("/ws", async (HttpContext context, ConnectionManager connections, GameHo
 {
     // Cross-site WebSocket hijacking guard. Browsers always send Origin;
     // native clients do not, so a missing header is allowed.
-    if (!IngressPolicy.IsOriginAllowed(context.Request.Headers.Origin.ToString(), allowedOrigins))
+    string? origin = context.Request.Headers.ContainsKey("Origin")
+        ? context.Request.Headers.Origin.ToString()
+        : null;
+    if (!IngressPolicy.IsOriginAllowed(origin, allowedOrigins))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
