@@ -185,3 +185,14 @@ Execution order: repository snapshot → architecture/security gate → one boun
 
 ### Acceptance criteria and next step
 Do not mark PR #14 accepted or ready to merge from the .NET green check alone. Obtain independent simulation review; inspect current scanner artifacts/findings and the workflow-level startup diagnostics; preserve unresolved PR #13/#17 review threads until each has a documented disposition. Keep all PRs draft and do not merge.
+
+
+## Live connector recheck — 2026-12-11
+
+- AS-ORCH-001: **PASS (read-only snapshot)**. PR #15 is OPEN/DRAFT at head `d0a7d8f30fcd299b7172c8e40d703d16118c0cf9`; exact-head CI run `48829231621` succeeded. No submitted PR review or inline review threads were returned. No merge/main write.
+- AS-CI-003: **BLOCKED**. Security, OSV-Scanner and Hadolint each ended `startup_failure` on PR #15 exact head; root cause is unknown and must be investigated from workflow-level diagnostics.
+- AS-SEC-009: **IN PROGRESS / PARTIAL**. Four NuGet versions were checked through OSV and returned no advisories; this does not replace full dependency inventory, scanner findings review, SAST or specialist approval.
+- AS-MESH-007: **BLOCKED**. QtMesh ArenaStrike project has no scan data (zero scanned files, no timestamp). No asset model is available or accepted.
+- AS-UNITY-008: **BLOCKED**. No Unity execution in this session; current PR #14 Unity Mobile run `48829665535` failed. Inspect its job logs and licensing preflight; do not claim Editor tests or mobile builds.
+- Spline: connected Free account, no scene created. Thrixel: connected Free account with displayed 500 cubes, but no job submitted because cost ceiling is USD 0. CodeAgent Mobile: no sessions; managed agents available; wallet USD 0.50; no task dispatched.
+- No paid generation, fabrication, purchases, wallet-backed agent work, Figma edits, Unity import, scan, merge, deployment or release was performed.
