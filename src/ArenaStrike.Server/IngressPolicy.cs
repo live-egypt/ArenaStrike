@@ -17,9 +17,16 @@ namespace ArenaStrike.Server
         {
             // Native Unity/tools clients may omit Origin. This is a transport
             // distinction only; it does not authenticate or authorize a client.
-            if (string.IsNullOrWhiteSpace(origin))
+            if (origin is null)
             {
                 return true;
+            }
+
+            // A present but empty/whitespace Origin is malformed, not a
+            // native-client handshake with the header omitted.
+            if (string.IsNullOrWhiteSpace(origin))
+            {
+                return false;
             }
 
             // Fail closed for browser requests when the operator forgot to
