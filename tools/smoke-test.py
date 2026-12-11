@@ -86,7 +86,7 @@ def recv_exact(sock, length):
     while len(data) < length:
         chunk = sock.recv(length - len(data))
         if not chunk:
-            fail("WebSocket recv: connection closed mid-frame")
+            raise EOFError("WebSocket peer closed during frame")
         data.extend(chunk)
     return bytes(data)
 
@@ -106,16 +106,32 @@ def ws_recv_frame(sock, timeout=5):
     return opcode, payload
 
 def ws_expect_close(sock, label):
-    opcode, _ = ws_recv_frame(sock, timeout=3)
+    try:
+        opcode, _ = ws_recv_frame(sock, timeout=3)
+    except (EOFError, ConnectionResetError) as exc:
+        fail(f"{label}: connection ended without a close frame: {exc}")
     if opcode != 0x8:
         fail(f"{label}: expected WebSocket close frame, got opcode {opcode}")
+
+def ws_expect_rejected(sock, label):
+    # RFC 6455 implementations may send a close frame or abort an invalid
+    # UTF-8 connection. Either is rejection; a live connection is not.
+    try:
+        opcode, _ = ws_recv_frame(sock, timeout=3)
+    except (EOFError, ConnectionResetError):
+        return
+    if opcode != 0x8:
+        fail(f"{label}: expected connection rejection, got opcode {opcode}")
 
 def ws_close(sock):
     ws_send_frame(sock, 0x8, struct.pack(">H", 1000))
     ws_expect_close(sock, "close handshake")
 
 def ws_recv(sock, timeout=5):
-    opcode, payload = ws_recv_frame(sock, timeout)
+    try:
+        opcode, payload = ws_recv_frame(sock, timeout)
+    except (EOFError, ConnectionResetError) as exc:
+        fail(f"WebSocket recv: connection closed: {exc}")
     if opcode == 8:
         fail("WebSocket: server closed the connection")
     if opcode != 1:
@@ -155,7 +171,7 @@ def check_protocol_frames():
         try:
             ws_handshake(probe)
             ws_send_frame(probe, opcode, payload)
-            ws_expect_close(probe, label)
+            ws_expect_rejected(probe, label)
         finally:
             probe.close()
         print(f"SMOKE: {label} frame is rejected")
