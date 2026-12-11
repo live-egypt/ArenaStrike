@@ -63,38 +63,102 @@ def ws_handshake(sock):
         fail(f"WebSocket handshake failed: {resp[:200]}")
     print("SMOKE: WebSocket handshake ok")
 
-def ws_send(sock, text):
-    data = text.encode()
-    # FIN + text opcode 0x81, masked, len < 126
-    frame = bytearray([0x81, 0x80 | len(data)])
+def ws_send_frame(sock, opcode, payload, fin=True):
+    """Send one masked client frame; used for text, continuation, binary and close probes."""
+    payload = bytes(payload)
+    first = (0x80 if fin else 0) | opcode
+    length = len(payload)
+    if length < 126:
+        header = bytes([first, 0x80 | length])
+    elif length <= 0xFFFF:
+        header = bytes([first, 0x80 | 126]) + struct.pack(">H", length)
+    else:
+        header = bytes([first, 0x80 | 127]) + struct.pack(">Q", length)
     mask = os.urandom(4)
-    frame += mask
-    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-    frame += masked
-    sock.sendall(bytes(frame))
+    masked = bytes(value ^ mask[i % 4] for i, value in enumerate(payload))
+    sock.sendall(header + mask + masked)
 
-def ws_recv(sock, timeout=5):
+def ws_send(sock, text):
+    ws_send_frame(sock, 0x1, text.encode("utf-8"))
+
+def recv_exact(sock, length):
+    data = bytearray()
+    while len(data) < length:
+        chunk = sock.recv(length - len(data))
+        if not chunk:
+            fail("WebSocket recv: connection closed mid-frame")
+        data.extend(chunk)
+    return bytes(data)
+
+def ws_recv_frame(sock, timeout=5):
     sock.settimeout(timeout)
-    hdr = sock.recv(2)
-    if len(hdr) < 2:
-        fail("WebSocket recv: connection closed")
-    b1, b2 = hdr[0], hdr[1]
+    b1, b2 = recv_exact(sock, 2)
     opcode = b1 & 0x0F
     length = b2 & 0x7F
     if length == 126:
-        length = struct.unpack(">H", sock.recv(2))[0]
+        length = struct.unpack(">H", recv_exact(sock, 2))[0]
     elif length == 127:
-        length = struct.unpack(">Q", sock.recv(8))[0]
-    # Server frames are not masked.
-    payload = b""
-    while len(payload) < length:
-        chunk = sock.recv(length - len(payload))
-        if not chunk:
-            fail("WebSocket recv: connection closed mid-frame")
-        payload += chunk
+        length = struct.unpack(">Q", recv_exact(sock, 8))[0]
+    payload = recv_exact(sock, length)
+    if b2 & 0x80:
+        mask = recv_exact(sock, 4)
+        payload = bytes(value ^ mask[i % 4] for i, value in enumerate(payload))
+    return opcode, payload
+
+def ws_expect_close(sock, label):
+    opcode, _ = ws_recv_frame(sock, timeout=3)
+    if opcode != 0x8:
+        fail(f"{label}: expected WebSocket close frame, got opcode {opcode}")
+
+def ws_close(sock):
+    ws_send_frame(sock, 0x8, struct.pack(">H", 1000))
+    ws_expect_close(sock, "close handshake")
+
+def ws_recv(sock, timeout=5):
+    opcode, payload = ws_recv_frame(sock, timeout)
     if opcode == 8:
         fail("WebSocket: server closed the connection")
-    return payload.decode()
+    if opcode != 1:
+        fail(f"WebSocket: expected text frame, got opcode {opcode}")
+    try:
+        return payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        fail(f"WebSocket server sent invalid UTF-8: {exc}")
+
+def check_protocol_frames():
+    # A text JSON message fragmented across a text frame and continuation
+    # frame must be reassembled before UTF-8 and protocol decoding.
+    fragmented = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(fragmented)
+        hello = json.dumps({"v": 1, "type": "hello", "name": "Fragmented"}).encode("utf-8")
+        split = len(hello) // 2
+        ws_send_frame(fragmented, 0x1, hello[:split], fin=False)
+        ws_send_frame(fragmented, 0x0, hello[split:], fin=True)
+        welcome = json.loads(ws_recv(fragmented))
+        if welcome.get("type") != "welcome":
+            fail(f"Fragmented hello did not produce welcome: {welcome}")
+        ws_close(fragmented)
+    finally:
+        fragmented.close()
+    time.sleep(0.25)
+    if get_info().get("players", 0) != 0:
+        fail(f"Fragmented-frame client left a ghost player: {get_info()}")
+    print("SMOKE: fragmented text hello is reassembled and disconnect is clean")
+
+    # Invalid UTF-8 in a text message and binary frames are protocol violations.
+    for label, opcode, payload in (
+        ("invalid UTF-8", 0x1, b"\\xff"),
+        ("binary frame", 0x2, b'{"v":1,"type":"hello","name":"Binary"}'),
+    ):
+        probe = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(probe)
+            ws_send_frame(probe, opcode, payload)
+            ws_expect_close(probe, label)
+        finally:
+            probe.close()
+        print(f"SMOKE: {label} frame is rejected")
 
 def get_info():
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
