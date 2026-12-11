@@ -42,6 +42,18 @@ namespace ArenaStrike.Tests
             await ws.SendAsync(new ArraySegment<byte>(bytes, splitIndex, bytes.Length - splitIndex), WebSocketMessageType.Text, true, CancellationToken.None);
         }
 
+        public static Task SendFragmentedTextBytesAsync(WebSocket ws, byte[] bytes, int splitIndex)
+        {
+            Assert.That(splitIndex, Is.InRange(1, bytes.Length - 1), "Split index must fall inside the payload.");
+            return SendFragmentsAsync(ws, bytes, splitIndex);
+        }
+
+        private static async Task SendFragmentsAsync(WebSocket ws, byte[] bytes, int splitIndex)
+        {
+            await ws.SendAsync(new ArraySegment<byte>(bytes, 0, splitIndex), WebSocketMessageType.Text, false, CancellationToken.None);
+            await ws.SendAsync(new ArraySegment<byte>(bytes, splitIndex, bytes.Length - splitIndex), WebSocketMessageType.Text, true, CancellationToken.None);
+        }
+
         public static async Task<string> ReceiveTextAsync(WebSocket ws, TimeSpan timeout)
         {
             Assert.That(timeout, Is.GreaterThan(TimeSpan.Zero), "Timed out waiting for a WebSocket message.");
