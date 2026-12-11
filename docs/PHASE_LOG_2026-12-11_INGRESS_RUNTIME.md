@@ -90,3 +90,12 @@ flowchart LR
 - Exact-head CI on `c08ee2566a7926bbf54737ba2d2db5999c55fd7f`, run `48787849552`: Release build PASS; 75/75 NUnit PASS; repository verifier PASS; asset catalog PASS; real Kestrel/WebSocket smoke PASS, including HTTP 403 for unlisted Origin and HTTP 101 for configured Origin/native no-Origin.
 - At that head: Bandit, Bearer, Codacy, DevSkim, MobSF, OSSAR, PSScriptAnalyzer and Anchore SBOM PASS. Microsoft Defender was still running at the last observation. Security, OSV-Scanner and Hadolint were `startup_failure` with no job logs.
 - Real production proxy addresses/CIDRs and browser origins are not present in the repository and remain deployment-specific. No example address is promoted to a trusted production value.
+
+
+## Origin header presence correction — 2026-12-11
+
+- Review of the actual Kestrel middleware found that calling `Headers.Origin.ToString()` conflated an absent header with a present empty value. The previous policy also treated empty/whitespace strings as the native-client exception.
+- Updated the middleware to pass `null` only when the request does not contain the `Origin` header. The pure policy now allows only `null` for the native-client exception and rejects present empty/whitespace values.
+- Added unit cases for empty and whitespace Origin values and live smoke cases that send those headers and require HTTP 403.
+- Scope: `Program.cs`, `IngressPolicy.cs`, `IngressPolicyTests.cs`, `tools/smoke-test.py`, and this runbook/phase evidence. No Core, protocol schema, dependency, production proxy address, secret or deployment configuration changed.
+- Validation at documentation time: exact-head CI is pending; no test pass is claimed until a workflow run completes on the final branch SHA. Security specialist review remains required.
