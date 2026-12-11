@@ -1,8 +1,11 @@
+using System.Net;
+using System.Net.NetworkInformation;
 using ArenaStrike.Core;
 using ArenaStrike.Server;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -25,10 +28,31 @@ builder.WebHost.UseUrls("http://+:8080");
 
 var app = builder.Build();
 
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+// X-Forwarded-* is honored only from explicitly configured proxies/networks.
+// Unconfigured values keep ASP.NET's default (loopback only); production
+// deployments must list their real proxy in appsettings.Production.json.
+// Anything forwarded by an unknown peer is ignored, not trusted.
+var forwardedOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+};
+foreach (string entry in ParseConfigList(builder.Configuration["ForwardedHeaders:KnownProxies"]))
+{
+    if (IPAddress.TryParse(entry, out IPAddress? proxyIp))
+    {
+        forwardedOptions.KnownProxies.Add(proxyIp);
+    }
+}
+foreach (string entry in ParseConfigList(builder.Configuration["ForwardedHeaders:KnownNetworks"]))
+{
+    if (System.Net.IPNetwork.TryParse(entry, out System.Net.IPNetwork proxyNetwork))
+    {
+        forwardedOptions.KnownIPNetworks.Add(proxyNetwork);
+    }
+}
+app.UseForwardedHeaders(forwardedOptions);
+
+var allowedOrigins = builder.Configuration["WebSocket:AllowedOrigins"];
 
 app.UseWebSockets(new WebSocketOptions
 {
@@ -54,6 +78,13 @@ app.MapGet("/api/info", (GameHost host) =>
 
 app.Map("/ws", async (HttpContext context, ConnectionManager connections, GameHost host) =>
 {
+    // Cross-site WebSocket hijacking guard. Browsers always send Origin;
+    // native clients do not, so a missing header is allowed.
+    if (!IngressPolicy.IsOriginAllowed(context.Request.Headers.Origin.ToString(), allowedOrigins))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
     if (!context.WebSockets.IsWebSocketRequest)
     {
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -62,5 +93,14 @@ app.Map("/ws", async (HttpContext context, ConnectionManager connections, GameHo
     using var ws = await context.WebSockets.AcceptWebSocketAsync();
     await connections.HandleConnectionAsync(ws, host, context.RequestAborted);
 });
+
+static string[] ParseConfigList(string? value)
+{
+    if (string.IsNullOrWhiteSpace(value))
+    {
+        return Array.Empty<string>();
+    }
+    return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
 
 app.Run();

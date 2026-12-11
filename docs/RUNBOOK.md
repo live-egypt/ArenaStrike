@@ -38,6 +38,17 @@ without a proxy in front.
    terminate TLS, forward to `http://localhost:8080`, set a sane
    client-max-body-size (64 KB is enough), and rate-limit connections
    per IP (see SECURITY.md - this is the distributed-flood control).
+   Then declare the proxy to the server so it is the only peer whose
+   `X-Forwarded-*` headers are trusted: set
+   `ForwardedHeaders:KnownProxies` (list of proxy IPs) and/or
+   `ForwardedHeaders:KnownNetworks` (list of CIDRs, e.g.
+   `"10.0.0.0/8"`) in `appsettings.Production.json` or env vars
+   (`ForwardedHeaders__KnownProxies__0=10.0.0.5`). Values forwarded by
+   any other peer are ignored, so clients cannot spoof their IP. If a
+   browser client exists, also set `WebSocket:AllowedOrigins` to the
+   exact scheme://host[:port] origins allowed to open `/ws` (e.g.
+   `"https://play.example.com"`); leave it empty while there are only
+   native clients, which send no Origin header.
 4. **Health check from outside the container:**
    `curl -f https://<host>/health`. The chiseled image has no shell or
    curl, so there is no in-container `HEALTHCHECK`. Orchestrators must
@@ -49,6 +60,8 @@ without a proxy in front.
 ## Production checklist (before any public launch)
 
 - [ ] Proxy terminates TLS (`wss://` at the edge).
+- [ ] `ForwardedHeaders:KnownProxies`/`KnownNetworks` list the real proxy so `X-Forwarded-For` cannot be spoofed by clients.
+- [ ] If a browser client exists, `WebSocket:AllowedOrigins` is set to the exact allowed origins.
 - [ ] Application ingress is capped at 64 concurrent sockets; proxy adds per-IP connection and connection-rate limits.
 - [ ] Android production manifest has cleartext traffic disabled; mobile online config points to `wss://`.
 - [ ] Proxy rate-limits connections per IP.
