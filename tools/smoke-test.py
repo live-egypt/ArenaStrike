@@ -84,6 +84,8 @@ def check_origin_policy():
         "https://user:pass@allowed.example",
         "https://allowed.example#fragment",
         "https://allowed.example?query=1",
+        "",
+        "   ",
     ):
         malformed = socket.create_connection((HOST, PORT), timeout=5)
         try:
