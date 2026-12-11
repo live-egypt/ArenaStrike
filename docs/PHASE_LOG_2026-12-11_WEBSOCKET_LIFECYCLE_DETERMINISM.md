@@ -52,4 +52,4 @@
 - Live code review found that `Encoding.UTF8.GetString` uses replacement fallback by default; malformed text bytes could be silently converted to U+FFFD instead of being rejected as an invalid WebSocket text message.
 - `ConnectionManager` now uses a strict UTF-8 decoder after complete-message reassembly. A `DecoderFallbackException` sends WebSocket close status 1007 (Invalid Payload Data).
 - Added a real Kestrel lifecycle test that splits an invalid multi-byte sequence across two text frames and asserts close status 1007.
-- This is a source behavior change, not merely test scaffolding. Exact-head CI must pass before the fix is considered complete.
+- This is a source behavior change, not merely test scaffolding. Exact-head CI PASS on `e39562beb311217a3529154978d4c65343def425`, run `48789060208`: Release build, 80/80 NUnit (including fragmented invalid UTF-8 close-1007), repository verifier, asset catalog, and real Kestrel/WebSocket smoke all PASS.
