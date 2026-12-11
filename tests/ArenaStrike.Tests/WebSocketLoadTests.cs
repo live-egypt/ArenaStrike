@@ -9,8 +9,8 @@ namespace ArenaStrike.Tests
     /// Phase 1 network-correctness scenarios under load against the real
     /// Kestrel endpoint: connection-flood rejection at the 64-socket cap,
     /// reconnect storms with no ghost players, disconnect races while a join
-    /// is pending, and slow readers exercising the outbound DropOldest
-    /// backpressure (snapshots drop, connection and tick loop never stall).
+    /// is pending, and a paused-reader responsiveness check. The pause test
+    /// verifies tick progress and ping/pong, but does not measure queue drops.
     /// </summary>
     [TestFixture]
     public class WebSocketLoadTests
@@ -94,7 +94,7 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
-        public async Task SlowReader_SnapshotsDrop_ConnectionNeverStalls()
+        public async Task PausedReader_TickAndPingPongRemainResponsive()
         {
             using ClientWebSocket ws = await ConnectAndJoinAsync("SlowReader");
 
