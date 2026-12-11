@@ -210,3 +210,20 @@ that deterministic Core tests cannot see:
 - BLOCKED — Unity workflow `48775401973` failed at Unity Personal activation-secrets preflight. Unity EditMode/PlayMode did not execute; Android and iOS jobs were skipped. No Unity Editor, IL2CPP, or physical-device result is claimed.
 - Accuracy correction: the implementation does **not** contain one single allocator for all three entry paths. Join and timed respawn use `TryFindSpawnPosition`; round reset uses `TryFindRoundSpawnPosition` to compare against staged positions. They implement the same deterministic clearance/separation policy, but duplicated candidate-validation logic remains a maintenance risk. No unverified refactor was made.
 - Remaining acceptance gaps: no controlled test forces the no-valid-placement branch; no Unity/IL2CPP cross-runtime state-hash run; no physical-device or performance/thermal/battery measurements; startup-failing workflows require diagnosis. PR #14 stays Draft and unmerged.
+
+
+## Failure-path regression completion — 2026-12-11
+
+- A source audit compared the three placement entry paths against their explicit failure semantics:
+  - admission must return false without consuming `NextPlayerId` or increasing `PlayerCount`;
+  - timed respawn must leave the player dead and emit no `Respawn` event when no legal position exists;
+  - round reset must preserve the existing roster/projectiles and emit no `RoundReset` event if staging cannot place every player.
+- The existing `RoundReset_WhenNoValidPlacementExists_PreservesStateWithoutPartialCommit` covered only the round-reset path.
+- Added two targeted regression tests to `tests/ArenaStrike.Tests/AimAndRoundTimerTests.cs`:
+  - `PlayerJoin_WhenNoValidPlacementExists_RejectsWithoutConsumingIdOrMutatingCount`
+  - `TimedRespawn_WhenNoValidPlacementExists_RemainsDeadWithoutPartialMutation`
+- Both tests temporarily replace one AABB with a test-only blocker covering the entire hashed-candidate and grid-fallback coordinate ranges. The original obstacle matrix is restored in `finally`; production geometry is not changed.
+- Commit: `68fe812b5c9a397701d87b750345538c656fefd0`.
+- Exact-head CI: **NOT YET OBSERVED** at the time this entry was written. No test pass is claimed for this commit until the GitHub Actions run associated with this exact SHA completes.
+- Unity EditMode/PlayMode and Android/iOS remain blocked by the missing Unity activation secrets. Security/OSV-Scanner/Hadolint startup failures remain independent blockers.
+- Acceptance remains open until exact-head CI passes and a deterministic-simulation reviewer checks the new failure-path coverage.
