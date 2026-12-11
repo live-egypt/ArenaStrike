@@ -152,10 +152,23 @@ namespace ArenaStrike.Tests
             };
             using var process = Process.Start(psi);
             Assert.That(process, Is.Not.Null, $"Failed to start: {fileName} {arguments}");
-            string stdout = process!.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
-            Assert.That(process.WaitForExit(timeoutSeconds * 1000), Is.True, $"Timed out: {fileName} {arguments}");
-            Assert.That(process.ExitCode, Is.EqualTo(0), $"{fileName} {arguments} failed:\n{stdout}\n{stderr}");
+
+            // Drain both redirected streams concurrently. Sequential ReadToEnd
+            // can deadlock when the other pipe fills, and a timeout applied
+            // after ReadToEnd does not actually bound the process lifetime.
+            Task<string> stdoutTask = process!.StandardOutput.ReadToEndAsync();
+            Task<string> stderrTask = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(timeoutSeconds * 1000))
+            {
+                try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                process.WaitForExit();
+                Task.WaitAll(stdoutTask, stderrTask);
+                Assert.Fail($"Timed out after {timeoutSeconds}s: {fileName} {arguments}\n{stdoutTask.Result}\n{stderrTask.Result}");
+            }
+
+            Task.WaitAll(stdoutTask, stderrTask);
+            Assert.That(process.ExitCode, Is.EqualTo(0),
+                $"{fileName} {arguments} failed:\n{stdoutTask.Result}\n{stderrTask.Result}");
         }
 
         private static string GetTestConfiguration()
