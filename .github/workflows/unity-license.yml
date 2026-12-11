@@ -1,0 +1,35 @@
+name: Unity Cloud License Activation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-license:
+    name: Verify Unity Setup & License
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Unity Setup
+        uses: buildalon/unity-setup@v3
+        with:
+          version-file: UnityClient/ProjectSettings/ProjectVersion.txt
+
+      - name: Activate Unity Personal License
+        uses: buildalon/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Verify Unity Editor Initialization
+        uses: buildalon/unity-action@v3
+        with:
+          project-path: UnityClient
+          log-name: unity-init-check
+          args: -quit -batchmode -nographics -projectPath UnityClient -logFile -
