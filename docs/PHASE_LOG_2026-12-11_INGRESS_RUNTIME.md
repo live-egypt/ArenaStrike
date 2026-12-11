@@ -82,3 +82,12 @@ flowchart LR
     H --> I[commit + push + PR #17]
     I --> J[CI: 25 فحصاً<br/>24 PASS + 1 بيئي BLOCKED]
 ```
+
+## Trusted-proxy configuration correction — 2026-12-11
+
+- Follow-up inspection found that the production JSON and runbook describe indexed arrays (`KnownProxies:0`, `KnownNetworks:0`), while the original reader queried only the parent key as a scalar. That silently ignored the documented array configuration.
+- Added `ForwardedHeadersConfig.ReadEntries` to read indexed children and comma-separated scalar values. Invalid IP/CIDR entries now fail startup rather than being ignored.
+- Added three tests for indexed proxy/network arrays, scalar lists, and missing sections.
+- Exact-head CI on `c08ee2566a7926bbf54737ba2d2db5999c55fd7f`, run `48787849552`: Release build PASS; 75/75 NUnit PASS; repository verifier PASS; asset catalog PASS; real Kestrel/WebSocket smoke PASS, including HTTP 403 for unlisted Origin and HTTP 101 for configured Origin/native no-Origin.
+- At that head: Bandit, Bearer, Codacy, DevSkim, MobSF, OSSAR, PSScriptAnalyzer and Anchore SBOM PASS. Microsoft Defender was still running at the last observation. Security, OSV-Scanner and Hadolint were `startup_failure` with no job logs.
+- Real production proxy addresses/CIDRs and browser origins are not present in the repository and remain deployment-specific. No example address is promoted to a trusted production value.
