@@ -2,6 +2,11 @@ name: Unity Personal License Activation Probe
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - ci/unity-personal-license-activation
+    paths:
+      - ".github/workflows/unity-personal-license-probe.yml"
 
 permissions:
   contents: read
