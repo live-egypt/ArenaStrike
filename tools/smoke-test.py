@@ -99,9 +99,9 @@ def ws_recv_frame(sock, timeout=5):
         length = struct.unpack(">H", recv_exact(sock, 2))[0]
     elif length == 127:
         length = struct.unpack(">Q", recv_exact(sock, 8))[0]
+    mask = recv_exact(sock, 4) if b2 & 0x80 else None
     payload = recv_exact(sock, length)
-    if b2 & 0x80:
-        mask = recv_exact(sock, 4)
+    if mask is not None:
         payload = bytes(value ^ mask[i % 4] for i, value in enumerate(payload))
     return opcode, payload
 
