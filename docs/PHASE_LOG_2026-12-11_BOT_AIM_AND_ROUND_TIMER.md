@@ -115,3 +115,10 @@ Two defects found by the deterministic stress campaign were fixed in
 - Initial admission and timed respawn remain separate best-effort placement
   paths and are explicitly out of scope for this commit; they remain open
   correctness work and must not be represented as globally fixed.
+
+- Corrective review after implementation: candidate separation is checked against
+  the staged `resetPositions` array, not the stale pre-reset `PlayerState`
+  positions. This is required for transactional placement to be correct.
+- Documentation in ADR-016 and WORLD-RULES now describes the transactional
+  failure behavior rather than implying that a best-effort fallback is always
+  accepted.
