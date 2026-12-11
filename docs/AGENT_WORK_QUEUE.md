@@ -141,3 +141,47 @@ Review PR #14's spawn placement algorithm and tests against the verified main-br
 - Corrected the brace placement so both tests are members of `AimAndRoundTimerTests`. Fix commit: `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
 - Re-read the file from GitHub after the correction: both test method names occur once and the file ends with the expected method/class/namespace braces.
 - Exact-head Actions for `bf75cf63...`: **NOT YET OBSERVED** at last check; no CI pass is claimed. The previous failed run remains recorded and is not overwritten.
+
+
+## Exact-head recheck and agent workflow — 2026-12-11 18:03 UTC
+
+### Repository snapshot
+- Default branch: `main`; base commit currently recorded for this PR family: `7cffd78b8495eaf6910969fd2b7e4353e3fe4917` (commit message: harden repository with LFS rules, SECURITY policy and locked mode).
+- PR #14: OPEN / DRAFT, branch `vibe/bot-aim-round-timer-46354e`, exact head `bf75cf63d5893bc8003815e3a191c2b17412f9a0`.
+- PR #15 tracking branch: `automation/phase3-ops-baseline`, parent before this documentation batch `82a20540ae312dbf53f42498df2d66d418f83dbe`.
+- PR #13: OPEN / DRAFT, head `d224420f0835091089e411dd45d872e47b9cd648`; 7/9 review threads unresolved.
+- PR #17: OPEN / DRAFT, head `3182e71a020933b1ccead045c455b618fde535f4`; 6/6 review threads currently unresolved (earlier snapshot recorded 4/6; recheck is authoritative).
+- PR #19: OPEN / DRAFT, head `19204eebd982e7186135504896303efa72dfb1ff`.
+- This is a targeted PR recheck, not a fresh exhaustive inventory of every open PR. No merge, main write, branch deletion or deployment occurred.
+
+### PR #14 exact-head evidence
+- **PASS — CI run 48808691714**, exact SHA `bf75cf63d5893bc8003815e3a191c2b17412f9a0`: job `build-test-verify-smoke` succeeded. Actual log: Release build succeeded with 0 warnings / 0 errors; NUnit test run succeeded with **77 total tests**; repository invariant verification, asset catalog validation and real Kestrel/WebSocket smoke steps all succeeded.
+- **FAIL / BLOCKED — Unity Mobile Build run 48808691573**: Core DLL build succeeded (0 warnings / 0 errors), then activation preflight failed because `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` are not configured. EditMode/PlayMode did not run; Android and iOS jobs were skipped. No secret values were accessed.
+- **BLOCKED — Security run 48808698873, OSV-Scanner 48808694064, Hadolint 48808696228**: completed as `startup_failure`; Jobs API returned zero jobs for each. Root cause remains unknown; do not weaken or disable these workflows.
+- **PASS (execution only)**: PSScriptAnalyzer 48808691713, Bearer 48808691702, MobSF 48808691778, DevSkim 48808691735, Bandit 48808691724, OSSAR 48808691711, Codacy 48808691729, Anchore Syft 48808691710, Microsoft Defender 48808691706. A successful scanner run is not equivalent to zero findings or specialist approval; inspect artifacts/findings before closure.
+- The earlier compile failure on SHA `df9732cac8a104d37e67297b99b14633ad2e2d19` remains recorded as FAIL; it is superseded for current source verification by the successful exact-head run above, not erased.
+
+### Agent and workflow execution contract
+Use role-based agents as accountable work functions, not as claims of external human/provider assignment:
+1. **Repository Orchestrator** — read branch/PR/head/review/CI; select one bounded work package; verify exact SHA before and after work; never merge.
+2. **Core/Simulation Engineer** — inspect deterministic integer-only state transitions and spawn/respawn invariants; no Unity, sockets, wall clock or new dependencies in Core.
+3. **Network/Ingress Engineer** — inspect real WebSocket lifecycle, Origin and trusted-proxy policy; never invent deployment CIDRs/origins.
+4. **Unity/Mobile Engineer** — validate import, EditMode/PlayMode, IL2CPP and devices only when licensed runner/device evidence exists.
+5. **Security/Supply-chain Engineer** — inspect scanner outputs and startup diagnostics; never suppress findings or loosen permissions to force green.
+6. **QA/Performance Engineer** — maintain adversarial protocol, determinism, load/soak and device test evidence.
+7. **Documentation Steward** — update this queue, roadmap and dated phase log from verified evidence only.
+8. **Independent Reviewer / Human Maintainer** — accept/reject findings and authorize protected actions; producer cannot self-approve.
+
+Required hand-off for every work package: `Task ID → exact base/head SHA → allowed paths → preconditions → implementation/test owner → independent reviewer → CI run IDs/artifacts → PASS/FAIL/BLOCKED/NOT RUN → rollback/next gate`.
+Execution order: repository snapshot → architecture/security gate → one bounded change → local/CI tests → independent review → documentation → maintainer disposition. Parallelize only independent read-only investigations or disjoint documentation paths. Do not chain dependent stages while a required gate is blocked.
+
+### Current work-package updates
+- AS-ARCH-004: IN PROGRESS. PR #14 now has exact-head .NET CI PASS and the join/respawn failure-path tests are included in the 77-test run; independent deterministic-simulation review, replay cross-runtime, Unity/IL2CPP and device validation remain open.
+- AS-CI-003: BLOCKED. Three scanner workflows still fail before job creation on PR #14; root cause is unknown.
+- AS-SEC-009: IN PROGRESS. PR #17 still has unresolved Origin review threads; production ingress values and specialist review are not evidenced.
+- AS-ORCH-001: IN PROGRESS. This snapshot does not close the full open-PR inventory or branch-protection audit.
+- AS-UNITY-008: BLOCKED. Unity activation preflight prevents Editor tests and mobile builds.
+- AS-RELEASE-011: BLOCKED. No release or deployment authorization.
+
+### Acceptance criteria and next step
+Do not mark PR #14 accepted or ready to merge from the .NET green check alone. Obtain independent simulation review; inspect current scanner artifacts/findings and the workflow-level startup diagnostics; preserve unresolved PR #13/#17 review threads until each has a documented disposition. Keep all PRs draft and do not merge.
