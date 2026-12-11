@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Install project Unity Editor and Android module
-        uses: RageAgainstThePixel/unity-setup@v3
+        uses: RageAgainstThePixel/unity-setup@88fa912bdb15607f06063a4a3469e4b15024018c # v3.0.8
         id: unity-setup
         with:
           version-file: UnityClient/ProjectSettings/ProjectVersion.txt
@@ -39,7 +39,7 @@ jobs:
           cache-installation: true
 
       - name: Activate Unity Personal license
-        uses: RageAgainstThePixel/activate-unity-license@v3
+        uses: RageAgainstThePixel/activate-unity-license@119f8c94f82045fe9f14b10649a71578bc8c79d9 # v3.0.5
         with:
           license: personal
           username: ${{ secrets.UNITY_USERNAME }}
