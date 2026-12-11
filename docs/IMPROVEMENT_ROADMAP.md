@@ -499,3 +499,12 @@ This is a content-production workstream. It does not bypass the current reposito
   invariants, asset catalog validator, and real Kestrel/WebSocket smoke.
 - BLOCKED — Unity Editor tests and mobile builds remain gated by missing
   Unity activation secrets.
+
+
+## Verification checkpoint — 2026-12-11 — PR #14 exact head
+
+- Current PR #14 head `ecfd54ad162bf5594f4be39cb44015590a491b4d`: .NET Release build PASS, 74/74 NUnit PASS, repository invariants PASS, asset catalog validation PASS, real Kestrel/WebSocket smoke PASS (CI run `48775401940`).
+- Completed security checks on the same head: DevSkim, MobSF, Codacy, Bandit, Bearer, PSScriptAnalyzer, Anchore, OSSAR, Microsoft Defender — PASS.
+- Security, OSV-Scanner and Hadolint startup failures remain unresolved; Unity tests are blocked by missing Personal activation secrets; Android/iOS builds skipped.
+- Implementation note: join/respawn use `TryFindSpawnPosition`; transactional round reset uses separate `TryFindRoundSpawnPosition` against staged positions. Policy is aligned but code is duplicated; consolidate only after deterministic equivalence/replay tests.
+- Do not close Spawn acceptance globally until a no-valid-placement path is tested, Unity/IL2CPP state hashes are compared, and mobile/device/performance gates have real evidence.
