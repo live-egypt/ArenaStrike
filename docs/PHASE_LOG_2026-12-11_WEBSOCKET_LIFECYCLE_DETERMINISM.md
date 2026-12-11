@@ -46,3 +46,10 @@
 - **BLOCKED — ingress policy tests (Phase 4):** require real trusted-proxy CIDRs and origin allowlist values; inventing them is forbidden by the roadmap.
 - **BLOCKED — mobile/perf/device gates (Phase 6):** require Unity license, physical devices, and profiling.
 - **NOT RUN — Unity EditMode/PlayMode:** same Unity license dependency; the .NET result does not imply Unity validation.
+
+## Protocol correction — strict UTF-8 validation
+
+- Live code review found that `Encoding.UTF8.GetString` uses replacement fallback by default; malformed text bytes could be silently converted to U+FFFD instead of being rejected as an invalid WebSocket text message.
+- `ConnectionManager` now uses a strict UTF-8 decoder after complete-message reassembly. A `DecoderFallbackException` sends WebSocket close status 1007 (Invalid Payload Data).
+- Added a real Kestrel lifecycle test that splits an invalid multi-byte sequence across two text frames and asserts close status 1007.
+- This is a source behavior change, not merely test scaffolding. Exact-head CI must pass before the fix is considered complete.
