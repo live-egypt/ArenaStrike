@@ -326,16 +326,7 @@ namespace ArenaStrike.Core
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState p = state.Players[i];
-                Vec2 resetPos = SpawnPosition(p.Id, state.Tick, i % 8);
-                for (int attempt = 0; attempt < 8; attempt++)
-                {
-                    Vec2 candidate = SpawnPosition(p.Id, state.Tick, i + attempt);
-                    if (!GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
-                    {
-                        resetPos = candidate;
-                        break;
-                    }
-                }
+                Vec2 resetPos = FindRoundSpawnPosition(state, i, p.Id);
                 p.X = resetPos.X;
                 p.Y = resetPos.Y;
                 p.Health = GameConfig.PlayerMaxHealth;
@@ -351,6 +342,71 @@ namespace ArenaStrike.Core
                 p.ReloadTicks = 0;
                 state.Players[i] = p;
             }
+        }
+
+        // Round reset places players sequentially. Candidate checks only inspect
+        // already-placed players, so the result is deterministic and independent
+        // of stale positions belonging to players that have not yet been moved.
+        private static Vec2 FindRoundSpawnPosition(GameState state, int playerIndex, int playerId)
+        {
+            const long minSeparationSq = 300L * 300L;
+
+            // Preserve the existing hashed distribution first, but reject both
+            // obstacle intersections and spawn overlap with earlier players.
+            for (int attempt = 0; attempt < 128; attempt++)
+            {
+                Vec2 candidate = SpawnPosition(playerId, state.Tick, playerIndex + attempt);
+                if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
+                    continue;
+
+                bool crowded = false;
+                for (int j = 0; j < playerIndex; j++)
+                {
+                    if (Vec2.DistanceSquared(candidate, state.Players[j].Position()) < minSeparationSq)
+                    {
+                        crowded = true;
+                        break;
+                    }
+                }
+                if (!crowded) return candidate;
+            }
+
+            // Bounded deterministic fallback: an 11x8 grid at 350 cm spacing
+            // provides ample slots for MaxPlayers=16 while respecting the
+            // 300 cm separation rule. Rotate the scan start by player/tick.
+            const int columns = 11;
+            const int rows = 8;
+            const int gridCount = columns * rows;
+            uint hash = (uint)playerId * 2654435761u ^ state.Tick;
+            int start = (int)(hash % (uint)gridCount);
+            Vec2 best = new Vec2(200, 200);
+            long bestClearanceSq = -1;
+
+            for (int offset = 0; offset < gridCount; offset++)
+            {
+                int cell = (start + offset) % gridCount;
+                Vec2 candidate = new Vec2(175 + (cell % columns) * 350, 175 + (cell / columns) * 350);
+                if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
+                    continue;
+
+                long nearestSq = long.MaxValue;
+                for (int j = 0; j < playerIndex; j++)
+                {
+                    long distanceSq = Vec2.DistanceSquared(candidate, state.Players[j].Position());
+                    if (distanceSq < nearestSq) nearestSq = distanceSq;
+                }
+                if (nearestSq >= minSeparationSq) return candidate;
+                if (nearestSq > bestClearanceSq)
+                {
+                    bestClearanceSq = nearestSq;
+                    best = candidate;
+                }
+            }
+
+            // Defensive best-effort fallback for future map changes that leave
+            // fewer valid grid cells than players; current v1 geometry has ample
+            // capacity, and the regression test asserts that this path is avoided.
+            return best;
         }
 
         public static Vec2 SpawnPosition(int playerId, uint tick, int attempt)
