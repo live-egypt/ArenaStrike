@@ -256,3 +256,29 @@ Inspect the workflow run triggered by commit `0cdefd2959cff4038527d8415f4946c7f7
 
 ### Next gate
 Inspect the new Unity test run and its XML artifacts. If PlayMode passes, continue to the separate Unity ProjectSettings and Android/iOS platform build gates. Do not treat Editor tests as mobile build evidence.
+
+
+## Follow-up — PlayMode failure artifact inspection and workflow shell cleanup — 2026-12-12
+
+### Exact evidence inspected
+- Run [48985947457](https://github.com/live-egypt/ArenaStrike/actions/runs/48985947457), tested commit `0cdefd2959cff4038527d8415f4946c7f7e9858d`, job `150669317992`, artifact `16621373406`.
+- Artifact SHA-256: `c55f5d422d4758397d84a29a4fc188481ca77641785bcbd18167df0faed43325`.
+- EditMode XML was inspected directly: 11 total, 11 passed, 0 failed, 0 skipped.
+- PlayMode XML was inspected directly: 1 total, 0 passed, 1 failed, 0 skipped. Its failure was the unhandled expected localhost WebSocket connection error from the old test implementation. This confirms the test did not yet register a matching `LogAssert.Expect`; it is not a gameplay assertion failure.
+- The job log shows the Buildalon activation action completed successfully after its Unity CLI attempt fell back to the Unity Licensing Client. Do not describe the CLI sub-step itself as successful; the action-level Personal activation completed.
+- The artifact contained only the two NUnit XML reports and the two Editor logs. No license file or credential was downloaded into the artifact.
+
+### Source and workflow correction
+- The current PlayMode test source on the PR branch now registers an explicit regex expectation for the known localhost connection error before yielding to Unity's `Start()`, invokes the existing offline-trial transition, and asserts that the offline-trial flag becomes true. It also creates an AudioListener for the test camera.
+- Removed dangling shell line-continuation characters from the final `-logFile` argument in both Unity Editor commands. This is a syntax hygiene correction; it does not alter test selection, assertions, timeouts, or result validation.
+- Workflow commit: `6e60443a5f4d2fc40449ee0fe472938cc633f460`.
+
+### Exact-head validation now running
+- GitHub Actions run [48999876226](https://github.com/live-egypt/ArenaStrike/actions/runs/48999876226) is **IN_PROGRESS** on head `6e60443a5f4d2fc40449ee0fe472938cc633f460`.
+- At the last poll, .NET setup, Core DLL build, plugin verification, and Unity Editor setup were complete/successful; Personal activation and both test suites had not yet started.
+- No result is claimed for this new head until the run completes and both XML reports are inspected.
+
+### Remaining gates
+- Android IL2CPP APK and iOS Xcode export: NOT RUN. `UnityClient/ProjectSettings/ProjectSettings.asset` is absent from the branch; do not synthesize it. It must come from a real Unity-authored project settings export/commit before platform module configuration can be validated.
+- Physical-device testing, cross-runtime replay, mobile performance, and qualified Unity/mobile specialist review: NOT RUN.
+- PR #21 remains Draft and unmerged. No secret, main-branch, release, or deployment changes were made.
