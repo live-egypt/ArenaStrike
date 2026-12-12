@@ -20,11 +20,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Install PSScriptAnalyzer and analyze PowerShell sources
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $gallery = Get-PSRepository -Name PSGallery -ErrorAction SilentlyContinue
+          if (-not $gallery) {
+            Register-PSRepository -Default
+          }
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           Install-Module -Name PSScriptAnalyzer -Repository PSGallery -Scope CurrentUser -Force
           Import-Module PSScriptAnalyzer -Force

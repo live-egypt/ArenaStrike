@@ -102,6 +102,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Remove moving `:latest` image tags from all release/publish paths. Use immutable commit/version tags and record the resulting image digest.
 - No automatic container publication on ordinary pushes to `main`; publication requires an explicitly approved release workflow.
 - Pin every third-party workflow action to a verified 40-character commit SHA with a version comment; pin runners to supported explicit images such as `ubuntu-24.04`.
+- Treat Unity Library caches as untrusted runtime artifacts: workflows currently use restore-only cache access (`actions/cache/restore`) and never save PR-generated Library data. Reintroduce cache saving only through a separately audited trusted-push-only path with a proven zizmor-clean guard.
 - Validate workflow permissions, fork behavior, secret exposure, artifact retention, and provenance.
 - Acceptance: workflow lint/security checks pass and a dry-run/release review proves no unintended publishing path exists.
 
@@ -432,3 +433,15 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## CI remediation — exact-head evidence — 2026-12-12
+
+PR #25 exact-head run `48951466845` confirmed the .NET Release build, tests, repository invariants, asset catalog validation, and real Kestrel/WebSocket smoke all passed. Its Policy Gate failed because `.github/workflows/ossar.yml` had a mis-indented `with:` mapping. PR #25 run `48951466837` confirmed Gitleaks passed but zizmor failed on three cache-poisoning findings in the Unity Library cache (shared restore prefix) and one workflow-level `security-events: write` permission in OSV-Scanner. These are corrected on the PR branch: OSSAR checkout YAML indentation fixed; Unity cache keys include `github.ref` and no cross-ref restore prefix is used; OSV write permission is scoped to each reusable-workflow job, with explicit runner selection.
+
+Unity evidence: run `48951466833` successfully built `ArenaStrike.Core.dll` (0 warnings, 0 errors), then stopped at the explicit secret preflight because `UNITY_LICENSE` and `UNITY_EMAIL` were absent; `UNITY_PASSWORD` was present. Unity tests and Android/iOS builds were therefore skipped. This remains BLOCKED; no secrets were read, created, or changed.
+
+OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no job records. PR #22's earlier exact-head run `48950137293` succeeded after the same upstream v2.7.1 migration with explicit `runs-on` and per-job permissions. PR #25 now adopts that working caller contract. Exact-head rerun is required before marking OSV PASS.
+
+
+- Appknox manual dispatch was corrected to require and validate a successful Unity Mobile Build run from this repository's `main` branch before downloading its APK. This prevents the workflow from referencing an absent `workflow_run` event payload and rejects arbitrary PR-originated artifacts. Exact-head validation remains pending.

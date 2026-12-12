@@ -116,3 +116,14 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - The imported Contrast Scan workflow was removed from active GitHub Actions because it was not a functioning scan configuration: it ran automatically on pull requests, used the placeholder artifact `mypath/target/myartifact.jar`, used `ubuntu-latest` and mutable action tags, and required Contrast account secrets that are not in the approved repository secret allowlist.
 - This is **not** a claim that Contrast scanning passed or that its findings were cleared. Contrast is **NOT ADMITTED / NOT CONFIGURED**. No credentials were added, requested, or read.
 - Reconsider only after an explicit maintainer decision, a real .NET artifact path, vendor account approval, a documented secret/data-flow review, pinned action and runner references, and an ADR/secret-policy update. Until then, the required security coverage remains the existing approved CI/security workflows; failures in those workflows remain visible and must be investigated independently.
+
+
+## CI remediation evidence — 2026-12-12
+
+- PR #25 run 48951466845: .NET build, unit tests, repository verification, asset catalog validation, and real protocol smoke passed; Policy Gate failed on a YAML indentation error in `.github/workflows/ossar.yml`. Fixed in the PR branch.
+- PR #25 run 48951466837: Gitleaks passed. zizmor identified three cache-poisoning risks caused by a shared Unity Library restore prefix and one overly broad workflow-level OSV `security-events: write`. Unity cache keys are now ref-scoped with no restore prefix; OSV permissions are scoped to the individual reusable-workflow jobs.
+- PR #25 run 48951467206: OSV-Scanner startup_failure returned no job records. Caller workflow now uses the verified v2.7.1 reusable workflow contract with explicit `ubuntu-24.04` and per-job permissions, matching the successful PR #22 run 48950137293. A new exact-head run is required.
+- Unity Mobile run 48951466833: Core DLL build passed. Secret preflight failed because `UNITY_LICENSE` and `UNITY_EMAIL` were absent while `UNITY_PASSWORD` was present. No secret values were accessed. Unity EditMode/PlayMode and Android/iOS remain blocked until a valid license workflow is connected to the build path.
+
+
+- Appknox is manual-dispatch only. The workflow now requires a Unity run ID and validates repository, `main` branch, exact workflow path, successful conclusion and full commit SHA before downloading the APK. It remains optional and skips scanning when `APPKNOX_ACCESS_TOKEN` is not configured. No Appknox credential was read or changed.
