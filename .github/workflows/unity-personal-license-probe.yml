@@ -22,20 +22,19 @@ concurrency:
 jobs:
   activate-personal-license:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    name: Install Unity and activate Personal license
+    name: Install Unity Editor and activate Personal license (no platform modules)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Checkout ArenaStrike
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Install project Unity Editor and Android module
+      - name: Install project Unity Editor for license activation
         uses: RageAgainstThePixel/unity-setup@88fa912bdb15607f06063a4a3469e4b15024018c # v3.0.8
         id: unity-setup
         with:
           version-file: UnityClient/ProjectSettings/ProjectVersion.txt
           unity-version: 6000.3.30f1
-          build-targets: Android
           cache-installation: true
 
       - name: Activate Unity Personal license
