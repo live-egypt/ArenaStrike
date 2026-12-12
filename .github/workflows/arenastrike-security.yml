@@ -30,5 +30,29 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run zizmor (no third-party action, pipx only)
+        id: zizmor
         run: |
-          pipx run zizmor==1.33.1 .github/workflows/
+          set +e
+          pipx run zizmor==1.33.1 --format json .github/workflows/ > zizmor-findings.json
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          set -e
+      - name: Publish zizmor findings to job summary
+        if: always()
+        run: |
+          {
+            echo "## zizmor findings (JSON)"
+            if [[ -s zizmor-findings.json ]]; then
+              python3 -c "import json,sys;d=json.load(open('zizmor-findings.json'));print(json.dumps(d,indent=2)[:20000])"
+            else
+              echo "(no output captured)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Enforce zizmor result
+        if: always()
+        env:
+          ZIZMOR_EXIT: ${{ steps.zizmor.outputs.exit }}
+        run: |
+          if [[ "$ZIZMOR_EXIT" != "0" ]]; then
+            echo "::error::zizmor reported findings; see job summary."
+            exit 1
+          fi
