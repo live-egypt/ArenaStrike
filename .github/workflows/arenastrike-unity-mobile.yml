@@ -88,7 +88,7 @@ jobs:
             -projectPath "$GITHUB_WORKSPACE/UnityClient" \
             -runTests -testPlatform EditMode \
             -testResults "$GITHUB_WORKSPACE/artifacts/unity/editmode-results.xml" \
-            -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-editmode.log" \
+            -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-editmode.log"
 
       - name: Run Unity PlayMode tests
         shell: bash
@@ -102,7 +102,7 @@ jobs:
             -projectPath "$GITHUB_WORKSPACE/UnityClient" \
             -runTests -testPlatform PlayMode \
             -testResults "$GITHUB_WORKSPACE/artifacts/unity/playmode-results.xml" \
-            -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-playmode.log" \
+            -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-playmode.log"
 
       - name: Verify non-empty Unity test suites
         if: always()
