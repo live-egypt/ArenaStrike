@@ -82,13 +82,12 @@ jobs:
         run: |
           set -euo pipefail
           test -x "$UNITY_EDITOR_PATH"
-          "$UNITY_EDITOR_PATH" \
+          timeout --signal=TERM --kill-after=30s 25m "$UNITY_EDITOR_PATH" \
             -batchmode -nographics \
             -projectPath "$GITHUB_WORKSPACE/UnityClient" \
             -runTests -testPlatform EditMode \
             -testResults "$GITHUB_WORKSPACE/artifacts/unity/editmode-results.xml" \
             -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-editmode.log" \
-            -quit
 
       - name: Run Unity PlayMode tests
         shell: bash
@@ -97,13 +96,12 @@ jobs:
         run: |
           set -euo pipefail
           test -x "$UNITY_EDITOR_PATH"
-          "$UNITY_EDITOR_PATH" \
+          timeout --signal=TERM --kill-after=30s 25m "$UNITY_EDITOR_PATH" \
             -batchmode -nographics \
             -projectPath "$GITHUB_WORKSPACE/UnityClient" \
             -runTests -testPlatform PlayMode \
             -testResults "$GITHUB_WORKSPACE/artifacts/unity/playmode-results.xml" \
             -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-playmode.log" \
-            -quit
 
       - name: Verify non-empty Unity test suites
         if: always()
