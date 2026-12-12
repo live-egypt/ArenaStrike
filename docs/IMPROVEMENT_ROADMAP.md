@@ -445,3 +445,10 @@ OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no
 
 
 - Appknox manual dispatch was corrected to require and validate a successful Unity Mobile Build run from this repository's `main` branch before downloading its APK. This prevents the workflow from referencing an absent `workflow_run` event payload and rejects arbitrary PR-originated artifacts. Exact-head validation remains pending.
+
+
+## Merge-result workflow pin correction — 2026-12-12
+
+- Pin the Unity license workflow's .NET SDK setup action to the same immutable v4.3.1 SHA used by the Unity Editor workflow.
+- Keep the Core assembly build before Unity import.
+- Validate the merge-result workflow tree with zizmor; a branch-only source inspection is insufficient when the base branch contributes workflow changes.
