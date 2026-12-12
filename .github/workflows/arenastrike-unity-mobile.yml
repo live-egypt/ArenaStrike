@@ -35,7 +35,7 @@ jobs:
           build-targets: Android
           cache-installation: true
       - name: Activate Unity Personal license
-        uses: RageAgainstThePixel/activate-unity-license@119f8c94f82045fe9f14b10649a71578bc8c79d9 # v3.0.5
+        uses: RageAgainstThePixel/activate-unity-license@119f8c94f82045fe9f14b10649a71578bc8c79d9 # v3.0.5 # devskim: ignore DS117838 (full-SHA action pin; 'license' is the action name, not a credential)
         with:
           license: personal
           username: ${{ secrets.UNITY_USERNAME }}
