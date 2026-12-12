@@ -121,3 +121,27 @@ flowchart LR
 
 ### 7.4 环境事件
 - 沙箱重置导致 .NET SDK 丢失 → 重装 10.0.404（python urllib，curl 被策略阻断）→ 全部验证重新执行通过。
+
+
+## Exact-head CI investigation and remediation — 2026-12-12
+
+Head investigated: `6f965e04b2625bdbffb8adc9acde0ee14ed9b79e`.
+
+Observed GitHub Actions evidence:
+- CI run [48980455918](https://github.com/live-egypt/ArenaStrike/actions/runs/48980455918): `build-test-verify-smoke` PASS, including .NET build, tests, repository invariants, asset catalog, and real Kestrel/WebSocket smoke. The separate Policy Gate failed because the test project file changed without a corresponding update to this decision record.
+- Policy Gate log identifies exactly: `dependency/project-file changes include docs/DECISIONS.md`. Updated ADR-010 below to document the existing test boundary: pure server policy tests may reference the Server project; no TestHost or new external package is introduced; real transport remains covered by the live smoke test.
+- Security run [48980455856](https://github.com/live-egypt/ArenaStrike/actions/runs/48980455856): Gitleaks PASS; zizmor FAIL. The job log identifies actionable workflow findings across the repository: unpinned actions, credential persistence in checkout, cache-poisoning risks, a dangerous workflow trigger, and excessive permissions. These are repository-wide workflow issues, not ingress source findings. PR #25 contains a separate broad workflow-remediation change; its Security run [48968348425](https://github.com/live-egypt/ArenaStrike/actions/runs/48968348425) passed, but its reported 79 pre-existing suppressed findings remain unreviewed. Do not treat those suppressions as approved.
+- OSV run [48980456233](https://github.com/live-egypt/ArenaStrike/actions/runs/48980456233): failed before scanner execution because the referenced reusable workflow invoked deprecated `actions/upload-artifact` v3. Replaced this branch's OSV workflow with the v2.7.1 reusable-workflow configuration already exercised successfully on PR #22 (run [48950137293](https://github.com/live-egypt/ArenaStrike/actions/runs/48950137293)); exact-head rerun remains pending.
+- PR #17's exact-head CodeQL run [48980451377](https://github.com/live-egypt/ArenaStrike/actions/runs/48980451377): C#, Python, and Actions analyses PASS.
+
+Changes made after the investigated head:
+- `docs/DECISIONS.md`: ADR-010 now records the permitted server-project reference for pure policy tests and preserves real transport smoke coverage.
+- `.github/workflows/osv-scanner.yml`: moved to the pinned v2.7.1 reusable workflow, least-privilege per-job permissions, explicit Ubuntu runner, and removed the unsupported `--skip-git` argument.
+- No scanner was disabled, no finding was suppressed, and no secret or deployment setting was changed.
+
+Validation status for this follow-up:
+- Source/documentation changes: committed to this PR branch.
+- Exact-head Policy Gate, OSV, and Security: PENDING.
+- Real Kestrel smoke and base CI: PASS on the prior head only; rerun required after the latest commits.
+- Human security specialist review: NOT RUN.
+- Browser/native Origin policy is not authentication; native clients still require a separate identity/authentication design before public competitive release.
