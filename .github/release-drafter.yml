@@ -1,0 +1,35 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+# Draft-only by design: the repository policy prohibits publishing releases
+# without explicit maintainer approval. Maintainers publish manually.
+prerelease: true
+prerelease-identifier: prerelease
+categories:
+  - title: 'Features'
+    label: 'enhancement'
+  - title: 'Bug Fixes'
+    label: 'bug'
+  - title: 'Unity Client'
+    label: 'unity'
+  - title: 'Server'
+    label: 'server'
+  - title: 'Simulation Core'
+    label: 'core'
+  - title: 'Documentation'
+    label: 'docs'
+  - title: 'CI & Tooling'
+    label: 'ci'
+exclude:
+  label: 'skip-changelog'
+version-resolver:
+  major:
+    label: 'breaking'
+  minor:
+    label: 'enhancement'
+  patch:
+    label: 'bug'
+  default: patch
+template: |
+  ## Changes
+
+  $CHANGES

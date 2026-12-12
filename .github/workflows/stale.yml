@@ -1,0 +1,38 @@
+name: Stale
+
+on:
+  schedule:
+    - cron: '51 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    name: Mark and close stale issues and pull requests
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write # for actions/stale to label and close issues
+      pull-requests: write # for actions/stale to label and close pull requests
+    steps:
+      - name: Close stale issues and pull requests
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          days-before-stale: 30
+          days-before-close: 14
+          stale-issue-message: >
+            This issue has been automatically marked as stale because it has not
+            had recent activity. It will be closed in 14 days if no further
+            activity occurs. Remove the stale label or comment to keep it open.
+          stale-pr-message: >
+            This pull request has been automatically marked as stale because it
+            has not had recent activity. It will be closed in 14 days if no
+            further activity occurs. Remove the stale label or comment to keep
+            it open.
+          exempt-issue-labels: 'pinned,security,roadmap,work-in-progress'
+          exempt-pr-labels: 'pinned,security,work-in-progress'
+          exempt-draft-pr: true
+          operations-per-run: 100
