@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: true
 
@@ -44,7 +44,7 @@ jobs:
         run: bash tools/build-core-dll.sh
 
       - name: Unity Setup
-        uses: buildalon/unity-setup@v3
+        uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a # v3
         with:
           version-file: None
           unity-version: '6000.3.30f1'
@@ -52,14 +52,14 @@ jobs:
           cache-installation: true
 
       - name: Activate Unity Personal License
-        uses: buildalon/activate-unity-license@v3
+        uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
         with:
           license: 'personal'
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Verify Unity Editor Initialization
-        uses: buildalon/unity-action@v4
+        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4
         with:
           project-path: UnityClient
           log-name: 'unity-init-check'
