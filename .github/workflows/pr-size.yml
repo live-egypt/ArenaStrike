@@ -22,7 +22,7 @@ jobs:
         with:
           sizes: >
             {
-              "0": "size/small",
-              "300": "size/medium",
-              "600": "size/large"
+              "0": "small",
+              "300": "medium",
+              "600": "large"
             }
