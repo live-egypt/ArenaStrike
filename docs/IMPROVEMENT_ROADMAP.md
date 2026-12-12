@@ -454,3 +454,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Additional parser hardening:** strict validation now rejects an explicit trailing slash and backslash/path delimiters in the original Origin authority; regression case added. Await exact-head test and Kestrel smoke results.
 
 - **Integration blocker:** PR #17 diverges from current main `4696443740b395a569613226456a4a460edf2bce` (36 ahead / 23 behind; merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`). It also overlaps workflow remediation in PR #25. Reconcile after the workflow/security changes are reviewed; no automatic rebase was attempted.
+
+
+## Current evidence update — 2026-12-12
+
+- PR #17 inspected at head `436a05ee6c09fea801b8a192403626760eb216ba`: Policy Gate and `build-test-verify-smoke` PASS (run [49002021984](https://github.com/live-egypt/ArenaStrike/actions/runs/49002021984)).
+- The Security workflow remains FAIL because the `zizmor` step failed (run [49002021947](https://github.com/live-egypt/ArenaStrike/actions/runs/49002021947)); Gitleaks passed. The exact current zizmor finding details were not available from the read-only result, so the root finding set is not asserted here.
+- Other current PR #17 scan jobs completed successfully, but DevSkim reported four new warnings in negative-test URL literals; those require explicit contextual disposition, not suppression.
+- PR #25 is the separate workflow-remediation candidate. It remains Draft and reports `mergeable=false`; its Security pass does not authorize merging or imply that its changes are present in PR #17.
+- PR #17 is still Draft and based on an older main SHA. Reconcile it with current main and PR #25's overlapping workflow changes before any merge.
+- Independent network/security specialist review, deployment-specific proxy/origin values, production WSS/edge controls, authentication, device tests, cross-runtime replay, and load/soak evidence remain open gates.
