@@ -93,6 +93,12 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Acceptance: repeatable smoke test passes; no ghost players, duplicate players, leaked tasks, or unbounded queues; tests exercise the actual Kestrel endpoint.
 
 ### Phase 2 — CI and Unity toolchain reproducibility (P0)
+
+#### Latest Unity CI evidence — 2026-12-12
+- Runner-time Unity Personal activation and shared Core DLL generation have passed on the review branch.
+- Latest inspected EditMode report: 11/11 passed. PlayMode exposed a test setup defect: the desktop Editor attempted a localhost connection before the test explicitly entered offline trial. A focused test-only correction is committed to PR #21; exact-head rerun is pending.
+- Android IL2CPP, iOS export, and physical-device validation remain NOT RUN; do not infer them from Editor tests.
+
 - Pin the Unity editor version to the exact version declared in `UnityClient/ProjectSettings/ProjectVersion.txt`.
 - Verify that the selected GameCI editor image tag exists for that exact Unity version and requested module; do not rely on automatic version discovery or `latest` CLI/image selection.
 - Build `ArenaStrike.Core.dll` from `src/ArenaStrike.Core` before opening Unity; the DLL is generated and ignored, not committed. Track the complete Unity `ProjectSettings` required by platform module setup; do not request Android modules while the project settings asset is absent.
