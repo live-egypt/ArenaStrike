@@ -433,3 +433,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Unity CI correction — 2026-12-12
+
+- **Runner-time Personal activation:** Buildalon activation is the supported current path verified by run `48956028917`; it uses `UNITY_USERNAME` and `UNITY_PASSWORD` and does not require a reusable `UNITY_LICENSE` file in this workflow.
+- **Editor test lane:** PR #21 now changes the Unity mobile workflow to install the pinned editor, activate Personal, and run EditMode + PlayMode sequentially in the same job/runner. The workflow validates non-empty XML results and uploads evidence.
+- **Status:** workflow commit accepted on the PR branch; exact-head Actions validation pending. EditMode/PlayMode remain NOT VERIFIED until a new run completes.
+- **Mobile platform lane:** Android IL2CPP APK and iOS Xcode export remain BLOCKED / NOT RUN. Do not treat Editor tests as platform build evidence. Resolve Unity-authored `ProjectSettings/ProjectSettings.asset` and platform module installation before restoring Android/iOS build jobs.
+- **No license secret fabrication:** do not create an empty, placeholder, or guessed `UNITY_LICENSE`, and do not substitute Unity account credentials for license XML.
+- **Review gate:** PR remains Draft; Unity/mobile specialist review and device validation are outstanding.
