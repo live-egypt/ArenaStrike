@@ -477,3 +477,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - Unity 6000.3's official Test Framework reference says `-quit` is not supported while tests are running; `-runTests` exits after writing its result report.
 - Remove `-quit` from EditMode/PlayMode test commands and enforce a finite process timeout instead.
 - Do not count compiled test assemblies as executed tests. Require non-empty NUnit XML with positive test count and zero failures.
+
+
+## Phase 2 status update — Unity Editor CI (2026-12-12)
+
+- PR #21 remains Draft and unmerged. The Unity Personal runner-time activation path is retained; do not add a fabricated `UNITY_LICENSE` value or convert account credentials into license XML.
+- Previous Unity run `48968014313` proved setup and Personal activation succeeded but failed the fail-closed result gate because EditMode and PlayMode NUnit XML files were absent. The run is not a test pass.
+- Follow-up commit `0cdefd2959cff4038527d8415f4946c7f7e9858d` now passes the documented Buildalon `unity-editor-path` step output explicitly to both test invocations. Exact-head execution is pending.
+- Acceptance remains unchanged: inspect non-empty EditMode and PlayMode XML with non-zero test counts and zero failures; then separately prove Android IL2CPP, iOS export, and device behavior. A green Editor test lane does not satisfy mobile release gates.
+- Coordination risk: PR #25 also edits Unity workflow files and currently has merge conflicts. Reconcile the Unity workflow strategy before either PR is considered for merge; do not combine the Buildalon Personal lane with the legacy GameCI `UNITY_LICENSE` preflight without an explicit tested design.
+- No merge, deployment, release, secret change, or infrastructure change is authorized by this update.
