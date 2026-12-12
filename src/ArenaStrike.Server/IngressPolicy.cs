@@ -81,11 +81,16 @@ namespace ArenaStrike.Server
             // host and optional port. Credentials, path, query and fragment
             // are not valid Origin components; reject them rather than
             // allowing Uri normalization to hide malformed input.
-            if (!string.IsNullOrEmpty(uri.UserInfo)
+            int schemeSeparator = value.IndexOf("://", StringComparison.Ordinal);
+            if (schemeSeparator <= 0
+                || value.IndexOfAny(InvalidOriginAuthorityCharacters, schemeSeparator + 3) >= 0
+                || !string.IsNullOrEmpty(uri.UserInfo)
                 || !string.IsNullOrEmpty(uri.Fragment)
-                || !string.IsNullOrEmpty(uri.Query)
-                || (uri.AbsolutePath != "/" && !string.IsNullOrEmpty(uri.AbsolutePath)))
+                || !string.IsNullOrEmpty(uri.Query))
             {
+                // Check the original text as well as Uri's parsed components:
+                // Uri normalizes an absent path and an explicit "/" to the
+                // same AbsolutePath value, but Origin serialization has no path.
                 return false;
             }
 
@@ -109,6 +114,7 @@ namespace ArenaStrike.Server
             return true;
         }
 
+        private static readonly char[] InvalidOriginAuthorityCharacters = { '/', '?', '#', '@', '\\\\' };
         private static readonly char[] EntrySeparators = { ',' };
     }
 }
