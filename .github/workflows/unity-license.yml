@@ -1,4 +1,4 @@
-name: Unity Cloud License Activation
+name: Unity Personal License Activation
 
 on:
   workflow_dispatch:
@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/unity-license.yml
       - UnityClient/Packages/manifest.json
+      - UnityClient/ProjectSettings/ProjectVersion.txt
       - UnityClient/Assets/**/*.cs
       - UnityClient/Assets/**/*.asmdef
 
@@ -16,33 +17,38 @@ permissions:
 
 jobs:
   verify-license:
-    name: Verify Unity Setup & License
-    runs-on: ubuntu-latest
+    name: Verify Unity Personal License Activation
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           lfs: true
 
       - name: Unity Setup
-        uses: buildalon/unity-setup@v3
+        id: setup
+        uses: RageAgainstThePixel/unity-setup@88fa912bdb15607f06063a4a3469e4b15024018c # v3.0.8
         with:
-          version-file: None
           unity-version: '6000.3.30f1'
-          modules: 'None'
-          cache-installation: true
+          version-file: 'UnityClient/ProjectSettings/ProjectVersion.txt'
+          build-targets: 'Android'
+          cache-installation: 'true'
 
       - name: Activate Unity Personal License
-        uses: buildalon/activate-unity-license@v3
+        uses: RageAgainstThePixel/activate-unity-license@119f8c94f82045fe9f14b10649a71578bc8c79d9 # v3.0.5
         with:
           license: 'personal'
-          username: ${{ secrets.UNITY_USERNAME }}
+          username: ${{ secrets.UNITY_USERNAME || secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - name: Verify Unity Editor Initialization
-        uses: buildalon/unity-action@v4
-        with:
-          project-path: UnityClient
-          log-name: 'unity-init-check'
-          args: '-quit -batchmode -nographics'
+      - name: Verify Unity Editor initialization
+        env:
+          UNITY_EDITOR_PATH: ${{ steps.setup.outputs.unity-editor-path }}
+        shell: bash
+        run: |
+          if [[ -z "$UNITY_EDITOR_PATH" ]]; then
+            echo "::error::Unity editor path output was empty; cannot verify initialization."
+            exit 1
+          fi
+          "$UNITY_EDITOR_PATH" -batchmode -quit -nographics -logFile - | tail -n 40
