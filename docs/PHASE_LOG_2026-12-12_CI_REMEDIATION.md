@@ -104,3 +104,12 @@ Inspect exact-head CI after these commits. Resolve remaining zizmor findings fro
 - Exact-head CI after this follow-up: PENDING.
 - OSV dependency coverage: PARTIAL/BLOCKED pending generated lockfile-based scanning for centrally managed NuGet packages.
 - Unity platform build: BLOCKED by separate Personal-license/project-settings path; do not conflate with this workflow remediation.
+
+
+## Exact merge-result zizmor follow-up — 2026-12-12
+
+- The PR #25 merge-result Security run [48959072766](https://github.com/live-egypt/ArenaStrike/actions/runs/48959072766) reported one high `unpinned-uses` finding at `.github/workflows/unity-license.yml` for `actions/setup-dotnet@v4`.
+- The finding was in the merge result from the then-current `main` workflow. The PR branch's earlier version of that file did not yet contain the shared Core build bootstrap, so the first attempt to patch only the branch copy could not match the merge-result source.
+- Reconciled the branch copy with the required .NET/Core bootstrap and pinned `actions/setup-dotnet` to immutable commit `67a3573c9a986a3f9c594539f4ab511d57bb3ce9` (v4.3.1). The build outputs the shared Core assembly to Unity's Plugins directory before Unity setup.
+- The workflow remains on the existing username/email + password activation contract; no secret value was read or modified.
+- Exact merge-result zizmor validation after this correction: PENDING.
