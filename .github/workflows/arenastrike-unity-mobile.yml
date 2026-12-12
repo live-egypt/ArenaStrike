@@ -58,6 +58,7 @@ jobs:
           sha256sum UnityClient/Assets/Plugins/ArenaStrike.Core.dll
 
       - name: Install Unity Editor (no platform modules)
+        id: unity-setup
         uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a # v3
         with:
           version-file: None
@@ -78,7 +79,7 @@ jobs:
       - name: Run Unity EditMode tests
         shell: bash
         env:
-          UNITY_EDITOR_PATH: ${{ env.UNITY_EDITOR_PATH }}
+          UNITY_EDITOR_PATH: ${{ steps.unity-setup.outputs.unity-editor-path }}
         run: |
           set -euo pipefail
           test -x "$UNITY_EDITOR_PATH"
@@ -92,7 +93,7 @@ jobs:
       - name: Run Unity PlayMode tests
         shell: bash
         env:
-          UNITY_EDITOR_PATH: ${{ env.UNITY_EDITOR_PATH }}
+          UNITY_EDITOR_PATH: ${{ steps.unity-setup.outputs.unity-editor-path }}
         run: |
           set -euo pipefail
           test -x "$UNITY_EDITOR_PATH"
