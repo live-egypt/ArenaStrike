@@ -36,7 +36,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: UnityClient/Library
-          key: unity-library-${{ github.ref }}-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          lookup-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Build ArenaStrike.Core.dll for Unity
         run: bash tools/build-core-dll.sh
@@ -95,7 +96,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: UnityClient/Library
-          key: unity-library-${{ github.ref }}-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          lookup-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Build ArenaStrike.Core.dll for Unity
         run: bash tools/build-core-dll.sh
@@ -145,7 +147,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: UnityClient/Library
-          key: unity-library-${{ github.ref }}-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          lookup-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Build ArenaStrike.Core.dll for Unity
         run: bash tools/build-core-dll.sh
