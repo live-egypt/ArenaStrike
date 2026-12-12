@@ -443,3 +443,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Mobile platform lane:** Android IL2CPP APK and iOS Xcode export remain BLOCKED / NOT RUN. Do not treat Editor tests as platform build evidence. Resolve Unity-authored `ProjectSettings/ProjectSettings.asset` and platform module installation before restoring Android/iOS build jobs.
 - **No license secret fabrication:** do not create an empty, placeholder, or guessed `UNITY_LICENSE`, and do not substitute Unity account credentials for license XML.
 - **Review gate:** PR remains Draft; Unity/mobile specialist review and device validation are outstanding.
+
+
+## Unity Editor compile blocker — module dependencies — 2026-12-12
+
+- A separate main-branch diagnostic run [48957957520](https://github.com/live-egypt/ArenaStrike/actions/runs/48957957520) proved Unity Personal activation PASS and Core DLL build PASS, then Editor compilation failed because the project manifest did not declare IMGUI, Physics, and Particle System built-in modules.
+- PR #21 now declares `com.unity.modules.imgui`, `com.unity.modules.physics`, and `com.unity.modules.particlesystem` at `1.0.0`, retains Audio, and adds Unity Test Framework `1.4.6` for the existing test assemblies.
+- The license-verification workflow runner is pinned to `ubuntu-24.04`.
+- **Status:** source changes committed on PR #21; exact-head package resolution, compilation, EditMode and PlayMode remain PENDING until a fresh Actions run. The main-branch diagnostic run is not PR evidence.
+- The older main mobile workflow still expects `UNITY_LICENSE` and `UNITY_EMAIL`; its preflight failed in run [48957957545](https://github.com/live-egypt/ArenaStrike/actions/runs/48957957545). Do not treat that legacy workflow as evidence against the runner-time activation design on PR #21.
+- Android IL2CPP, iOS export, device validation and specialist review remain NOT RUN.
