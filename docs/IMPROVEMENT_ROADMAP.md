@@ -102,7 +102,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Remove moving `:latest` image tags from all release/publish paths. Use immutable commit/version tags and record the resulting image digest.
 - No automatic container publication on ordinary pushes to `main`; publication requires an explicitly approved release workflow.
 - Pin every third-party workflow action to a verified 40-character commit SHA with a version comment; pin runners to supported explicit images such as `ubuntu-24.04`.
-- Treat Unity Library caches as untrusted runtime artifacts: `pull_request` jobs must use lookup-only cache access; only trusted non-PR runs may populate the cache, with content-derived keys and no broad restore-prefix fallback.
+- Treat Unity Library caches as untrusted runtime artifacts: workflows currently use restore-only cache access (`actions/cache/restore`) and never save PR-generated Library data. Reintroduce cache saving only through a separately audited trusted-push-only path with a proven zizmor-clean guard.
 - Validate workflow permissions, fork behavior, secret exposure, artifact retention, and provenance.
 - Acceptance: workflow lint/security checks pass and a dry-run/release review proves no unintended publishing path exists.
 
