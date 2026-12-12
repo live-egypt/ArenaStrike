@@ -91,6 +91,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Add regression coverage for one hello, duplicate hello before join assignment, duplicate hello after assignment, disconnect while join is pending, and reconnect.
 - Expand real-WebSocket tests for fragmentation, invalid UTF-8, oversized messages, binary frames, malformed protocol payloads, slow readers, outbound queue saturation, and concurrent disconnect.
 - Acceptance: repeatable smoke test passes; no ghost players, duplicate players, leaked tasks, or unbounded queues; tests exercise the actual Kestrel endpoint.
+- **2026-12-12 implementation slice (PR #20, CI verified on tested head `20c1e789a10ed3d5fc19b23ee2dad7f3faf64e66`):** server accepts only text messages, strictly validates UTF-8 before protocol parsing, and live Kestrel smoke covers fragmented text reassembly, malformed UTF-8 rejection, binary-frame rejection, close handshake, lifecycle and rate-limit checks. CI run [48872636752](https://github.com/live-egypt/ArenaStrike/actions/runs/48872636752) passed Release build, 44/44 NUnit, repository verifier, asset catalog, and real-server smoke. This verifies only the bounded slice; broader adversarial, Unity/mobile, specialist-review and release gates remain open. Security, OSV-Scanner and Hadolint startup failures remain BLOCKED.
 
 ### Phase 2 — CI and Unity toolchain reproducibility (P0)
 - Pin the Unity editor version to the exact version declared in `UnityClient/ProjectSettings/ProjectVersion.txt`.
