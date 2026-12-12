@@ -459,3 +459,12 @@ OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no
 - Include the active CI remediation branch in the Security workflow push filter so changes to workflow hardening receive an exact-branch zizmor and Gitleaks run.
 - Keep the pull-request and scheduled security triggers.
 - No scanner suppression or permission expansion was made.
+
+
+## Security workflow remediation evidence — 2026-12-12
+
+- Exact branch Security run 48968165414: Gitleaks PASS and zizmor PASS after pinning setup-dotnet in the merge-result Unity license workflow.
+- Follow-up Security run 48968168358: PASS for both jobs.
+- CodeQL run 48968088140: PASS for C#, Python and GitHub Actions.
+- Zizmor still reports 79 suppressed findings; audit their rationale before treating the entire workflow set as fully clean.
+- OSV dependency coverage remains PARTIAL because centrally managed NUnit references were not resolved by the prior scan; add/validate lockfile-based coverage before claiming a clean dependency audit.
