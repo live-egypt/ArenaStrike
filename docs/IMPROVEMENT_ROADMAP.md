@@ -452,3 +452,10 @@ OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no
 - Pin the Unity license workflow's .NET SDK setup action to the same immutable v4.3.1 SHA used by the Unity Editor workflow.
 - Keep the Core assembly build before Unity import.
 - Validate the merge-result workflow tree with zizmor; a branch-only source inspection is insufficient when the base branch contributes workflow changes.
+
+
+## Security branch validation trigger — 2026-12-12
+
+- Include the active CI remediation branch in the Security workflow push filter so changes to workflow hardening receive an exact-branch zizmor and Gitleaks run.
+- Keep the pull-request and scheduled security triggers.
+- No scanner suppression or permission expansion was made.
