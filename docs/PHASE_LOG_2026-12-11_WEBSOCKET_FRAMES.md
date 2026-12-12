@@ -40,10 +40,38 @@ The receive loop decoded text frames using replacement-fallback UTF-8. Invalid b
 
 ## Verification
 
-- Source changes were committed to the work branch; exact commit SHAs and CI results must be added after GitHub Actions completes.
-- .NET build, NUnit, repository verifier, and real Kestrel/WebSocket smoke: **PENDING / NOT YET RUN ON THIS HEAD**.
-- Security scans, fuzzing, load/soak, network impairment, Unity/IL2CPP, and physical-device validation: **NOT RUN**.
-- Specialist network/security review: **NOT RECORDED**.
+### Exact-head evidence (tested source head)
+
+- Tested source SHA: `20c1e789a10ed3d5fc19b23ee2dad7f3faf64e66`.
+- CI: **PASS** — [run 48872636752](https://github.com/live-egypt/ArenaStrike/actions/runs/48872636752), job `build-test-verify-smoke` (job ID `150292921327`).
+- Release build: **PASS**, 0 warnings / 0 errors.
+- NUnit: **PASS**, 44/44 discovered and passed.
+- Repository invariant verifier: **PASS** (`VERIFY PASSED`).
+- Asset concept catalog validator: **PASS** (CI job completed successfully).
+- Real Kestrel/WebSocket smoke: **PASS**. Logs explicitly contain:
+  - fragmented text hello reassembled and clean disconnect;
+  - invalid UTF-8 frame rejected;
+  - binary frame rejected;
+  - unjoined socket receives no snapshots;
+  - pending-join disconnect leaves no ghost player;
+  - duplicate hello creates exactly one player;
+  - snapshot and pong received;
+  - bad-name rejection and rate-limit enforcement;
+  - `SMOKE: all checks passed`.
+- The earlier smoke failure was a test-harness ordering defect: the close probe expected Close as the first server frame, although queued snapshots may precede it. Commit `20c1e789a10ed3d5fc19b23ee2dad7f3faf64e66` changes the probe to drain valid text frames until Close or a bounded timeout. This fix passed the real smoke on the tested head.
+
+### Other workflows and outstanding gates
+
+- **PASS (execution):** Microsoft Defender for DevOps, Codacy, Anchore Syft SBOM, PSScriptAnalyzer, Bandit, Bearer, MobSF, OSSAR, and DevSkim — associated runs for this tested head completed successfully. A successful scanner process is not a claim of zero findings.
+- **BLOCKED:** Security run [48872643951](https://github.com/live-egypt/ArenaStrike/actions/runs/48872643951), OSV-Scanner [48872639637](https://github.com/live-egypt/ArenaStrike/actions/runs/48872639637), and Hadolint [48872641814](https://github.com/live-egypt/ArenaStrike/actions/runs/48872641814) ended with `startup_failure`; root cause is not established by available evidence.
+- Fuzzing, oversized fragmented payloads, continuation abuse, slow readers, outbound queue saturation, concurrent disconnect/reconnect stress, network impairment, load/soak: **NOT RUN**.
+- Unity EditMode/PlayMode, Android IL2CPP, iOS export, physical-device and cross-runtime replay: **NOT RUN / NOT EVIDENCED**.
+- Specialist network/security review: **NOT RECORDED**. The PR timeline contains a self-authored audit note, not an independent qualified specialist approval.
+- No merge or deployment occurred.
+
+### Repository movement caveat
+
+At the time of this documentation update, `main` had advanced to `4696443740b395a569613226456a4a460edf2bce`. Compare API reported this work branch as 9 commits ahead and 23 behind, with merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`. The PR API separately reported `mergeable=true` at the last PR metadata read. Do not infer that the branch is current with main. Reconcile the branch with the current base only through a reviewed, authorized branch update, then rerun all checks on the resulting exact head.
 
 ## Risks and open items
 
@@ -63,4 +91,4 @@ The receive loop decoded text frames using replacement-fallback UTF-8. Invalid b
 
 ## Next step
 
-Inspect the exact-head CI results, fix only reproducible failures, then update this log with the final SHA and evidence. Keep the PR draft; do not merge or deploy.
+Reconcile this branch against the current main history through a controlled branch update, inspect the resulting diff for unrelated changes, and rerun exact-head CI. Obtain independent network/security review and expand adversarial protocol coverage before changing the PR draft state. Do not merge or deploy.
