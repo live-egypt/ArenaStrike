@@ -441,3 +441,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Scope:** ingress middleware/policy/tests/smoke/docs only. No Core simulation, wire protocol, dependency, trusted proxy value, secret, infrastructure, or deployment change.
 - **Validation:** source and test changes verified by re-reading GitHub branch files. **NOT RUN / PENDING** exact-head Actions for the resulting SHA; no test/build pass is claimed for this follow-up. Prior PR #17 CI does not validate this new change.
 - **Acceptance gate:** exact-head .NET CI and live Kestrel smoke must pass; security specialist must review Origin parsing and native-client exception; unresolved PR #17 review threads must receive explicit dispositions. PR remains draft.
+
+
+## 2026-12-12 — PR #17 exact-head CI remediation status
+
+- **PASS (prior head only):** .NET build/test, repository verifier, asset catalog, and real Kestrel/WebSocket smoke on `6f965e04b2625bdbffb8adc9acde0ee14ed9b79e` (run `48980455918`, build-test-verify-smoke job).
+- **Corrected:** ADR-010 now documents why the test project references the server project for pure ingress policy tests; no new runtime dependency or fake transport host was introduced.
+- **Corrected, exact-head rerun pending:** OSV-Scanner reusable workflow upgraded from v1.7.1 to pinned v2.7.1 after run `48980456233` failed before scanning on deprecated upload-artifact v3.
+- **BLOCKED:** zizmor on run `48980455856` found repository-wide unpinned actions, checkout credential persistence, cache-poisoning, dangerous-trigger, and excessive-permission findings. PR #25 is the separate remediation workstream; its Security run `48968348425` passed, but 79 pre-existing suppressed findings still require audit and human security review.
+- **Next gate:** rerun exact-head CI, OSV and Security after the latest commits; inspect findings and test artifacts; do not merge while required checks or specialist review are outstanding.
