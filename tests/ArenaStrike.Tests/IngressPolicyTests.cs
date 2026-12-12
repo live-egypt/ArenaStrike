@@ -36,6 +36,7 @@ namespace ArenaStrike.Tests
         [TestCase("not a url", "https://good.example", ExpectedResult = false)]
         [TestCase("file:///etc/passwd", "https://good.example", ExpectedResult = false)]
         [TestCase("https://good.example/path", "https://good.example", ExpectedResult = false)]
+        [TestCase("https://good.example/", "https://good.example", ExpectedResult = false)]
         [TestCase("https://user:pass@good.example", "https://good.example", ExpectedResult = false)]
         [TestCase("https://good.example#fragment", "https://good.example", ExpectedResult = false)]
         [TestCase("https://good.example?query=1", "https://good.example", ExpectedResult = false)]
