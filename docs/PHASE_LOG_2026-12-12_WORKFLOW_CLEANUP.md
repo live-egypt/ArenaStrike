@@ -40,6 +40,7 @@ Documentation updated:
 - Repository inventory: PASS — 26 workflow files enumerated from the main tree.
 - Branch creation from the recorded main SHA: PASS.
 - Three workflow deletions committed to the work branch: PASS.
+- OSV workflow update committed to the work branch: PASS.
 - OSV reusable workflow upgraded from v1.7.1 to v2.7.1 (release commit pinned by SHA): PASS.
 - Documentation updates: PASS.
 - YAML parsing: NOT RUN.
