@@ -460,3 +460,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - Unity workflow runs observed during investigation belonged to `main`, not PR #21; they are diagnostic only.
 - Added the exact PR work branch to the push branch filters of both Unity workflows so a subsequent branch commit can trigger validation without relying on base-branch pull_request trigger configuration.
 - No run is counted as evidence until its `head_branch` and `head_sha` match the PR branch and exact PR head.
+
+- The Unity client asmdef must explicitly reference the generated `ArenaStrike.Core.dll` precompiled plugin; CI verifies the generated binary and runs an AssetDatabase refresh before Editor compilation.
