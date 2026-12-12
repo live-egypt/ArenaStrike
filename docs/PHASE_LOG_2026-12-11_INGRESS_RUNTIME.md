@@ -145,3 +145,10 @@ Validation status for this follow-up:
 - Real Kestrel smoke and base CI: PASS on the prior head only; rerun required after the latest commits.
 - Human security specialist review: NOT RUN.
 - Browser/native Origin policy is not authentication; native clients still require a separate identity/authentication design before public competitive release.
+
+
+### Origin serialization edge case — 2026-12-12
+
+- A second parser review found that `Uri.AbsolutePath` normalizes both an absent path and an explicit trailing slash to `/`. The prior condition therefore accepted `https://host/`, although a serialized Origin contains only scheme, host, and optional port.
+- The parser now inspects the original authority text and rejects literal path/query/fragment/user-info delimiters (including backslash) before comparing normalized scheme/host/effective port.
+- Added a regression case for an explicit trailing slash. Exact-head compilation, NUnit, and real Kestrel smoke are pending; no pass is claimed for this change yet.
