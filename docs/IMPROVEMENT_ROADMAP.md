@@ -450,3 +450,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Corrected, exact-head rerun pending:** OSV-Scanner reusable workflow upgraded from v1.7.1 to pinned v2.7.1 after run `48980456233` failed before scanning on deprecated upload-artifact v3.
 - **BLOCKED:** zizmor on run `48980455856` found repository-wide unpinned actions, checkout credential persistence, cache-poisoning, dangerous-trigger, and excessive-permission findings. PR #25 is the separate remediation workstream; its Security run `48968348425` passed, but 79 pre-existing suppressed findings still require audit and human security review.
 - **Next gate:** rerun exact-head CI, OSV and Security after the latest commits; inspect findings and test artifacts; do not merge while required checks or specialist review are outstanding.
+
+- **Additional parser hardening:** strict validation now rejects an explicit trailing slash and backslash/path delimiters in the original Origin authority; regression case added. Await exact-head test and Kestrel smoke results.
