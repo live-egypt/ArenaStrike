@@ -441,3 +441,6 @@ PR #25 exact-head run `48951466845` confirmed the .NET Release build, tests, rep
 Unity evidence: run `48951466833` successfully built `ArenaStrike.Core.dll` (0 warnings, 0 errors), then stopped at the explicit secret preflight because `UNITY_LICENSE` and `UNITY_EMAIL` were absent; `UNITY_PASSWORD` was present. Unity tests and Android/iOS builds were therefore skipped. This remains BLOCKED; no secrets were read, created, or changed.
 
 OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no job records. PR #22's earlier exact-head run `48950137293` succeeded after the same upstream v2.7.1 migration with explicit `runs-on` and per-job permissions. PR #25 now adopts that working caller contract. Exact-head rerun is required before marking OSV PASS.
+
+
+- Appknox manual dispatch was corrected to require and validate a successful Unity Mobile Build run from this repository's `main` branch before downloading its APK. This prevents the workflow from referencing an absent `workflow_run` event payload and rejects arbitrary PR-originated artifacts. Exact-head validation remains pending.
