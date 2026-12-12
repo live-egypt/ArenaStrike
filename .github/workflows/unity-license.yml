@@ -11,6 +11,9 @@ on:
       - UnityClient/ProjectSettings/ProjectVersion.txt
       - UnityClient/Assets/**/*.cs
       - UnityClient/Assets/**/*.asmdef
+      - src/ArenaStrike.Core/**
+      - global.json
+      - tools/build-core-dll.sh
 
 permissions:
   contents: read
@@ -26,6 +29,14 @@ jobs:
         with:
           persist-credentials: false
           lfs: true
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.404"
+
+      - name: Build shared ArenaStrike.Core assembly for Unity
+        run: dotnet build src/ArenaStrike.Core/ArenaStrike.Core.csproj -c Release -o UnityClient/Assets/Plugins --nologo
 
       - name: Unity Setup
         id: setup
