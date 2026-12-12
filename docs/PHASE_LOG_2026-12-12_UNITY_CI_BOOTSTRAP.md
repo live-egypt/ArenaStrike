@@ -184,3 +184,23 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - Activation/editor initialization: PASS on the previous exact head; must be rechecked after the new commit.
 - Android IL2CPP, iOS export, device tests and specialist review: NOT RUN.
 - PR #21 remains Draft; no merge or main-branch change performed.
+
+
+## Unity 6000.3 command-line test lifecycle correction — 2026-12-12
+
+### Exact-head evidence
+- Run [48968014313](https://github.com/live-egypt/ArenaStrike/actions/runs/48968014313) on PR #21 validation ref: .NET/Core plugin build, Unity Editor installation and Personal activation all PASS; both Editor invocations returned success, but the NUnit XML files were absent and the fail-closed result check correctly FAILED.
+- Downloaded evidence artifact [16614420984](https://github.com/live-egypt/ArenaStrike/actions/runs/48968014313/artifacts/16614420984) shows that both editor logs accepted `-runTests`, imported/compiled the test assemblies, then exited immediately after asset refresh. No Test Runner execution or result XML was produced.
+- The Unity 6000.3 official command-line reference explicitly states that the regular Editor `-quit` argument is not supported while tests are running. The Test Framework's `-runTests` lifecycle closes the Editor after writing the result file; forcing `-quit` can terminate it before results exist. Reference: [Unity 6000.3 Test Framework command-line reference](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/test-framework-introduction/reference-command-line).
+
+### Correction
+- Removed `-quit` entirely from both EditMode and PlayMode invocations.
+- Added a bounded 25-minute process timeout with a 30-second forced-kill grace period. A timeout remains a failure; it is not converted into a pass.
+- Kept the mandatory non-empty NUnit XML gate. The workflow fails if either suite produces no report, reports zero tests, or reports failed tests.
+
+### Validation
+- Workflow source update committed to PR #21 branch only.
+- Exact-head EditMode/PlayMode run after removing `-quit`: PENDING.
+- The previous attempt is NOT a test pass; the suites were compiled but did not execute.
+- Android IL2CPP, iOS export, real-device testing and specialist review: NOT RUN.
+- PR #21 remains Draft; no merge or main-branch change.
