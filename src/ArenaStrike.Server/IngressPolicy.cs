@@ -114,7 +114,7 @@ namespace ArenaStrike.Server
             return true;
         }
 
-        private static readonly char[] InvalidOriginAuthorityCharacters = { '/', '?', '#', '@', '\\\\' };
+        private static readonly char[] InvalidOriginAuthorityCharacters = { '/', '?', '#', '@', '\\' };
         private static readonly char[] EntrySeparators = { ',' };
     }
 }
