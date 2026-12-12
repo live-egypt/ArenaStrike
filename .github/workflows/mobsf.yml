@@ -26,6 +26,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run mobsfscan
         uses: MobSF/mobsfscan@27ff864318c5e3bf122295ad2553b441a948a3e3
