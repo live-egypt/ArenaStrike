@@ -130,3 +130,28 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
   - `48958887824` — Unity EditMode/PlayMode; status PENDING at the last poll.
 - Both target review branch `ci/unity-personal-license-activation` at code head `e2140b156df068c6577094503c64f37cfb115d86`. Subsequent `d5c1d9f` and `8a9669d` commits append documentation only; the Unity workflow path filters exclude docs, so the code under test is unchanged.
 - No Unity test result is classified PASS until the runs complete and their logs/XML artifacts are inspected.
+
+
+## Exact-head follow-up — Core plugin assembly reference — 2026-12-12
+
+### Reproduced evidence
+- Unity verification run [48958887866](https://github.com/live-egypt/ArenaStrike/actions/runs/48958887866), job `150583229335`, on commit `e2140b156df068c6577094503c64f37cfb115d86`:
+  - .NET setup: PASS.
+  - `tools/build-core-dll.sh`: PASS; log confirms `ArenaStrike.Core.dll` was written to `UnityClient/Assets/Plugins/ArenaStrike.Core.dll`, with 0 warnings and 0 errors.
+  - Unity setup: PASS.
+  - Unity Personal activation action: PASS.
+  - Editor initialization: FAIL; EditMode and PlayMode test source files reported `CS0234` because namespace `ArenaStrike.Core` was not available.
+- This disproves the earlier assumption that the DLL was simply not built. The build output existed; the remaining issue is Unity assembly/plugin resolution.
+
+### Corrective change
+- Updated `ArenaStrike.Client.asmdef` to explicitly reference the generated precompiled plugin `ArenaStrike.Core.dll` with `overrideReferences: true`.
+- Added a fail-closed non-empty DLL check and SHA-256 evidence step after Unity setup in both Unity workflows.
+- Added Unity `-refresh` to the editor initialization and test invocations so the generated plugin is imported before compilation.
+
+### Validation
+- Source changes committed to PR #21 branch only.
+- Exact-head Unity editor validation after the assembly reference change: PENDING.
+- EditMode/PlayMode tests: NOT VERIFIED until both suites produce non-empty XML with zero failures.
+- Android IL2CPP / iOS export: NOT RUN.
+- No credentials or license contents were read or printed; no secret was modified.
+- PR remains Draft; no merge or main-branch change performed by this patch.
