@@ -16,6 +16,8 @@ Repair exact, observed GitHub Actions failures on the existing PR #25 branch wit
 - OSV run [48951467206](https://github.com/live-egypt/ArenaStrike/actions/runs/48951467206): `startup_failure`, no job records. The earlier PR #22 run [48950137293](https://github.com/live-egypt/ArenaStrike/actions/runs/48950137293) passed with the v2.7.1 reusable workflow, explicit runner, and per-job permissions.
 - Unity Mobile run [48951466833](https://github.com/live-egypt/ArenaStrike/actions/runs/48951466833): `ArenaStrike.Core.dll` built successfully with zero warnings/errors. Secret preflight then failed: `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Unity tests and platform builds were skipped. Secret values were not read.
 
+- Additional workflow review found Appknox had been switched to `workflow_dispatch` while retaining `workflow_run` event expressions, which made the manual job unusable. It now requires a run ID and validates that the source is a successful Unity Mobile workflow run from this repository's `main` branch before downloading the APK and scanning it.
+
 ## Changes on this branch
 - Fixed the OSSAR checkout `with:` indentation.
 - Made Unity Library cache keys include `github.ref` and removed the shared fallback restore prefix, preventing cross-ref cache reuse.
