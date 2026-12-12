@@ -282,3 +282,33 @@ Inspect the new Unity test run and its XML artifacts. If PlayMode passes, contin
 - Android IL2CPP APK and iOS Xcode export: NOT RUN. `UnityClient/ProjectSettings/ProjectSettings.asset` is absent from the branch; do not synthesize it. It must come from a real Unity-authored project settings export/commit before platform module configuration can be validated.
 - Physical-device testing, cross-runtime replay, mobile performance, and qualified Unity/mobile specialist review: NOT RUN.
 - PR #21 remains Draft and unmerged. No secret, main-branch, release, or deployment changes were made.
+
+
+## Exact-head Unity Editor validation — PASS — 2026-12-12
+
+### Run and tested source revision
+- GitHub Actions run [48999876226](https://github.com/live-egypt/ArenaStrike/actions/runs/48999876226), workflow run number 203.
+- Tested commit: `6e60443a5f4d2fc40449ee0fe472938cc633f460` on `ci/unity-personal-license-activation`.
+- Job `150713788070`: completed **success**. All steps completed successfully, including Core DLL build/verification, Unity Editor setup, Personal activation, EditMode, PlayMode, non-empty XML validation, and artifact upload.
+- Later branch head `50d9d08a158df21e6b0b8fa39922922892761531` contains documentation-only updates after the tested source commit; the Unity workflow is path-filtered and no source/workflow changes occurred after the tested revision.
+
+### Artifact inspection
+- Artifact `16627268200`, name `arenastrike-unity-test-evidence`.
+- Artifact SHA-256: `d65bd0cc9359e9e837c01eda8dd29ffc2eaac04fa7e3faf33c360e1bd5d0a65b`.
+- EditMode XML: **PASS — 11 total, 11 passed, 0 failed, 0 skipped**.
+- PlayMode XML: **PASS — 1 total, 1 passed, 0 failed, 0 skipped**.
+- Both XML reports were parsed from the downloaded artifact; no test was inferred from process exit code alone.
+- Artifact contains the two NUnit reports and two Unity Editor logs. No license file, username, password, or credential was included.
+
+### Scope of this result
+- This closes the current Unity Editor test bootstrap defect for the tested revision only.
+- It does not prove Android IL2CPP compilation, iOS Xcode export, app signing, store packaging, real-device startup, network impairment, performance, battery/thermal behavior, or cross-runtime IL2CPP determinism.
+- `UnityClient/ProjectSettings/ProjectSettings.asset` remains absent. Android/iOS platform setup is still BLOCKED until genuine Unity-authored settings are available; no placeholder is to be fabricated.
+- Qualified Unity/mobile specialist review remains NOT RUN.
+- PR #21 remains Draft and unmerged. No merge, release, deployment, or secret change occurred.
+
+### Next acceptance gate
+1. Resolve the real Unity ProjectSettings source and verify Android platform module setup.
+2. Run an Android ARM64 IL2CPP build and inspect/install the resulting APK on a physical Android device.
+3. Run iOS Xcode export on macOS, then validate signing and a physical iOS device.
+4. Request and record qualified Unity/mobile review before any merge decision.
