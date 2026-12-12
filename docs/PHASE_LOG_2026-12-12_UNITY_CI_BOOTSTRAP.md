@@ -163,3 +163,24 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - Unity assembly references are not transitively exposed to code in a separate test assembly. Both `ArenaStrike.Client.Tests.EditMode.asmdef` and `ArenaStrike.Client.Tests.PlayMode.asmdef` therefore now explicitly reference the generated `ArenaStrike.Core.dll` precompiled plugin as well.
 - This is a targeted assembly graph correction; no source copy, second simulation, or dependency was introduced.
 - Exact-head CI after this correction: PENDING.
+
+
+## Exact-head test-runner diagnosis and correction — 2026-12-12
+
+### Evidence
+- Unity Personal activation and Editor initialization PASS on exact PR branch run [48959510476](https://github.com/live-egypt/ArenaStrike/actions/runs/48959510476), head `7eef28d259e8959502d3b31a7683ceeb418e892f`.
+- Unity Editor test run [48959510463](https://github.com/live-egypt/ArenaStrike/actions/runs/48959510463), same head: Core DLL generation and verification PASS; Unity Editor installation PASS; Personal activation PASS; both Editor commands exited 0, but the fail-closed result gate correctly failed because both NUnit XML files were absent.
+- Downloaded artifact [16610209259](https://github.com/live-egypt/ArenaStrike/actions/runs/48959510463/artifacts/16610209259) was inspected. Both Unity Test Protocol JSON logs contain `[]`; editor logs show asset refresh and then `Batchmode quit successfully invoked`, with no Test Runner execution. This is not a test failure or a pass; tests did not execute.
+- The command was launched through `buildalon/unity-action` with `-quit -refresh -runTests ...`. The observed log shows Unity exiting after refresh without entering the test runner.
+
+### Correction
+- Replaced the two wrapper invocations with direct execution of the editor installed by `buildalon/unity-setup` via `UNITY_EDITOR_PATH`.
+- The command now passes `-runTests`, platform, results and log paths first, and places `-quit` last. This avoids the wrapper/argument-order ambiguity seen in the captured logs.
+- The non-empty XML gate remains unchanged and fail-closed. Missing or empty test results continue to fail; no tests are skipped or assertions relaxed.
+
+### Validation status
+- Source correction committed to PR #21 branch only.
+- Exact-head Unity Editor tests after direct invocation: PENDING a new Actions run.
+- Activation/editor initialization: PASS on the previous exact head; must be rechecked after the new commit.
+- Android IL2CPP, iOS export, device tests and specialist review: NOT RUN.
+- PR #21 remains Draft; no merge or main-branch change performed.
