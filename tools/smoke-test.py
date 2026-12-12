@@ -41,15 +41,17 @@ def check_http():
     print(f"SMOKE: /health ok, /api/info ok: {info}")
     conn.close()
 
-def ws_handshake(sock):
+def ws_handshake(sock, origin=None, expected_status=101):
     key = base64.b64encode(os.urandom(16)).decode()
+    origin_header = f"Origin: {origin}\r\n" if origin is not None else ""
     req = (
         f"GET /ws HTTP/1.1\r\n"
         f"Host: {HOST}:{PORT}\r\n"
         f"Upgrade: websocket\r\n"
         f"Connection: Upgrade\r\n"
         f"Sec-WebSocket-Key: {key}\r\n"
-        f"Sec-WebSocket-Version: 13\r\n\r\n"
+        f"Sec-WebSocket-Version: 13\r\n"
+        f"{origin_header}\r\n"
     )
     sock.sendall(req.encode())
     resp = b""
@@ -59,9 +61,50 @@ def ws_handshake(sock):
         if not chunk:
             fail("WebSocket handshake: connection closed")
         resp += chunk
-    if b"101" not in resp.split(b"\r\n")[0]:
-        fail(f"WebSocket handshake failed: {resp[:200]}")
-    print("SMOKE: WebSocket handshake ok")
+    status_line = resp.split(b"\r\n", 1)[0]
+    parts = status_line.split()
+    status = int(parts[1]) if len(parts) > 1 else 0
+    if status != expected_status:
+        fail(f"WebSocket handshake expected HTTP {expected_status}, got: {resp[:200]}")
+    if expected_status == 101:
+        print("SMOKE: WebSocket handshake ok")
+    else:
+        print(f"SMOKE: WebSocket Origin rejection ok (HTTP {status})")
+
+def check_origin_policy():
+    denied = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(denied, origin="https://evil.example", expected_status=403)
+    finally:
+        denied.close()
+
+    # Origin is a serialized origin tuple, not a general URI. Reject
+    # credentials, fragments and queries before the WebSocket upgrade.
+    for malformed_origin in (
+        "https://user:pass@allowed.example",
+        "https://allowed.example#fragment",
+        "https://allowed.example?query=1",
+        "",
+        "   ",
+    ):
+        malformed = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(malformed, origin=malformed_origin, expected_status=403)
+        finally:
+            malformed.close()
+
+    allowed = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(allowed, origin="https://allowed.example", expected_status=101)
+    finally:
+        allowed.close()
+
+    native = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(native, expected_status=101)
+    finally:
+        native.close()
+    print("SMOKE: allowed browser origin and native no-Origin policy ok")
 
 def ws_send(sock, text):
     data = text.encode()
@@ -106,6 +149,7 @@ def get_info():
 
 def main():
     check_http()
+    check_origin_policy()
 
     # A socket that has not completed hello must not receive world snapshots.
     unjoined_sock = socket.create_connection((HOST, PORT), timeout=5)

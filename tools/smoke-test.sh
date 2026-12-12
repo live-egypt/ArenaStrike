@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 dotnet build src/ArenaStrike.Server/ArenaStrike.Server.csproj -c Release --nologo -v q
-dotnet run --project src/ArenaStrike.Server/ArenaStrike.Server.csproj -c Release --no-build > /tmp/arenastrike-server.log 2>&1 &
+WebSocket__AllowedOrigins=https://allowed.example dotnet run --project src/ArenaStrike.Server/ArenaStrike.Server.csproj -c Release --no-build > /tmp/arenastrike-server.log 2>&1 &
 SERVER_PID=$!
 cleanup() {
   status=$?

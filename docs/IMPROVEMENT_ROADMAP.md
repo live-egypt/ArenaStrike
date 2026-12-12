@@ -432,3 +432,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## 2026-12-11 — Origin header presence hardening (PR #17)
+
+- **Finding:** the /ws middleware previously converted an absent Origin header to an empty string. The policy treated both absent and present-empty values as native-client requests, so malformed present headers were accepted.
+- **Change on PR #17:** pass null only when the HTTP request has no Origin header; reject present empty/whitespace values. Added unit cases and live smoke probes requiring HTTP 403 for empty/whitespace values. Updated RUNBOOK and ingress phase log.
+- **Scope:** ingress middleware/policy/tests/smoke/docs only. No Core simulation, wire protocol, dependency, trusted proxy value, secret, infrastructure, or deployment change.
+- **Validation:** source and test changes verified by re-reading GitHub branch files. **NOT RUN / PENDING** exact-head Actions for the resulting SHA; no test/build pass is claimed for this follow-up. Prior PR #17 CI does not validate this new change.
+- **Acceptance gate:** exact-head .NET CI and live Kestrel smoke must pass; security specialist must review Origin parsing and native-client exception; unresolved PR #17 review threads must receive explicit dispositions. PR remains draft.
