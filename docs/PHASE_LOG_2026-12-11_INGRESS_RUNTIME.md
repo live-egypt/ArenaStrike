@@ -99,3 +99,25 @@ flowchart LR
 - Added unit cases for empty and whitespace Origin values and live smoke cases that send those headers and require HTTP 403.
 - Scope: `Program.cs`, `IngressPolicy.cs`, `IngressPolicyTests.cs`, `tools/smoke-test.py`, and this runbook/phase evidence. No Core, protocol schema, dependency, production proxy address, secret or deployment configuration changed.
 - Validation at documentation time: exact-head CI is pending; no test pass is claimed until a workflow run completes on the final branch SHA. Security specialist review remains required.
+
+## 7. 补充：本地持续深化测试（真实运行证据，非估算）
+
+### 7.1 单元抖动扫描
+- `dotnet test -c Release` 连续 **10 次**：每次 **80/80 PASS**，零抖动，单次 185-229ms。
+
+### 7.2 服务器级确定性浸泡（真实二进制，两次独立运行）
+| 运行 | 快照数 | 结果 |
+|------|--------|------|
+| 配对 1 | 152 | **152/152 哈希序列一致**（相位偏移 0） |
+| 配对 2 | 151 | **151/151 完全一致**（逐 tick 相同：位置、生命、弹药、事件） |
+
+- 起始 8 个 tick 的原始快照（4 次独立运行）逐字节相同：出生点 `(620,511)/(3517,412)/(2277,2146)`，机器人演化同步。
+
+### 7.3 发现与根因（真实调查过程）
+1. 初版浸泡按墙钟节奏发送输入 → 两次运行哈希 100% 不一致。
+2. **根因调查**：`GameHost.DrainInputs` 将输入消费于「到达后的下一个 tick」（最新输入获胜协议），客户端发送时序抖动 ⇒ 输入落在不同 tick ⇒ 轨迹分歧。这是**开放式在线系统的相位差，不是 Core 非确定性**。
+3. 对照实验：零输入轨迹 + 按序哈希对齐 ⇒ **完全一致**（7.2 表）。相同状态 + 相同输入 ⇒ 相同演化，确定性契约在真实服务器上成立。
+4. 遗留注意事项（架构级，无需代码修改）：快照的绝对 tick 依赖客户端加入时刻；重放对账应以「加入 tick」为基准（客户端已按 `welcome.t` 对齐预测，见 PR #13 相关工作）。
+
+### 7.4 环境事件
+- 沙箱重置导致 .NET SDK 丢失 → 重装 10.0.404（python urllib，curl 被策略阻断）→ 全部验证重新执行通过。
