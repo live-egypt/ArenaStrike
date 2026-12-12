@@ -50,6 +50,13 @@ jobs:
       - name: Build ArenaStrike.Core.dll before Unity imports the project
         run: bash tools/build-core-dll.sh
 
+      - name: Verify generated Core plugin
+        shell: bash
+        run: |
+          test -s UnityClient/Assets/Plugins/ArenaStrike.Core.dll
+          file UnityClient/Assets/Plugins/ArenaStrike.Core.dll
+          sha256sum UnityClient/Assets/Plugins/ArenaStrike.Core.dll
+
       - name: Install Unity Editor (no platform modules)
         uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a # v3
         with:
@@ -74,7 +81,7 @@ jobs:
           project-path: UnityClient
           log-name: "unity-editmode"
           args: >-
-            -quit -runTests -testPlatform EditMode
+            -quit -refresh -runTests -testPlatform EditMode
             -testResults "${{ github.workspace }}/artifacts/unity/editmode-results.xml"
 
       - name: Run Unity PlayMode tests
@@ -83,7 +90,7 @@ jobs:
           project-path: UnityClient
           log-name: "unity-playmode"
           args: >-
-            -quit -runTests -testPlatform PlayMode
+            -quit -refresh -runTests -testPlatform PlayMode
             -testResults "${{ github.workspace }}/artifacts/unity/playmode-results.xml"
 
       - name: Verify non-empty Unity test suites
