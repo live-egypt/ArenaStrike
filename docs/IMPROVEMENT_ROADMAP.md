@@ -516,3 +516,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - PR #14 Unity Mobile workflow remains BLOCKED by its legacy three-secret preflight (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`); Android/iOS jobs were skipped.
 - PR #21's separate Buildalon runner-time Personal path has evidence of activation and Editor tests PASS (11 EditMode + 1 PlayMode, run `48999876226`). This does not establish Android/iOS builds and must not be attributed to PR #14.
 - Next: review and validate the PR #21 license workflow; then handle Unity-authored ProjectSettings, Android ARM64 IL2CPP and iOS export as separate acceptance gates.
+
+- **Integration blocker:** PR #14 diverges from current main `4696443740b395a569613226456a4a460edf2bce` (42 ahead / 23 behind; merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`). Reconcile the branch before merge; no automatic rebase was attempted.
