@@ -73,25 +73,37 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Prepare test result directory
-        run: mkdir -p artifacts/unity
+        run: mkdir -p artifacts/unity UnityClient/Builds/Logs
 
       - name: Run Unity EditMode tests
-        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4
-        with:
-          project-path: UnityClient
-          log-name: "unity-editmode"
-          args: >-
-            -quit -refresh -runTests -testPlatform EditMode
-            -testResults "${{ github.workspace }}/artifacts/unity/editmode-results.xml"
+        shell: bash
+        env:
+          UNITY_EDITOR_PATH: ${{ env.UNITY_EDITOR_PATH }}
+        run: |
+          set -euo pipefail
+          test -x "$UNITY_EDITOR_PATH"
+          "$UNITY_EDITOR_PATH" \
+            -batchmode -nographics \
+            -projectPath "$GITHUB_WORKSPACE/UnityClient" \
+            -runTests -testPlatform EditMode \
+            -testResults "$GITHUB_WORKSPACE/artifacts/unity/editmode-results.xml" \
+            -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-editmode.log" \
+            -quit
 
       - name: Run Unity PlayMode tests
-        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4
-        with:
-          project-path: UnityClient
-          log-name: "unity-playmode"
-          args: >-
-            -quit -refresh -runTests -testPlatform PlayMode
-            -testResults "${{ github.workspace }}/artifacts/unity/playmode-results.xml"
+        shell: bash
+        env:
+          UNITY_EDITOR_PATH: ${{ env.UNITY_EDITOR_PATH }}
+        run: |
+          set -euo pipefail
+          test -x "$UNITY_EDITOR_PATH"
+          "$UNITY_EDITOR_PATH" \
+            -batchmode -nographics \
+            -projectPath "$GITHUB_WORKSPACE/UnityClient" \
+            -runTests -testPlatform PlayMode \
+            -testResults "$GITHUB_WORKSPACE/artifacts/unity/playmode-results.xml" \
+            -logFile "$GITHUB_WORKSPACE/UnityClient/Builds/Logs/unity-playmode.log" \
+            -quit
 
       - name: Verify non-empty Unity test suites
         if: always()
