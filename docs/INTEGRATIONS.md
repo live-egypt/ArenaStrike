@@ -151,3 +151,6 @@ This is a repository workflow cleanup, not deletion of external vendor accounts,
 - The workflow is updated in PR #22 from `google/osv-scanner-action` reusable workflow v1.7.1 to v2.7.1, pinned to release commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`. The upstream v2.7.1 reusable workflow uses supported, SHA-pinned artifact actions.
 - Caller permissions are scoped per scan job to `actions: read`, `contents: read`, and `security-events: write`; runner selection is explicit `ubuntu-24.04`.
 - This update does not claim the vulnerability scan passed or that dependencies are clean. Exact-head CI must confirm the scanner actually runs and inspect its findings.
+
+
+- Follow-up exact-head run [48949460195](https://github.com/live-egypt/ArenaStrike/actions/runs/48949460195) confirmed the v2.7.1 container and reusable workflow started successfully, but both scanner invocations rejected the removed `--skip-git` option and produced no JSON results. The obsolete flag has been removed in the review branch; `-r ./` remains. A new scan is required before this integration can be marked passing.
