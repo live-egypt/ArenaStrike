@@ -54,3 +54,34 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - Follow-up code correction: added `using System.Collections.Generic;` to `UnityWebSocketClient.cs`.
 - Follow-up workflow hardening: pinned the Buildalon setup, activation, editor action, checkout and .NET setup actions to the exact SHAs observed in the run logs.
 - These follow-up changes are committed to this PR branch; their validation is pending a new exact-head CI run.
+
+
+## Follow-up — mobile workflow license-path correction (2026-12-12)
+
+### Repository recheck
+- PR #21 is still Open + Draft, base `main`, work branch `ci/unity-personal-license-activation`, not merged.
+- Exact head before this change: `916a4ae04bc11bf018f0df8703968e928ce67c64`.
+- No Actions runs were associated with that exact head for either `pull_request` or `push` when checked.
+- PR review history contains one automated COMMENTED review from GitHub Advanced Security; its two inline threads are marked resolved/outdated. No human Unity/mobile specialist approval is recorded.
+- The tracked Unity test assemblies are present under `UnityClient/Assets/Tests/EditMode` and `UnityClient/Assets/Tests/PlayMode`.
+- The existing mobile workflow still required three GameCI secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`) and used separate jobs, so the proven Buildalon runner-time activation did not satisfy its license contract.
+
+### Change made
+- Replaced the mobile workflow's GameCI secret gate and separate GameCI jobs with one same-runner Buildalon pipeline.
+- The workflow now builds `ArenaStrike.Core.dll`, installs Unity 6000.3.30f1 without platform modules, activates Personal using the existing `UNITY_USERNAME` / `UNITY_PASSWORD` secrets, then runs EditMode and PlayMode tests sequentially on that same runner.
+- Added a result-validation step requiring both XML reports to exist, contain at least one test, and report zero failures. Test reports and Unity logs are uploaded even on failure.
+- Fork-originated pull requests are skipped before any secret-backed activation step.
+- This is a CI workflow change only. It does not add `UNITY_LICENSE`, does not fabricate a ULF, and does not yet build Android/iOS.
+
+### Validation status
+- Workflow source updated on PR branch: PASS (GitHub Contents API accepted the commit).
+- YAML parse / GitHub Actions execution on the new exact head: PENDING.
+- Unity EditMode / PlayMode: NOT RUN on this new workflow revision yet.
+- Android APK / IL2CPP and iOS Xcode export: BLOCKED / NOT RUN. Platform modules are deliberately not installed in this first test lane; Android module setup previously failed while reading the absent tracked `ProjectSettings/ProjectSettings.asset`. Do not claim mobile builds.
+- Specialist review: NOT RUN.
+- No secrets were read, changed, or printed. No main-branch change, merge, release, or deployment occurred.
+
+### Risks / next gate
+- Unity's command-line test runner must produce the expected NUnit XML attributes; the new validator intentionally fails closed if either suite is missing, empty, or has failures.
+- A green Editor test run is not proof of Android IL2CPP, iOS export, device compatibility, or release readiness.
+- Next: inspect the Actions run for the exact new head, fix any actual Editor/import/test failures, then separately resolve Unity-authored ProjectSettings and platform-module setup before reintroducing Android build automation.
