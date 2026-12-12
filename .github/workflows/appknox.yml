@@ -2,6 +2,11 @@ name: Appknox Android artifact security scan
 
 on:
   workflow_dispatch:
+    inputs:
+      unity_run_id:
+        description: "Successful Unity Mobile Build run ID from the main branch"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -9,7 +14,6 @@ permissions:
 
 jobs:
   appknox:
-    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -29,14 +33,38 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Validate source Unity build run
+        if: steps.config.outputs.enabled == 'true'
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNITY_RUN_ID: ${{ inputs.unity_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$UNITY_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::unity_run_id must be a numeric GitHub Actions run ID."
+            exit 1
+          fi
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$UNITY_RUN_ID")"
+          printf '%s' "$run_json" | jq -e             --arg repository "$GITHUB_REPOSITORY"             --arg workflow ".github/workflows/arenastrike-unity-mobile.yml"             '.head_repository.full_name == $repository
+             and .head_branch == "main"
+             and .path == $workflow
+             and .conclusion == "success"
+             and (.head_sha | test("^[0-9a-f]{40}$"))' >/dev/null || {
+              echo "::error::Run must be a successful Unity Mobile Build from this repository's main branch."
+              exit 1
+            }
+          printf 'head_sha=%s\n' "$(printf '%s' "$run_json" | jq -r '.head_sha')" >> "$GITHUB_OUTPUT"
+
       - name: Check out the exact source commit
         if: steps.config.outputs.enabled == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ steps.source.outputs.head_sha }}
 
-      - name: Download APK from the successful Unity workflow
+      - name: Download APK from the validated Unity workflow run
         if: steps.config.outputs.enabled == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -44,7 +72,7 @@ jobs:
           path: artifacts/android
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ inputs.unity_run_id }}
 
       - name: Verify APK artifact
         if: steps.config.outputs.enabled == 'true'
