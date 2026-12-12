@@ -462,3 +462,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - No run is counted as evidence until its `head_branch` and `head_sha` match the PR branch and exact PR head.
 
 - The Unity client asmdef must explicitly reference the generated `ArenaStrike.Core.dll` precompiled plugin; CI verifies the generated binary and runs an AssetDatabase refresh before Editor compilation.
+
+
+## Unity Editor test execution correction — 2026-12-12
+
+- Unity Personal activation and Editor initialization are proven on PR #21, but the first Editor test attempt did not execute tests: the captured UTP JSON logs were empty and no NUnit XML files were created.
+- Replaced the Buildalon wrapper call with direct invocation of the installed Unity Editor, with `-runTests` arguments before the final `-quit`.
+- The result XML gate remains mandatory and fails on missing/empty suites or any failures.
+- Exact-head rerun required; until then EditMode/PlayMode are NOT VERIFIED. Android/iOS and device validation remain separate gates.
