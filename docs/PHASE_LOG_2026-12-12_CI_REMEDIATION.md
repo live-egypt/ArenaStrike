@@ -50,3 +50,27 @@ Repair exact, observed GitHub Actions failures on the existing PR #25 branch wit
 
 ## Next
 Inspect exact-head CI after these commits. Resolve remaining zizmor findings from the logs, investigate OSV if still startup-failing, and keep Unity/mobile blocked until the license path is proven. Do not merge without explicit human authorization.
+
+
+## Exact-head follow-up — 2026-12-12 09:00 UTC
+
+### Newly reproduced failures on PR #25 head `5e66fd433edb0b63aa140cf5acde40819fffc493`
+
+- Security run [48954949725](https://github.com/live-egypt/ArenaStrike/actions/runs/48954949725): Gitleaks PASS; zizmor FAIL with exactly three high `cache-poisoning` findings at the three Unity Library cache steps. The cache action was still allowed to save runtime artifacts on `pull_request` events. The previous per-ref key isolated PR caches but did not prevent an untrusted PR run from writing its own cache.
+- OSV run [48954950013](https://github.com/live-egypt/ArenaStrike/actions/runs/48954950013): FAIL, exit 127. The v2.7.1 CLI rejected `--skip-git` (`flag provided but not defined`) in both baseline and PR scans. This is a scanner invocation error, not a vulnerability finding.
+- OSSAR run [48954949789](https://github.com/live-egypt/ArenaStrike/actions/runs/48954949789): FAIL because the OSSAR Guardian executable requires `.NET Core 3.1.2`, which is absent from the Windows runner. No C# finding was produced. Do not install an obsolete runtime or suppress the scanner without a separate compatibility/coverage decision.
+- Unity Mobile run [48954949757](https://github.com/live-egypt/ArenaStrike/actions/runs/48954949757): Core DLL build PASS; secret preflight FAIL because `UNITY_LICENSE` and `UNITY_EMAIL` were absent while `UNITY_PASSWORD` was present. Unity tests and platform builds were skipped. Secret values were not read or printed.
+
+### Corrective changes in this follow-up
+
+- Unity Library cache keys now use only the package manifest and exact Unity editor version. For `pull_request` events, `lookup-only: true` prevents cache writes while permitting reads from the trusted base-branch cache. Trusted non-PR runs may populate the cache. No restore-prefix fallback is configured.
+- Removed the obsolete `--skip-git` flag from both OSV v2.7.1 reusable-workflow invocations. Recursive scanning remains enabled with `-r ./`.
+- No scanner is disabled, no finding is suppressed, and no secret was changed.
+
+### Validation after this follow-up
+
+- Workflow source edits: committed to this PR branch only.
+- Exact-head CI after these edits: PENDING; no pass is claimed.
+- OSSAR compatibility: BLOCKED pending a supported scanner/runtime path or an evidence-based decision to retire the overlapping scanner.
+- Unity Personal activation/build: BLOCKED pending correction of the license workflow contract; do not add `UNITY_LICENSE` or `UNITY_EMAIL` by guessing values. The separate username/password activation path is being investigated in PR #21.
+
