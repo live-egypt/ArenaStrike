@@ -83,3 +83,24 @@ Inspect exact-head CI after these commits. Resolve remaining zizmor findings fro
 - Pinned OSSAR to that exact previously successful commit SHA, retaining the scanner and SARIF upload. This is a compatibility rollback based on observed evidence, not a scanner suppression or gate bypass.
 - Exact-head OSSAR validation after this pin: PENDING. Do not mark the scanner green until the new run completes.
 
+
+
+## Exact-head follow-up — 2026-12-12 09:45 UTC
+
+### Reproduced on PR #25 merge commit `76a780c5ede477fe8b41d520daf1ab8b58808a37`
+
+- Security run [48955993086](https://github.com/live-egypt/ArenaStrike/actions/runs/48955993086): Gitleaks PASS; zizmor FAIL with three high `cache-poisoning` findings on Unity Library cache actions. The earlier dynamic `lookup-only` input was not sufficient to satisfy zizmor's static audit.
+- PSScriptAnalyzer run [48955993095](https://github.com/live-egypt/ArenaStrike/actions/runs/48955993095): FAIL before analyzer execution because the hosted PowerShell environment had no registered `PSGallery` repository. This was setup failure, not a PowerShell source finding.
+- OSV run [48955993357](https://github.com/live-egypt/ArenaStrike/actions/runs/48955993357): process PASS, but scanner output reports no lockfiles and no resolved packages for the centrally managed NUnit test references. Treat dependency coverage as PARTIAL, not a clean vulnerability assertion.
+
+### Corrective edits in this follow-up
+
+- Replaced all three `actions/cache` steps with the pinned `actions/cache/restore` action. This workflow now reads an existing trusted cache but cannot write/save runtime artifacts from PR code. This intentionally trades cache population/performance for a statically auditable trust boundary.
+- PSScriptAnalyzer now registers the default PowerShell Gallery repository when it is missing before setting its installation policy and installing the analyzer.
+- No zizmor finding was suppressed; no analyzer was disabled; no package vulnerability assertion was inferred from an empty scan.
+
+### Validation
+- Source edits committed to PR #25 branch only.
+- Exact-head CI after this follow-up: PENDING.
+- OSV dependency coverage: PARTIAL/BLOCKED pending generated lockfile-based scanning for centrally managed NuGet packages.
+- Unity platform build: BLOCKED by separate Personal-license/project-settings path; do not conflate with this workflow remediation.
