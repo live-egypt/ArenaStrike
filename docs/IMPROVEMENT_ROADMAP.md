@@ -501,3 +501,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - Exact-head run `48999876226` on that commit is currently IN_PROGRESS. Do not mark Phase 2 complete until the run and both NUnit XML reports pass.
 - `UnityClient/ProjectSettings/ProjectSettings.asset` remains absent. Android/iOS platform module setup and builds remain BLOCKED/NOT RUN; obtain genuine Unity-authored settings rather than creating a placeholder.
 - No merge, release, deployment, or secret changes are authorized by this update.
+
+
+### Exact-head Unity Editor test result — 2026-12-12
+- **PASS:** GitHub Actions run [48999876226](https://github.com/live-egypt/ArenaStrike/actions/runs/48999876226), tested source/workflow commit `6e60443a5f4d2fc40449ee0fe472938cc633f460`.
+- **PASS:** Unity Personal activation, Unity Editor setup, Core DLL build/verification, EditMode and PlayMode commands, and fail-closed report validation.
+- **PASS:** Downloaded and parsed artifact `16627268200`; EditMode **11/11** (0 failed, 0 skipped), PlayMode **1/1** (0 failed, 0 skipped). Artifact SHA-256: `d65bd0cc9359e9e837c01eda8dd29ffc2eaac04fa7e3faf33c360e1bd5d0a65b`.
+- This is Editor test coverage only. Android IL2CPP, iOS Xcode export, physical devices, cross-runtime IL2CPP replay, performance/thermal/battery, and specialist review remain NOT RUN/BLOCKED.
+- `UnityClient/ProjectSettings/ProjectSettings.asset` remains absent. Obtain the actual Unity-authored file before attempting Android/iOS platform module configuration; do not generate a placeholder.
+- PR #21 remains Draft and unmerged. Phase 2 is PARTIAL, not complete.
