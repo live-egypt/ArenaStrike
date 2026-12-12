@@ -1,13 +1,7 @@
 name: Appknox Android artifact security scan
 
 on:
-  workflow_run:
-    workflows:
-      - Unity Mobile Build (Android 12+ & iOS)
-    types:
-      - completed
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,6 +32,8 @@ jobs:
       - name: Check out the exact source commit
         if: steps.config.outputs.enabled == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            persist-credentials: false
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
