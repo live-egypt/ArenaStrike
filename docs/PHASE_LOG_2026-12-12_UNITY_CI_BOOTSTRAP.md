@@ -121,3 +121,12 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - To ensure the review branch can execute its own validation without modifying `main`, both Unity workflows now include `ci/unity-personal-license-activation` in their explicit push branch filters.
 - The next commit on this branch is expected to trigger the Editor initialization and Editor test workflows. This is a trigger configuration change, not a test result.
 - Exact-head CI, package resolution, compilation, EditMode and PlayMode remain PENDING until the new run logs are inspected.
+
+
+## Run queue snapshot — 2026-12-12
+
+- After enabling the review-branch push filters, GitHub accepted two PR-branch runs:
+  - `48958887866` — Unity setup/license/editor initialization; status QUEUED at the last poll.
+  - `48958887824` — Unity EditMode/PlayMode; status PENDING at the last poll.
+- Both target review branch `ci/unity-personal-license-activation` at code head `e2140b156df068c6577094503c64f37cfb115d86`. Subsequent `d5c1d9f` and `8a9669d` commits append documentation only; the Unity workflow path filters exclude docs, so the code under test is unchanged.
+- No Unity test result is classified PASS until the runs complete and their logs/XML artifacts are inspected.
