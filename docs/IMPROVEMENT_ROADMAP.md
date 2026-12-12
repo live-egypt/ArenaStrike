@@ -95,6 +95,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 ### Phase 2 — CI and Unity toolchain reproducibility (P0)
 - Pin the Unity editor version to the exact version declared in `UnityClient/ProjectSettings/ProjectVersion.txt`.
 - Verify that the selected GameCI editor image tag exists for that exact Unity version and requested module; do not rely on automatic version discovery or `latest` CLI/image selection.
+- Build `ArenaStrike.Core.dll` from `src/ArenaStrike.Core` before opening Unity; the DLL is generated and ignored, not committed. Track the complete Unity `ProjectSettings` required by platform module setup; do not request Android modules while the project settings asset is absent.
 - Keep .NET Core DLL build and Unity EditMode/PlayMode results separate in reporting.
 - Acceptance: Unity EditMode/PlayMode run starts and completes; Android IL2CPP APK and iOS Xcode export complete in a licensed runner; artifacts are inspected, not merely uploaded.
 
