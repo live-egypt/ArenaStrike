@@ -448,3 +448,6 @@ This is a content-production workstream. It does not bypass the current reposito
 - Root cause confirmed from run `48915975744`: GitHub Actions rejected the old reusable workflow because it referenced deprecated `actions/upload-artifact` v3 during job setup; the OSV scanner never ran.
 - PR #22 updates the official Google reusable workflow from v1.7.1 to v2.7.1, pinned to release commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, and scopes caller permissions per scan job.
 - Acceptance remains pending until exact-head scheduled and PR scans execute successfully and their vulnerability results are reviewed. This is not a clean-scan assertion.
+
+
+- Follow-up on run `48949460195`: the upgraded OSV v2.7.1 action launched, but the old `--skip-git` option is not supported by its CLI. Both scans stopped without result JSON. The obsolete option was removed while retaining recursive `-r ./` scanning; final exact-head scan remains pending.
