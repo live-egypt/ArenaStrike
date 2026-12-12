@@ -85,3 +85,30 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - Unity's command-line test runner must produce the expected NUnit XML attributes; the new validator intentionally fails closed if either suite is missing, empty, or has failures.
 - A green Editor test run is not proof of Android IL2CPP, iOS export, device compatibility, or release readiness.
 - Next: inspect the Actions run for the exact new head, fix any actual Editor/import/test failures, then separately resolve Unity-authored ProjectSettings and platform-module setup before reintroducing Android build automation.
+
+
+## Follow-up — Unity module dependency root-cause (2026-12-12)
+
+### Additional CI evidence (separate main-branch run; not PR #21 validation)
+- Main-branch Unity activation run [48957957520](https://github.com/live-egypt/ArenaStrike/actions/runs/48957957520), head `4696443740b395a569613226456a4a460edf2bce`: Unity setup PASS, Personal activation PASS, Editor initialization FAIL.
+- Its Editor log shows compilation failures caused by missing Unity built-in modules:
+  - `GUI` unresolved in `ClientBootstrap.cs`, `MinimapOverlay.cs`, and `TouchControlsOverlay.cs` (IMGUI module).
+  - `Collider` unresolved in `PlayerView.cs` (Physics module).
+  - `ParticleSystem` / related enums unresolved in `VfxManager.cs` (Particle System module).
+- This run checked out `main`; it is diagnostic evidence only and is not counted as a validation run for this PR branch.
+- Main-branch mobile workflow run [48957957545](https://github.com/live-egypt/ArenaStrike/actions/runs/48957957545), same main SHA, failed its old GameCI preflight because `UNITY_LICENSE` and `UNITY_EMAIL` were absent; `UNITY_PASSWORD` was present. Core DLL build passed (0 warnings/errors). EditMode/PlayMode and mobile builds were skipped. This confirms the old main workflow still has the incompatible three-secret contract.
+
+### Root-cause correction committed to PR #21
+- Added explicit Unity built-in package dependencies for IMGUI, Physics, and Particle System, all at Unity built-in module version `1.0.0`.
+- Added Unity Test Framework `1.4.6` for the existing EditMode/PlayMode test assemblies.
+- Retained the existing Audio module dependency.
+- Pinned the license verification runner from `ubuntu-latest` to `ubuntu-24.04` to remove runner-image drift.
+- No gameplay source was changed. No dependency outside Unity's built-in modules and official Unity Test Framework was introduced.
+
+### Validation and gates
+- Manifest/workflow/documentation source updates: committed to the PR branch; package resolution and Unity compilation are PENDING a fresh exact-head run.
+- Unity Personal activation: previously PASS in run `48956028917`; main diagnostic run `48957957520` also PASS.
+- Editor compile / EditMode / PlayMode on PR head: NOT RUN / PENDING.
+- Android IL2CPP and iOS: NOT RUN. Do not infer platform build success from built-in package declaration.
+- Browser-triggered manual dispatch was unavailable during this session; no workflow was dispatched by the browser.
+- Main branch was not modified by this correction; PR #21 remains Draft and unmerged.
