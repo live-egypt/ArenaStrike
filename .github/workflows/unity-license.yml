@@ -44,6 +44,13 @@ jobs:
       - name: Build ArenaStrike.Core.dll before Unity imports the project
         run: bash tools/build-core-dll.sh
 
+      - name: Verify generated Core plugin
+        shell: bash
+        run: |
+          test -s UnityClient/Assets/Plugins/ArenaStrike.Core.dll
+          file UnityClient/Assets/Plugins/ArenaStrike.Core.dll
+          sha256sum UnityClient/Assets/Plugins/ArenaStrike.Core.dll
+
       - name: Unity Setup
         uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a # v3
         with:
@@ -64,4 +71,4 @@ jobs:
         with:
           project-path: UnityClient
           log-name: 'unity-init-check'
-          args: '-quit -batchmode -nographics'
+          args: '-quit -batchmode -nographics -refresh'
