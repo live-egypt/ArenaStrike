@@ -493,3 +493,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - Acceptance remains unchanged: inspect non-empty EditMode and PlayMode XML with non-zero test counts and zero failures; then separately prove Android IL2CPP, iOS export, and device behavior. A green Editor test lane does not satisfy mobile release gates.
 - Coordination risk: PR #25 also edits Unity workflow files and currently has merge conflicts. Reconcile the Unity workflow strategy before either PR is considered for merge; do not combine the Buildalon Personal lane with the legacy GameCI `UNITY_LICENSE` preflight without an explicit tested design.
 - No merge, deployment, release, secret change, or infrastructure change is authorized by this update.
+
+
+### Unity CI follow-up — exact-head rerun (2026-12-12)
+- Inspected the actual NUnit artifact from run `48985947457`: EditMode 11/11 PASS; PlayMode 0/1 PASS (1 failure) due to the old test not expecting the known localhost connection error. The test-only correction now explicitly expects that log and asserts the offline-trial transition.
+- Cleaned up dangling shell continuations in the two Unity Editor command blocks. Commit: `6e60443a5f4d2fc40449ee0fe472938cc633f460`.
+- Exact-head run `48999876226` on that commit is currently IN_PROGRESS. Do not mark Phase 2 complete until the run and both NUnit XML reports pass.
+- `UnityClient/ProjectSettings/ProjectSettings.asset` remains absent. Android/iOS platform module setup and builds remain BLOCKED/NOT RUN; obtain genuine Unity-authored settings rather than creating a placeholder.
+- No merge, release, deployment, or secret changes are authorized by this update.
