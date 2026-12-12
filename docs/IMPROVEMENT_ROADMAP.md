@@ -441,3 +441,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - Retained Dockerfile, Python, PowerShell, mobile, SBOM, secret-scanning, dependency, supply-chain and CAD workflows where a repository target or explicit ADR exists.
 - Do not delete additional SAST/SCA/API workflows until coverage, configuration, permissions, exact-head results and unresolved findings have been compared. Keep API-specific workflows parked until an approved API contract/test target exists.
 - Acceptance remains pending: review the proposed diff, parse all workflow YAML, run exact-head CI and verify no required check or security coverage was lost. No merge is authorized by this update.
+
+
+## OSV-Scanner reusable workflow update — 2026-12-12
+
+- Root cause confirmed from run `48915975744`: GitHub Actions rejected the old reusable workflow because it referenced deprecated `actions/upload-artifact` v3 during job setup; the OSV scanner never ran.
+- PR #22 updates the official Google reusable workflow from v1.7.1 to v2.7.1, pinned to release commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, and scopes caller permissions per scan job.
+- Acceptance remains pending until exact-head scheduled and PR scans execute successfully and their vulnerability results are reviewed. This is not a clean-scan assertion.
