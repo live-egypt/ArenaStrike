@@ -508,3 +508,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - Security, OSV-Scanner and Hadolint startup failures remain unresolved; Unity tests are blocked by missing Personal activation secrets; Android/iOS builds skipped.
 - Implementation note: join/respawn use `TryFindSpawnPosition`; transactional round reset uses separate `TryFindRoundSpawnPosition` against staged positions. Policy is aligned but code is duplicated; consolidate only after deterministic equivalence/replay tests.
 - Do not close Spawn acceptance globally until a no-valid-placement path is tested, Unity/IL2CPP state hashes are compared, and mobile/device/performance gates have real evidence.
+
+
+## 2026-12-12 — Round timer and Unity validation evidence
+
+- PR #14 exact head `97352efc448724794bdfd9c8e316b05c9795bb26`: .NET CI PASS; 78/78 tests PASS, including timer-reset failure/next-boundary retry; repo verifier, asset catalog and real WebSocket smoke PASS (run `48829665627`).
+- PR #14 Unity Mobile workflow remains BLOCKED by its legacy three-secret preflight (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`); Android/iOS jobs were skipped.
+- PR #21's separate Buildalon runner-time Personal path has evidence of activation and Editor tests PASS (11 EditMode + 1 PlayMode, run `48999876226`). This does not establish Android/iOS builds and must not be attributed to PR #14.
+- Next: review and validate the PR #21 license workflow; then handle Unity-authored ProjectSettings, Android ARM64 IL2CPP and iOS export as separate acceptance gates.
