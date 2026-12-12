@@ -113,3 +113,11 @@ Inspect exact-head CI after these commits. Resolve remaining zizmor findings fro
 - Reconciled the branch copy with the required .NET/Core bootstrap and pinned `actions/setup-dotnet` to immutable commit `67a3573c9a986a3f9c594539f4ab511d57bb3ce9` (v4.3.1). The build outputs the shared Core assembly to Unity's Plugins directory before Unity setup.
 - The workflow remains on the existing username/email + password activation contract; no secret value was read or modified.
 - Exact merge-result zizmor validation after this correction: PENDING.
+
+
+## Exact branch validation trigger — 2026-12-12
+
+- PR #25's previous Security run validated head `7b690b5567c189a0385fd069fcd05e126e4cf392` and exposed the unpinned setup-dotnet action inherited from the merge result.
+- After pinning the .NET setup action in the PR branch, no new Security run was created for the updated head because this workflow's push trigger was restricted to `main`.
+- Added only the active remediation branch `ci/pin-actions-fix-recurring-20261212` to the Security workflow push filter so the exact branch revision is audited. Pull-request and scheduled triggers remain unchanged.
+- This is a validation trigger, not evidence of a passing audit. The new run must complete and its zizmor output must be checked.
