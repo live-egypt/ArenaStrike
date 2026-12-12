@@ -155,3 +155,11 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - Android IL2CPP / iOS export: NOT RUN.
 - No credentials or license contents were read or printed; no secret was modified.
 - PR remains Draft; no merge or main-branch change performed by this patch.
+
+
+## Exact-head follow-up — direct test-assembly dependency — 2026-12-12
+
+- The first explicit plugin reference on `ArenaStrike.Client.asmdef` was insufficient. The exact-head Editor test run [48959248167](https://github.com/live-egypt/ArenaStrike/actions/runs/48959248167) proved that the failing source files belong to two separate test assemblies and directly import `ArenaStrike.Core`.
+- Unity assembly references are not transitively exposed to code in a separate test assembly. Both `ArenaStrike.Client.Tests.EditMode.asmdef` and `ArenaStrike.Client.Tests.PlayMode.asmdef` therefore now explicitly reference the generated `ArenaStrike.Core.dll` precompiled plugin as well.
+- This is a targeted assembly graph correction; no source copy, second simulation, or dependency was introduced.
+- Exact-head CI after this correction: PENDING.
