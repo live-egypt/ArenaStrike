@@ -32,7 +32,7 @@ Documentation updated:
 
 ## Risk assessment
 - Removing CRDA has no observed caller to break.
-- Removing Debricked drops an additional manual SCA option; Dependabot and OSV-Scanner remain, although the latest OSV run was `startup_failure`. This must be repaired, not treated as covered until it runs.
+- Removing Debricked drops an additional manual SCA option; Dependabot and OSV-Scanner remain. The exact OSV run 48915975744 failed during runner setup because its reusable workflow referenced deprecated `actions/upload-artifact` v3; the scanner did not start. This change upgrades the reusable workflow reference to v2.7.1.
 - Removing Frogbot removes automated write-capable fix PR creation. Dependabot remains the dependency update mechanism; no security findings are auto-fixed by this cleanup.
 - No repository secrets, external vendor accounts, ChatGPT app connections, infrastructure, deployment settings or production services were changed.
 
@@ -40,18 +40,20 @@ Documentation updated:
 - Repository inventory: PASS — 26 workflow files enumerated from the main tree.
 - Branch creation from the recorded main SHA: PASS.
 - Three workflow deletions committed to the work branch: PASS.
+- OSV reusable workflow upgraded from v1.7.1 to v2.7.1 (release commit pinned by SHA): PASS.
 - Documentation updates: PASS.
 - YAML parsing: NOT RUN.
+- OSV exact-head workflow execution after upgrade: PENDING.
 - .NET build/tests and repository smoke: NOT RUN on the cleanup head yet.
 - Exact-head GitHub Actions: PENDING PR creation / CI.
 - Specialist review: NOT RUN.
 
 ## Acceptance criteria
-1. Diff contains only the three intended workflow deletions and the three documentation files.
+1. Diff contains the three intended workflow deletions, the OSV reusable-workflow update, and the documented evidence files.
 2. YAML and repository invariant checks pass.
 3. Exact-head .NET CI, security baseline and smoke checks pass.
 4. No required branch-protection check or documented security control is removed.
 5. Human review approves the PR before any merge.
 
 ## Next step
-Inspect the exact PR diff and run CI on its head. Investigate the existing OSV-Scanner and other startup/failure results separately; do not hide or waive them.
+Inspect the exact PR diff and run CI on its head. Confirm the updated OSV reusable workflow reaches the scanner and uploads its result; do not hide or waive any findings.
