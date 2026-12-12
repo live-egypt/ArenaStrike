@@ -470,3 +470,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - Replaced the Buildalon wrapper call with direct invocation of the installed Unity Editor, with `-runTests` arguments before the final `-quit`.
 - The result XML gate remains mandatory and fails on missing/empty suites or any failures.
 - Exact-head rerun required; until then EditMode/PlayMode are NOT VERIFIED. Android/iOS and device validation remain separate gates.
+
+
+## Unity test-runner lifecycle fix — 2026-12-12
+
+- Unity 6000.3's official Test Framework reference says `-quit` is not supported while tests are running; `-runTests` exits after writing its result report.
+- Remove `-quit` from EditMode/PlayMode test commands and enforce a finite process timeout instead.
+- Do not count compiled test assemblies as executed tests. Require non-empty NUnit XML with positive test count and zero failures.
