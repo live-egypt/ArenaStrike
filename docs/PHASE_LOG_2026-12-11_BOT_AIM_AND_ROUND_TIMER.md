@@ -236,3 +236,12 @@ that deterministic Core tests cannot see:
 - It restores the original obstacle geometry, advances to the next duration boundary, and asserts exactly one reset event, projectile cleanup, and safe/separated spawn positions.
 - This makes the existing retry policy explicit: a failed timer reset is retried at the next `MatchDurationTicks` boundary; the additional delay can therefore be one full match duration (currently 180 seconds).
 - Commit: pending exact-head CI. No test result is claimed until Actions completes on the resulting PR head.
+
+
+## Exact-head validation follow-up — 2026-12-12
+
+- Tested PR #14 head: `97352efc448724794bdfd9c8e316b05c9795bb26`.
+- CI run [48829665627](https://github.com/live-egypt/ArenaStrike/actions/runs/48829665627): **PASS**. .NET build succeeded with zero errors; NUnit **78/78 PASS**, including `TimerRoundReset_WhenPlacementFails_RetriesAtNextDurationBoundary`; repository invariants PASS; asset catalog PASS (35 records); real-server/WebSocket smoke PASS.
+- Unity Mobile run [48829665535](https://github.com/live-egypt/ArenaStrike/actions/runs/48829665535): **FAIL at secret preflight**, before Unity tests. The workflow requires `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`; the configured secret set did not satisfy the first two names. Android and iOS jobs were skipped as dependents; no platform build ran.
+- Separate PR #21 evidence: Unity Personal activation via the Buildalon runner-time path succeeded, and its tested source revision produced EditMode **11/11 PASS** and PlayMode **1/1 PASS** in run [48999876226](https://github.com/live-egypt/ArenaStrike/actions/runs/48999876226). This is evidence for PR #21's workflow/source revision, not a mobile build or a validation run of PR #14.
+- Remaining gates: migrate the mobile pipeline only after review of PR #21's licensing path; genuine Unity-authored `ProjectSettings.asset`; Android ARM64 IL2CPP build/device test; iOS Xcode export/device test; specialist review. No license secret was read or changed.
