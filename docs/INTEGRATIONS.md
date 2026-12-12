@@ -124,3 +124,6 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - PR #25 run 48951466837: Gitleaks passed. zizmor identified three cache-poisoning risks caused by a shared Unity Library restore prefix and one overly broad workflow-level OSV `security-events: write`. Unity cache keys are now ref-scoped with no restore prefix; OSV permissions are scoped to the individual reusable-workflow jobs.
 - PR #25 run 48951467206: OSV-Scanner startup_failure returned no job records. Caller workflow now uses the verified v2.7.1 reusable workflow contract with explicit `ubuntu-24.04` and per-job permissions, matching the successful PR #22 run 48950137293. A new exact-head run is required.
 - Unity Mobile run 48951466833: Core DLL build passed. Secret preflight failed because `UNITY_LICENSE` and `UNITY_EMAIL` were absent while `UNITY_PASSWORD` was present. No secret values were accessed. Unity EditMode/PlayMode and Android/iOS remain blocked until a valid license workflow is connected to the build path.
+
+
+- Appknox is manual-dispatch only. The workflow now requires a Unity run ID and validates repository, `main` branch, exact workflow path, successful conclusion and full commit SHA before downloading the APK. It remains optional and skips scanning when `APPKNOX_ACCESS_TOKEN` is not configured. No Appknox credential was read or changed.
