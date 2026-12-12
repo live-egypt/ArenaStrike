@@ -245,3 +245,9 @@ that deterministic Core tests cannot see:
 - Unity Mobile run [48829665535](https://github.com/live-egypt/ArenaStrike/actions/runs/48829665535): **FAIL at secret preflight**, before Unity tests. The workflow requires `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`; the configured secret set did not satisfy the first two names. Android and iOS jobs were skipped as dependents; no platform build ran.
 - Separate PR #21 evidence: Unity Personal activation via the Buildalon runner-time path succeeded, and its tested source revision produced EditMode **11/11 PASS** and PlayMode **1/1 PASS** in run [48999876226](https://github.com/live-egypt/ArenaStrike/actions/runs/48999876226). This is evidence for PR #21's workflow/source revision, not a mobile build or a validation run of PR #14.
 - Remaining gates: migrate the mobile pipeline only after review of PR #21's licensing path; genuine Unity-authored `ProjectSettings.asset`; Android ARM64 IL2CPP build/device test; iOS Xcode export/device test; specialist review. No license secret was read or changed.
+
+## Integration-base drift — 2026-12-12
+
+- Current `main` at inspection: `4696443740b395a569613226456a4a460edf2bce`.
+- PR #14 head: `7c5667ac039c4da680857bab6ae0cd4c5350e682`; compare against current main reports **diverged**, 42 commits ahead / 23 behind, merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- This branch must not be merged against the old merge base. Reconcile with current main, inspect conflicts and rerun all exact-head checks before any merge decision. No automatic rebase/update was attempted because the branch contains substantial simulation changes and may conflict with intervening integration work.
