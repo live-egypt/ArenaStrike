@@ -27,6 +27,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $gallery = Get-PSRepository -Name PSGallery -ErrorAction SilentlyContinue
+          if (-not $gallery) {
+            Register-PSRepository -Default
+          }
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           Install-Module -Name PSScriptAnalyzer -Repository PSGallery -Scope CurrentUser -Force
           Import-Module PSScriptAnalyzer -Force
