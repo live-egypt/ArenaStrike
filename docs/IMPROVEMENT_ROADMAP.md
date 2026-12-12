@@ -432,3 +432,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Workflow maintenance update — 2026-12-12
+
+- Proposed a bounded workflow cleanup on branch `maintenance/remove-unused-workflows-20261212`; `main` remains unchanged.
+- Removed from the proposed branch: unused CRDA reusable workflow (no caller), Debricked manual template (overlaps Dependabot/OSV coverage and has no observed run evidence), and Frogbot auto-fix workflow (duplicates Dependabot while granting repository write permissions; latest observed run failed).
+- Retained Dockerfile, Python, PowerShell, mobile, SBOM, secret-scanning, dependency, supply-chain and CAD workflows where a repository target or explicit ADR exists.
+- Do not delete additional SAST/SCA/API workflows until coverage, configuration, permissions, exact-head results and unresolved findings have been compared. Keep API-specific workflows parked until an approved API contract/test target exists.
+- Acceptance remains pending: review the proposed diff, parse all workflow YAML, run exact-head CI and verify no required check or security coverage was lost. No merge is authorized by this update.
