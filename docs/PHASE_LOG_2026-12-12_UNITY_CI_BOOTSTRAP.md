@@ -204,3 +204,27 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - The previous attempt is NOT a test pass; the suites were compiled but did not execute.
 - Android IL2CPP, iOS export, real-device testing and specialist review: NOT RUN.
 - PR #21 remains Draft; no merge or main-branch change.
+
+
+## Follow-up — explicit Unity Editor executable binding — 2026-12-12
+
+### Evidence and rationale
+- The latest inspected test run was GitHub Actions run [48968014313](https://github.com/live-egypt/ArenaStrike/actions/runs/48968014313), job `150612147108`, on an earlier branch revision. Core DLL build, Unity installation, and Personal activation passed; the result gate failed because both NUnit XML reports were absent.
+- The captured job log showed the test commands launching the Unity executable and then the report validator finding both XML files missing. This is not evidence that EditMode or PlayMode tests passed.
+- Buildalon's documented Unity Setup action exposes `unity-editor-path` as a named step output and also exports `UNITY_EDITOR_PATH` to later steps. To reduce ambiguity and make the executable dependency explicit, the test workflow now consumes the named output directly.
+
+### Change
+- Added the stable step id `unity-setup` to the Unity installation step.
+- Both EditMode and PlayMode steps now receive `steps.unity-setup.outputs.unity-editor-path` explicitly.
+- No test assertion, result gate, timeout, license handling, platform scope, or dependency was changed.
+
+### Validation
+- Workflow source update committed on this PR branch: PASS — commit `0cdefd2959cff4038527d8415f4946c7f7e9858d`.
+- YAML / GitHub Actions exact-head execution: PENDING; inspect the newly triggered branch run before classifying.
+- Unity Personal activation: previously PASS on earlier runs; must be rechecked on the new head.
+- EditMode / PlayMode: NOT VERIFIED until non-empty NUnit XML reports with non-zero test counts and zero failures are inspected.
+- Android IL2CPP, iOS export, real-device testing, and qualified Unity/mobile specialist review: NOT RUN.
+- No secrets were read or changed. No main-branch modification, merge, release, or deployment was performed.
+
+### Next
+Inspect the workflow run triggered by commit `0cdefd2959cff4038527d8415f4946c7f7e9858d`. If the reports remain absent, inspect the full Unity Editor logs and correct the runner lifecycle without weakening the fail-closed result gate.
