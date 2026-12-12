@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - main
+      - ci/unity-personal-license-activation
     paths:
       - .github/workflows/unity-license.yml
       - src/ArenaStrike.Core/**
