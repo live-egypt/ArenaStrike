@@ -11,7 +11,7 @@ on:
       - "tools/build-core-dll.sh"
       - "UnityClient/**"
   push:
-    branches: [main]
+    branches: [main, ci/unity-personal-license-activation]
     paths:
       - ".github/workflows/arenastrike-unity-mobile.yml"
       - ".github/workflows/unity-license.yml"
