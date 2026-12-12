@@ -43,3 +43,14 @@ Make the existing Buildalon Unity Personal verification path reproducible using 
 
 ## Next
 Inspect the new exact-head Buildalon run. If the Editor initializes and creates a valid `ProjectSettings.asset`, verify the generated diff and commit the Unity-authored settings; then decide whether the mobile pipeline should use Buildalon or GameCI without inventing `UNITY_LICENSE`/email values. Keep PR #21 Draft and do not merge.
+
+## Follow-up evidence — exact PR head before this correction
+- PR head at time of run: `7adf9baa8a7ba923f5cea670ab4c52a4b30f280a`.
+- Unity workflow run [48956028917](https://github.com/live-egypt/ArenaStrike/actions/runs/48956028917): runner setup PASS; .NET Core DLL build PASS (0 warnings, 0 errors); Unity 6000.3.30f1 setup PASS; **Activate Unity Personal License step PASS** using the configured `UNITY_USERNAME` and `UNITY_PASSWORD` secrets.
+- This is direct evidence that the Buildalon activation action can activate Personal on the hosted runner. It did **not** produce or export a reusable `.ulf` file, and it did not add or modify repository secrets.
+- Unity Editor initialization then failed on two compiler errors in `UnityWebSocketClient.cs`: `Queue<>` unresolved at lines 32 and 33 because `System.Collections.Generic` was not imported. This is a source compilation failure after the license activation step, not a license activation failure.
+- The editor log also contains an access-token refresh warning after the activation step; the activation action itself completed successfully. Do not treat that warning as proof of a persisted license file.
+- Official Unity manual activation does not support Unity Personal. Therefore do not add a legacy ALF-generation workflow or upload a fabricated ALF/ULF for Personal. Keep the runner-time Personal activation path unless Unity's supported licensing flow changes.
+- Follow-up code correction: added `using System.Collections.Generic;` to `UnityWebSocketClient.cs`.
+- Follow-up workflow hardening: pinned the Buildalon setup, activation, editor action, checkout and .NET setup actions to the exact SHAs observed in the run logs.
+- These follow-up changes are committed to this PR branch; their validation is pending a new exact-head CI run.
