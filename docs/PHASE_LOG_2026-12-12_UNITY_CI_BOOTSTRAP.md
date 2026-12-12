@@ -228,3 +228,31 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 
 ### Next
 Inspect the workflow run triggered by commit `0cdefd2959cff4038527d8415f4946c7f7e9858d`. If the reports remain absent, inspect the full Unity Editor logs and correct the runner lifecycle without weakening the fail-closed result gate.
+
+
+## Follow-up — PlayMode offline smoke test root cause (2026-12-12)
+
+### Exact CI evidence
+- Unity Editor test run [48985947457](https://github.com/live-egypt/ArenaStrike/actions/runs/48985947457), tested commit `0cdefd2959cff4038527d8415f4946c7f7e9858d`.
+- Unity Editor installation and Personal activation: **PASS**. The licensing client created a runner-local Personal ULF; no license file or credential was added to the repository.
+- Shared `ArenaStrike.Core.dll` build and plugin verification: **PASS**.
+- EditMode: **PASS — 11 tests, 0 failures, 0 skipped**.
+- PlayMode: **FAIL — 1 test, 1 failure**. The failing case was `ClientBootstrap_RunsOfflineTrial_WithoutErrors`.
+- The XML result identifies the unexpected log as a failed connection to `ws://localhost:8080/ws`. The test executes in the desktop Unity Editor, where `Application.isMobilePlatform` is false. Production startup only selects automatic offline trial for mobile clients with a localhost URL; therefore the test had not actually entered offline trial mode.
+- This is a PlayMode test setup defect, not evidence of a server protocol regression or a Unity licensing failure. The test log also reported the absence of an AudioListener in its temporary camera setup.
+
+### Narrow correction committed to this review branch
+- The PlayMode test now explicitly expects the known localhost connection error rather than treating it as an unhandled test failure.
+- It then invokes the existing offline-trial transition and asserts that the client entered offline mode.
+- Added an AudioListener to the test camera to remove the unrelated listener warning.
+- No production gameplay logic, protocol, server authority, assertions about gameplay outcomes, or test filters were changed. No test was disabled or weakened.
+
+### Validation after correction
+- Source update on `ci/unity-personal-license-activation`: **PASS** (GitHub Contents API accepted the test-file commit).
+- New exact-head Unity EditMode/PlayMode run: **PENDING**.
+- Android IL2CPP APK, iOS export, device tests, cross-runtime replay and mobile performance: **NOT RUN**.
+- Specialist Unity/mobile review: **NOT RUN**.
+- PR #21 remains Draft; no merge, release, or deployment performed.
+
+### Next gate
+Inspect the new Unity test run and its XML artifacts. If PlayMode passes, continue to the separate Unity ProjectSettings and Android/iOS platform build gates. Do not treat Editor tests as mobile build evidence.
