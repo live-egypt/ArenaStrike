@@ -26,7 +26,6 @@ jobs:
       runs-on: ubuntu-24.04
       scan-args: |-
         -r
-        --skip-git
         ./
   scan-pr:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
@@ -39,5 +38,4 @@ jobs:
       runs-on: ubuntu-24.04
       scan-args: |-
         -r
-        --skip-git
         ./
