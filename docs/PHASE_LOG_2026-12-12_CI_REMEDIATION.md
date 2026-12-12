@@ -121,3 +121,14 @@ Inspect exact-head CI after these commits. Resolve remaining zizmor findings fro
 - After pinning the .NET setup action in the PR branch, no new Security run was created for the updated head because this workflow's push trigger was restricted to `main`.
 - Added only the active remediation branch `ci/pin-actions-fix-recurring-20261212` to the Security workflow push filter so the exact branch revision is audited. Pull-request and scheduled triggers remain unchanged.
 - This is a validation trigger, not evidence of a passing audit. The new run must complete and its zizmor output must be checked.
+
+
+## Exact-branch security validation after action pin — 2026-12-12
+
+- Security run [48968165414](https://github.com/live-egypt/ArenaStrike/actions/runs/48968165414), branch `ci/pin-actions-fix-recurring-20261212`, commit `2b9bb57950bdc26d31e842038eee88efdd31d88a`: PASS. Both zizmor and Gitleaks jobs completed successfully.
+- zizmor log: `No findings to report`; the tool also reports 79 suppressed findings. These are pre-existing suppressions and have not been treated as reviewed/approved merely because the current run is green. They remain a separate audit item.
+- Gitleaks log: `no leaks found`; no secret values were accessed or changed.
+- A subsequent Security run [48968168358](https://github.com/live-egypt/ArenaStrike/actions/runs/48968168358), commit `ace581652a29531122ae83ac19c307feaace0a69`, also completed PASS; zizmor PASS and Gitleaks PASS.
+- CodeQL run [48968088140](https://github.com/live-egypt/ArenaStrike/actions/runs/48968088140), PR #25 head `316e264597f0b8b243254bc3603d9085b3816fd1`: PASS for the configured C#, Python and Actions analyses.
+- This validates the action pin and the security workflow on the reviewed branch revision. It does not establish complete vulnerability coverage: OSV previously reported no resolved packages for central NUnit references, so dependency coverage remains PARTIAL pending lockfile-based review.
+- PR #25 remains Draft and unmerged. Human security review is still required.
