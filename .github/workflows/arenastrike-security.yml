@@ -3,7 +3,7 @@ name: Security
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ci/pin-actions-fix-recurring-20261212]
   schedule:
     - cron: "0 6 * * 1"
 
