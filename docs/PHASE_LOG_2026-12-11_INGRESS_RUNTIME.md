@@ -152,3 +152,9 @@ Validation status for this follow-up:
 - A second parser review found that `Uri.AbsolutePath` normalizes both an absent path and an explicit trailing slash to `/`. The prior condition therefore accepted `https://host/`, although a serialized Origin contains only scheme, host, and optional port.
 - The parser now inspects the original authority text and rejects literal path/query/fragment/user-info delimiters (including backslash) before comparing normalized scheme/host/effective port.
 - Added a regression case for an explicit trailing slash. Exact-head compilation, NUnit, and real Kestrel smoke are pending; no pass is claimed for this change yet.
+
+## Integration-base drift — 2026-12-12
+
+- Current `main` at inspection: `4696443740b395a569613226456a4a460edf2bce`.
+- PR #17 head: `d30211bfd6b78c6a8ac88d0072376c50f0663c5c`; compare against current main reports **diverged**, 36 commits ahead / 23 behind, merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
+- Do not merge this branch against the stale merge base. Reconcile with current main, inspect workflow/security overlaps (especially PR #25), resolve conflicts, then rerun all exact-head checks. No automatic rebase/update was attempted because the branch changes server ingress and many CI-facing files.
