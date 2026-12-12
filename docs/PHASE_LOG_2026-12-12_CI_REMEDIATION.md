@@ -1,0 +1,50 @@
+# Phase Log — CI Workflow Remediation — 2026-12-12
+
+## Goal
+Repair exact, observed GitHub Actions failures on the existing PR #25 branch without weakening scanner gates or changing the default branch.
+
+## Baseline
+- Repository: `live-egypt/ArenaStrike`
+- Base: `main` at `1bdac6542387a5df409d60fdf8870ada26c4728f`
+- Work branch: `ci/pin-actions-fix-recurring-20261212`
+- PR: #25 (Draft, open; no merge)
+- PR head at initial evidence capture: `1f2e0e2ed26fd96199c3ce1c45e33037faeb817e`
+
+## Evidence before changes
+- CI run [48951466845](https://github.com/live-egypt/ArenaStrike/actions/runs/48951466845): .NET build, tests, repository invariants, asset catalog validation and real Kestrel/WebSocket smoke passed. Policy Gate failed parsing `.github/workflows/ossar.yml` because the `with:` block was indented beneath `uses:`.
+- Security run [48951466837](https://github.com/live-egypt/ArenaStrike/actions/runs/48951466837): Gitleaks passed. zizmor found three `cache-poisoning` findings on Unity Library cache entries using a shared restore prefix, plus one workflow-level `security-events: write` permission in OSV-Scanner.
+- OSV run [48951467206](https://github.com/live-egypt/ArenaStrike/actions/runs/48951467206): `startup_failure`, no job records. The earlier PR #22 run [48950137293](https://github.com/live-egypt/ArenaStrike/actions/runs/48950137293) passed with the v2.7.1 reusable workflow, explicit runner, and per-job permissions.
+- Unity Mobile run [48951466833](https://github.com/live-egypt/ArenaStrike/actions/runs/48951466833): `ArenaStrike.Core.dll` built successfully with zero warnings/errors. Secret preflight then failed: `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. Unity tests and platform builds were skipped. Secret values were not read.
+
+## Changes on this branch
+- Fixed the OSSAR checkout `with:` indentation.
+- Made Unity Library cache keys include `github.ref` and removed the shared fallback restore prefix, preventing cross-ref cache reuse.
+- Scoped OSV `security-events: write` to the two reusable-workflow jobs, added `actions: read` and `contents: read` at job scope, and set `runs-on: ubuntu-24.04` explicitly for both jobs. Upstream reusable workflow remains pinned to v2.7.1 commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`.
+- Updated `docs/IMPROVEMENT_ROADMAP.md` and `docs/INTEGRATIONS.md` with observed evidence and remaining blockers.
+
+## Validation
+- Before-change .NET CI: PASS (run 48951466845).
+- Before-change YAML policy parse: FAIL (OSSAR indentation); corrected in branch.
+- Before-change Gitleaks: PASS.
+- Before-change zizmor: FAIL (three cache poisoning findings, one broad permission); corrected in branch, rerun pending.
+- OSV exact-head after caller correction: PENDING.
+- Unity Core DLL build: PASS; Unity license preflight: BLOCKED by missing `UNITY_LICENSE` and `UNITY_EMAIL`; Unity tests, Android and iOS: NOT RUN.
+- No local YAML parse/build/test was executed in this tool session; updated files require exact-head CI validation.
+
+## Safety
+- `main` was not modified.
+- No PR was merged or closed.
+- No repository secrets were read, created, changed, or printed.
+- No scanner was disabled, suppressed, or configured to ignore findings.
+- No deployment, release, infrastructure, or dependency change was made.
+- PR #25 remains a draft for human review.
+
+## Acceptance
+1. Exact-head Policy Gate parses every workflow YAML and passes repository governance checks.
+2. zizmor and Gitleaks complete without new actionable findings; any remaining finding is triaged with evidence.
+3. OSV-Scanner starts, completes the scan, and findings are reviewed; execution success alone is not a clean vulnerability assertion.
+4. Unity Personal license flow provides a valid supported license to Unity tests/builds without exposing credentials; then EditMode/PlayMode and Android/iOS build checks run.
+5. Required human specialist review is recorded before merge.
+
+## Next
+Inspect exact-head CI after these commits. Resolve remaining zizmor findings from the logs, investigate OSV if still startup-failing, and keep Unity/mobile blocked until the license path is proven. Do not merge without explicit human authorization.
