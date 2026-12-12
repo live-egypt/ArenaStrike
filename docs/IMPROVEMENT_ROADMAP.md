@@ -452,3 +452,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Next gate:** rerun exact-head CI, OSV and Security after the latest commits; inspect findings and test artifacts; do not merge while required checks or specialist review are outstanding.
 
 - **Additional parser hardening:** strict validation now rejects an explicit trailing slash and backslash/path delimiters in the original Origin authority; regression case added. Await exact-head test and Kestrel smoke results.
+
+- **Integration blocker:** PR #17 diverges from current main `4696443740b395a569613226456a4a460edf2bce` (36 ahead / 23 behind; merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`). It also overlaps workflow remediation in PR #25. Reconcile after the workflow/security changes are reviewed; no automatic rebase was attempted.
