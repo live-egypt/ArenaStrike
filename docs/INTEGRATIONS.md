@@ -143,3 +143,11 @@ This review was performed against `main` at `13cbf504053e7c5d2de49518d9ff75bf9f7
 ### Boundaries and limitations
 
 This is a repository workflow cleanup, not deletion of external vendor accounts, ChatGPT connections, Marketplace installations, repository secrets, or provider data. No secret values were read, changed, or printed. A workflow's presence is not proof that a provider account is configured; a failed or startup-failed run is not evidence that a scanner is unnecessary.
+
+
+## OSV-Scanner workflow repair — 2026-12-12
+
+- Main-head run [48915975744](https://github.com/live-egypt/ArenaStrike/actions/runs/48915975744) failed during GitHub Actions job setup. The runner explicitly rejected the reusable workflow's deprecated `actions/upload-artifact` v3 reference before the scanner step could start; this was an action compatibility failure, not a vulnerability finding.
+- The workflow is updated in PR #22 from `google/osv-scanner-action` reusable workflow v1.7.1 to v2.7.1, pinned to release commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`. The upstream v2.7.1 reusable workflow uses supported, SHA-pinned artifact actions.
+- Caller permissions are scoped per scan job to `actions: read`, `contents: read`, and `security-events: write`; runner selection is explicit `ubuntu-24.04`.
+- This update does not claim the vulnerability scan passed or that dependencies are clean. Exact-head CI must confirm the scanner actually runs and inspect its findings.
