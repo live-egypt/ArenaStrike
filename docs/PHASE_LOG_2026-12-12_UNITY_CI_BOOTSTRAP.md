@@ -112,3 +112,12 @@ Inspect the new exact-head Buildalon run. If the Editor initializes and creates 
 - Android IL2CPP and iOS: NOT RUN. Do not infer platform build success from built-in package declaration.
 - Browser-triggered manual dispatch was unavailable during this session; no workflow was dispatched by the browser.
 - Main branch was not modified by this correction; PR #21 remains Draft and unmerged.
+
+
+## Follow-up — CI trigger routing correction (2026-12-12)
+
+- Exact PR-head lookups returned no `pull_request` or `push` workflow runs for the feature branch.
+- The diagnostic runs previously inspected were confirmed to be `event: push`, `head_branch: main`; they must not be attributed to PR #21.
+- To ensure the review branch can execute its own validation without modifying `main`, both Unity workflows now include `ci/unity-personal-license-activation` in their explicit push branch filters.
+- The next commit on this branch is expected to trigger the Editor initialization and Editor test workflows. This is a trigger configuration change, not a test result.
+- Exact-head CI, package resolution, compilation, EditMode and PlayMode remain PENDING until the new run logs are inspected.
