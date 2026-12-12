@@ -453,3 +453,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Status:** source changes committed on PR #21; exact-head package resolution, compilation, EditMode and PlayMode remain PENDING until a fresh Actions run. The main-branch diagnostic run is not PR evidence.
 - The older main mobile workflow still expects `UNITY_LICENSE` and `UNITY_EMAIL`; its preflight failed in run [48957957545](https://github.com/live-egypt/ArenaStrike/actions/runs/48957957545). Do not treat that legacy workflow as evidence against the runner-time activation design on PR #21.
 - Android IL2CPP, iOS export, device validation and specialist review remain NOT RUN.
+
+
+## Review-branch CI trigger correction — 2026-12-12
+
+- Unity workflow runs observed during investigation belonged to `main`, not PR #21; they are diagnostic only.
+- Added the exact PR work branch to the push branch filters of both Unity workflows so a subsequent branch commit can trigger validation without relying on base-branch pull_request trigger configuration.
+- No run is counted as evidence until its `head_branch` and `head_sha` match the PR branch and exact PR head.
