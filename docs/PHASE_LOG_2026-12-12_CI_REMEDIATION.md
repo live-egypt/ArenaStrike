@@ -74,3 +74,12 @@ Inspect exact-head CI after these commits. Resolve remaining zizmor findings fro
 - OSSAR compatibility: BLOCKED pending a supported scanner/runtime path or an evidence-based decision to retire the overlapping scanner.
 - Unity Personal activation/build: BLOCKED pending correction of the license workflow contract; do not add `UNITY_LICENSE` or `UNITY_EMAIL` by guessing values. The separate username/password activation path is being investigated in PR #21.
 
+
+
+## OSSAR compatibility correction — 2026-12-12
+
+- Exact PR #25 run [48955810211](https://github.com/live-egypt/ArenaStrike/actions/runs/48955810211) failed in OSSAR because the pinned `github/ossar-action@v1.1.0` commit `5871e59f2d6785d1290e82568cbe9e236814adcb` launched `Microsoft.Guardian.Cli.exe` requiring `Microsoft.NETCore.App 3.1.2`, absent from the current Windows 2025 runner. No SARIF findings were produced.
+- Comparison with successful OSSAR run [48950137112](https://github.com/live-egypt/ArenaStrike/actions/runs/48950137112) showed that the previously working `github/ossar-action@v1` resolved to immutable commit `786a16a90ba92b4ae6228fe7382fb16ef5c51000`, which runs the Microsoft Security DevOps CLI 0.215.1 and completed successfully on the same hosted runner family.
+- Pinned OSSAR to that exact previously successful commit SHA, retaining the scanner and SARIF upload. This is a compatibility rollback based on observed evidence, not a scanner suppression or gate bypass.
+- Exact-head OSSAR validation after this pin: PENDING. Do not mark the scanner green until the new run completes.
+
