@@ -432,3 +432,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## CodeQL configuration correction — 2026-12-12
+
+- Inspected PR #24 CodeQL run `48915975577` on head `9cc6fc555a9771c89ef58b237adfd7d9983d27d1`: C# database creation, solution build, analysis, SARIF generation and upload all completed; GitHub rejected SARIF processing because repository CodeQL default setup is enabled.
+- Disposition: retain the repository's existing CodeQL default setup and remove the conflicting advanced-setup workflow from PR #24. Do not disable default setup or change repository security settings without explicit administrator approval.
+- Dependency Review run `48915975576` passed and remains as an independent pull-request check.
+- Remaining: verify default CodeQL scan status in repository Security → Code scanning; review any alerts. The workflow removal itself does not prove the scan findings are clean.
