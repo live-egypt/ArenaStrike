@@ -432,3 +432,22 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Workflow maintenance update — 2026-12-12
+
+- Proposed a bounded workflow cleanup on branch `maintenance/remove-unused-workflows-20261212`; `main` remains unchanged.
+- Removed from the proposed branch: unused CRDA reusable workflow (no caller), Debricked manual template (overlaps Dependabot/OSV coverage and has no observed run evidence), and Frogbot auto-fix workflow (duplicates Dependabot while granting repository write permissions; latest observed run failed).
+- Retained Dockerfile, Python, PowerShell, mobile, SBOM, secret-scanning, dependency, supply-chain and CAD workflows where a repository target or explicit ADR exists.
+- Do not delete additional SAST/SCA/API workflows until coverage, configuration, permissions, exact-head results and unresolved findings have been compared. Keep API-specific workflows parked until an approved API contract/test target exists.
+- Acceptance remains pending: review the proposed diff, parse all workflow YAML, run exact-head CI and verify no required check or security coverage was lost. No merge is authorized by this update.
+
+
+## OSV-Scanner reusable workflow update — 2026-12-12
+
+- Root cause confirmed from run `48915975744`: GitHub Actions rejected the old reusable workflow because it referenced deprecated `actions/upload-artifact` v3 during job setup; the OSV scanner never ran.
+- PR #22 updates the official Google reusable workflow from v1.7.1 to v2.7.1, pinned to release commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, and scopes caller permissions per scan job.
+- Acceptance remains pending until exact-head scheduled and PR scans execute successfully and their vulnerability results are reviewed. This is not a clean-scan assertion.
+
+
+- Follow-up on run `48949460195`: the upgraded OSV v2.7.1 action launched, but the old `--skip-git` option is not supported by its CLI. Both scans stopped without result JSON. The obsolete option was removed while retaining recursive `-r ./` scanning; final exact-head scan remains pending.

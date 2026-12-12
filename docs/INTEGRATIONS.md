@@ -116,3 +116,41 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - The imported Contrast Scan workflow was removed from active GitHub Actions because it was not a functioning scan configuration: it ran automatically on pull requests, used the placeholder artifact `mypath/target/myartifact.jar`, used `ubuntu-latest` and mutable action tags, and required Contrast account secrets that are not in the approved repository secret allowlist.
 - This is **not** a claim that Contrast scanning passed or that its findings were cleared. Contrast is **NOT ADMITTED / NOT CONFIGURED**. No credentials were added, requested, or read.
 - Reconsider only after an explicit maintainer decision, a real .NET artifact path, vendor account approval, a documented secret/data-flow review, pinned action and runner references, and an ADR/secret-policy update. Until then, the required security coverage remains the existing approved CI/security workflows; failures in those workflows remain visible and must be investigated independently.
+
+
+## Workflow consolidation review — 2026-12-12
+
+This review was performed against `main` at `13cbf504053e7c5d2de49518d9ff75bf9f78ff5c`. The cleanup is proposed on a short-lived review branch; it does not modify `main`.
+
+### Removed from the proposed branch
+
+| Workflow | Disposition | Evidence / rationale |
+|---|---|---|
+| `.github/workflows/crda.yml` | REMOVE | It is a reusable `workflow_call` template and no caller exists in the repository workflow inventory. It is not an active scan. |
+| `.github/workflows/debricked.yml` | REMOVE | Manual starter-template scan requiring an external `DEBRICKED_TOKEN`; dependency coverage already has Dependabot and OSV-Scanner. No Debricked execution evidence was found in the inspected run set. |
+| `.github/workflows/frogbot-scan-and-fix.yml` | REMOVE | It grants `contents: write` and `pull-requests: write` to automate dependency-fix PRs, duplicating Dependabot's update role. Its latest observed main-head run (48883830996) failed. Avoid this broad write-capable automation without a demonstrated requirement. |
+
+### Retained deliberately
+
+- `arenastrike-ci.yml`, `arenastrike-security.yml`, `arenastrike-unity-mobile.yml`, `anchore-syft.yml`, `osv-scanner.yml`, and `scorecard.yml`: core build/test, secrets/workflow security, mobile validation, SBOM, dependency vulnerability, and supply-chain coverage.
+- `hadolint.yml`: directly targets `src/ArenaStrike.Server/Dockerfile`.
+- `bandit.yml` and `powershell.yml`: the repository contains Python and PowerShell helper scripts, so these scanners have matching source targets.
+- `mobsf.yml` and `appknox.yml`: mobile source and produced-APK security coverage; the latter remains conditional on a successful APK build and configured vendor credentials.
+- `dxf-acis-manifold.yml`: retained because ADR-014 explicitly defines it as an optional, manual, isolated verifier. No CAD workflow is made a game-runtime or CI dependency.
+- API-specific manual workflows (`apisec-scan.yml`, `crunch42.yml`, `ethicalcheck.yml`) remain parked pending an approved API contract, a real test target, and verified account/configuration. They were not represented as active coverage.
+- Other existing static-analysis workflows were not removed in this pass because a coverage comparison and exact finding triage are still required before reducing security coverage.
+
+### Boundaries and limitations
+
+This is a repository workflow cleanup, not deletion of external vendor accounts, ChatGPT connections, Marketplace installations, repository secrets, or provider data. No secret values were read, changed, or printed. A workflow's presence is not proof that a provider account is configured; a failed or startup-failed run is not evidence that a scanner is unnecessary.
+
+
+## OSV-Scanner workflow repair — 2026-12-12
+
+- Main-head run [48915975744](https://github.com/live-egypt/ArenaStrike/actions/runs/48915975744) failed during GitHub Actions job setup. The runner explicitly rejected the reusable workflow's deprecated `actions/upload-artifact` v3 reference before the scanner step could start; this was an action compatibility failure, not a vulnerability finding.
+- The workflow is updated in PR #22 from `google/osv-scanner-action` reusable workflow v1.7.1 to v2.7.1, pinned to release commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`. The upstream v2.7.1 reusable workflow uses supported, SHA-pinned artifact actions.
+- Caller permissions are scoped per scan job to `actions: read`, `contents: read`, and `security-events: write`; runner selection is explicit `ubuntu-24.04`.
+- This update does not claim the vulnerability scan passed or that dependencies are clean. Exact-head CI must confirm the scanner actually runs and inspect its findings.
+
+
+- Follow-up exact-head run [48949460195](https://github.com/live-egypt/ArenaStrike/actions/runs/48949460195) confirmed the v2.7.1 container and reusable workflow started successfully, but both scanner invocations rejected the removed `--skip-git` option and produced no JSON results. The obsolete flag has been removed in the review branch; `-r ./` remains. A new scan is required before this integration can be marked passing.
