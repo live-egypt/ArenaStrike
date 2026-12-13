@@ -2,18 +2,21 @@
   "name": "ArenaStrike.Client.Tests.PlayMode",
   "rootNamespace": "ArenaStrike.Client.PlayModeTests",
   "references": [
-    "ArenaStrike.Client"
+    "ArenaStrike.Client",
+    "UnityEngine.TestRunner"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "precompiledReferences": [],
-  "autoReferenced": false,
-  "defineConstraints": [],
-  "versionDefines": [],
-  "optionalUnityReferences": [
-    "TestAssemblies"
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "ArenaStrike.Core.dll"
   ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
   "noEngineReferences": false
 }
