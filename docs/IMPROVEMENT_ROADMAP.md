@@ -541,3 +541,22 @@ The operational task ledger is `docs/AGENT_WORK_QUEUE.md`; the latest repository
 6. P1 — Obtain legal review for proposed ADR-016 in #27; no license/visibility change without explicit owner approval.
 7. P2 — Triage legacy DXF and dependency PRs after P0 gates are stable.
 
+
+
+## Live verification update — 2026-12-13
+
+### Confirmed CI/security state
+- PR #15 head `bcd9a49595914f511f6e3eb4bb5232bffef17fb8`: CI + Policy Gate PASS (run 49059674743); Security FAIL (zizmor, run 49059674758); OSV-Scanner FAIL before scanning (run 49059674980); Hadolint PASS (run 49059674705).
+- OSV failure root cause is confirmed: the base reusable workflow invokes deprecated upload-artifact v3. PR #22's pinned OSV v2.7.1 path completes its scan/report/upload steps (run 48950137293), but its unrelated workflow deletions and Security failure prevent adopting the PR wholesale.
+- Zizmor identifies real workflow hygiene/security defects: dangerous `workflow_run` trigger, unpinned actions, excessive permissions, and persistent checkout credentials. Remediate individually; no broad suppression or unsafe autofix.
+- PR #25 is broad (27 files), mergeable=false, and has no exact-head Actions evidence. It is not a safe consolidation candidate without conflict reconciliation.
+
+### Updated priority order
+1. **P0 — CI supply-chain remediation:** one bounded PR; adopt the verified OSV reusable workflow fix only after reviewing its exact diff, then address zizmor findings while retaining all gates.
+2. **P0 — Ingress/security:** PR #17 still has six unresolved DevSkim review threads and no specialist approval.
+3. **P0 — Simulation correctness:** PR #14 needs independent simulation review; current exact-head Unity Mobile Build and security scans are not green.
+4. **P0 — Unity/mobile:** PR #21 has no exact-head run; prove Editor tests first, then Android IL2CPP and iOS export. Physical-device/performance evidence remains separate.
+5. **P1 — Asset pipeline:** QtMesh has no scan data; no asset generation is authorized under the USD 0 ceiling.
+6. **P1 — Governance:** resolve the 21-PR portfolio and branch-protection/review requirements; do not merge or delete active work without explicit owner disposition.
+
+A green .NET workflow is necessary, not sufficient. No release, deployment, secret mutation, branch deletion, PR merge or security waiver is authorized.
