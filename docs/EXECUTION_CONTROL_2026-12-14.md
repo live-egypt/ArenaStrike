@@ -8,8 +8,8 @@
 |---|---|
 | Default branch | `main` |
 | Main SHA at plan creation | `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` |
-| Repository size | 1,083 KB (GitHub repository metadata) |
-| Open PRs | 21 at inventory time; several are based on older main SHAs |
+| Repository size | 1,083 KB (GitHub repository metadata) |\n| Remote branches | 29 before opening this documentation branch; 30 after creating it |
+| Open PRs | 24 before opening this documentation PR; several are based on older main SHAs |
 | PR #29 | Draft; Unity Editor compilation/test repair; head `ee73957ee4a959f1dc448df98991b1c2e6bf3f38`; targets `main` |
 | PR #30 | Draft; Android launcher-entry correction; head `bb8918103efa135cbb90e3c1dfa97d513c532531`; stacked on PR #29 and must follow it |
 | PR #25 | Draft; workflow/security remediation; head `df181502be6b1a6f587a59cc0a17c075df6466e8`; mergeability currently false and its base is stale |
@@ -163,4 +163,4 @@ Connected ChatGPT tools are developer-side helpers, not game-runtime dependencie
 
 ## 9. Change log
 
-- 2026-12-14: Created this execution-control plan from live GitHub repository, PR, branch and Actions evidence. Snapshot SHAs and run IDs are recorded above. No source/runtime code or `main` branch was changed by this document.
+- 2026-12-14: Created this execution-control plan from live GitHub repository, PR, branch and Actions evidence. The pre-plan inventory contained 24 open PRs and 29 remote branches. Snapshot SHAs and run IDs are recorded above. No source/runtime code or `main` branch was changed by this document.
