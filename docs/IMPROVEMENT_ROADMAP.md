@@ -432,3 +432,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+## 2026-12-13 — Unity Editor compile investigation (Phase 2 remains open)
+
+- Reproduced a real Unity Editor compilation failure after successful Unity Personal activation on main SHA `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` (Unity license workflow run `49111351650`). The log reported missing NUnit/Test/UnityTest references and unresolved `ArenaStrike.Core` references in the test assemblies. The Core DLL build itself succeeded before Editor initialization.
+- A bounded repair is proposed in PR for the Unity 6000.3.30f1 test project: pin Test Framework 1.6.0; add explicit NUnit and Unity Test Runner references; declare the generated Core DLL explicitly in the client and test asmdefs; track deterministic plugin import metadata.
+- **Status: PENDING exact-head Unity Editor run.** This change is not accepted until clean import, non-empty EditMode/PlayMode results, and exact-head CI are green. Android/iOS builds and physical-device checks remain separate gates.
+- Unity activation and Unity Editor compilation are now tracked as separate outcomes. Do not label the Unity toolchain as activated-and-working merely because the license activation action succeeds.
+- Evidence log: `docs/PHASE_LOG_2026-12-13_UNITY_EDITOR_COMPILE.md`.
