@@ -1,7 +1,7 @@
 # ArenaStrike — Agent Work Queue
 
 **Status:** Operational task ledger; no external task dispatch is implied.
-**Updated:** 2026-12-11 (spawn failure-path follow-up)
+**Updated:** 2026-12-13 (live PR/CI orchestration snapshot)
 **Tracking branch:** `automation/phase3-ops-baseline` (PR #15)
 **Architecture authority:** `docs/DECISIONS.md`
 **Companion:** `docs/PLUGIN_CAPABILITY_MATRIX.md`
@@ -244,3 +244,81 @@ This section supersedes older status statements for the same PRs where the head 
 2. Request qualified simulation review of PR #14 and security/network review of PR #17; automated tests are not specialist sign-off.
 3. Preserve the four current DevSkim threads until a reviewer records a reasoned disposition.
 4. Keep all PRs draft; no merge or production action.
+
+
+## Live orchestration snapshot — 2026-12-13 03:00 UTC
+
+**Repository truth:** `main` = `4696443740b395a569613226456a4a460edf2bce`.
+**Tracking PR:** #15, draft, head `0d5b4fe513a0503bf516b913678c5da9deb93db0`, base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`. This planning branch is 35 commits ahead and 24 behind current `main` (diverged); do not merge it without an explicit reconciliation/rebase and a fresh full diff review.
+**Current branch policy:** all open PR branches are temporary review branches. No branch deletion, PR closure, merge, or main write was performed.
+
+### Current PR portfolio and exact-head evidence
+
+The following is a live GitHub snapshot, not an approval recommendation. CI results are attached to the exact head SHA shown; a green CI workflow does not override failed security checks or missing specialist review.
+
+| PR | Workstream / branch | Exact head | Current evidence | Disposition / next action |
+|---|---|---|---|---|
+| #28 | AssetCoroner audit / `vibe/assetcoroner-a5d2b5` | `b5c19ee67e18e78d30f7d1d40910d0b3dc6c4e17` | CI PASS `49010352318`; AssetCoroner PASS `49010352326`; Security FAIL `49010352308`; OSV FAIL `49010352668`; other listed scanners completed successfully | Keep DRAFT. Triage scanner failures and review the workflow's actual asset coverage before expanding asset production. |
+| #27 | Proposed licensing ADR / `vibe/adr-016-licensing-43e2dc` | `9755559faa394e27cca42a5c036a13fb54daec4d` | CI PASS `48980118070`; Security FAIL `48980118093`; OSV FAIL `48980118585` | Keep DRAFT. Legal/licensing specialist review required. Proposed ADR is not adopted; do not change repository visibility or license. |
+| #26 | Phase 0 evidence / `vibe/phase0-evidence-log-43e2dc` | `23be5c9192cf37ea26b2d03d155215b8a7910420` | CI PASS `48975018583`; Security FAIL `48975018733`; OSV FAIL `48975018978` | Keep DRAFT. Reconcile evidence against current main SHA and do not close Phase 0 on stale baseline data. |
+| #25 | CI/security workflow remediation / `ci/pin-actions-fix-recurring-20261212` | `df181502be6b1a6f587a59cc0a17c075df6466e8` | No exact-head PR workflow run returned by the current commit/event query. A separate dynamic CodeQL run `48968348658` succeeded but is not the full PR gate. | Keep DRAFT. Trigger/obtain exact-head full workflow evidence; resolve merge conflict state and recheck every modified workflow. |
+| #24 | Dependency Review / `ci/codeql-dependency-review-20261212` | `a862fee4fc437ee2c5971de1a8f9e50d6838c70f` | CI PASS `48950145190`; Dependency Review PASS `48950145111`; Security FAIL `48950145082`; OSV FAIL `48950145410` | Keep DRAFT. Review dependency coverage and security failures; no dependency change is accepted from a green build alone. |
+| #22 | Workflow pruning / `maintenance/remove-unused-workflows-20261212` | `8a35eb5d3e3e23396789c9743362c23487cf804e` | CI PASS `48950136933`; OSV PASS `48950137293`; Security FAIL `48950136774` | Keep DRAFT. Verify coverage equivalence before removing or consolidating any workflow. |
+| #21 | Unity Personal activation / `ci/unity-personal-license-activation` | `544618c1b96f55130e307f81b92e5356b997f8ec` | No exact-head PR workflow run returned. Earlier predecessor SHA `6e60443a5f4d2fc40449ee0fe472938cc633f460` passed Unity Editor setup/Personal activation/EditMode 11/11/PlayMode 1/1 in run `48999876226`; that is not evidence for this head. Android IL2CPP/iOS export remain NOT RUN. | Keep DRAFT. Reconcile overlapping Unity workflow edits with #25; inspect exact head and preserve genuine Unity-authored ProjectSettings. |
+| #20 | WebSocket frame validation / `fix/websocket-frame-validation-20261211` | `fa8882e7daa143245bf1057fd9b62d40eff2df37` | CI PASS `48958862147`; Security FAIL `48958862141`; OSV FAIL `48958862255` | Keep DRAFT. Recheck protocol tests and scanner diagnostics; require network/security review. |
+| #17 | Ingress and hot-path guards / `vibe/ingress-hardening-perf-guard-c96f9b` | `b5856fbc4c60472374cabb0fa12323be83cd0089` | CI PASS `49008642782`; OSV PASS `49008643257`; Security FAIL `49008642907`; other listed scans completed successfully | Keep DRAFT. Resolve zizmor findings from exact run; production proxy CIDRs and browser origins remain configuration blockers; obtain security/network specialist review. |
+| #15 | Agent workflow and execution plan / `automation/phase3-ops-baseline` | `0d5b4fe513a0503bf516b913678c5da9deb93db0` | CI PASS `48850071692`; Security, OSV and Hadolint are STARTUP_FAILURE `48850076762`, `48850074665`, `48850079513` (zero job records exposed) | Keep DRAFT. This PR's planning docs need reconciliation with current main; do not treat zero-job startup failures as clean scans. |
+| #14 | Deterministic gameplay/spawn fixes / `vibe/bot-aim-round-timer-46354e` | `3f9460d8cc4f1165a941f56b93a90c0f2d1b84d2` | CI PASS `49002016196`; Unity Mobile FAIL `49002016255`; Security FAIL `49002016240`; OSV FAIL `49002016921` | Keep DRAFT. Preserve invariant tests; diagnose Unity gate separately; simulation specialist review required. |
+| #13 | Live WebSocket/replay tests / `vibe/ws-integration-test-cb7810` | `d224420f0835091089e411dd45d872e47b9cd648` | CI PASS `48789613961`; Security, OSV and Hadolint STARTUP_FAILURE `48789620346`, `48789616060`, `48789618019` | Keep DRAFT. Preserve accurate paused-reader claims; resolve remaining review threads with evidence; cross-runtime IL2CPP replay remains NOT RUN. |
+| #12 | Flanker obstacle detour / `vibe/flanker-obstacle-detour-c96f9b` | `85519c6a28ae6f5cf218dead34be420f7e09024c` | Open, non-draft; prior exact-head CI evidence must be rechecked against current base and review state | Do not treat non-draft as approved. Recheck exact-head checks and request gameplay/simulation review. |
+| #3, #5–#11 | DXF verifier and Dependabot updates | Multiple heads | Not re-audited in this snapshot | Batch read-only triage only after P0 security/CI blockers; verify dependency compatibility and exact-head CI individually. |
+
+### Main-branch baseline and release blockers
+
+- Main `4696443740b395a569613226456a4a460edf2bce`: .NET CI run `48957957529` PASS.
+- Main Unity Mobile run `48957957545` FAIL at secret preflight (`UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`); Unity tests and Android/iOS jobs were skipped.
+- Main Unity Cloud License Activation run `48957957520` FAIL at Editor initialization. Do not infer license acceptance from this failure or alter secrets from chat.
+- Main Security run `48957957558` FAIL in zizmor; Gitleaks PASS.
+- Main Frogbot run `48957957523` FAIL because the optional JFrog-backed job did not complete; keep optional scanning conditional and do not grant broad write permissions as a workaround.
+- Main OSV-Scanner `48957957843`, OSSAR `48957957540`, Bandit `48957957578`, Bearer `48957957586`, Hadolint `48957957543`, Codacy `48957957556`, PSScriptAnalyzer `48957957549`, DevSkim `48957957583`, Defender `48957957574`, MobSF `48957957532`, Syft `48957957527` completed successfully. Execution success is not equivalent to zero findings or complete coverage.
+- No physical Android/iOS device, IL2CPP cross-runtime replay, network impairment, load/soak, thermal, battery, or production ingress test is evidenced in this snapshot.
+
+### Workstream ownership and safe parallelism
+
+Accountable roles below are internal responsibility labels; no external agent or specialist has accepted an assignment.
+
+| Work package | Accountable role | Permitted work now | Do not overlap with |
+|---|---|---|---|
+| ORCH-01 — PR and branch control | Repository Orchestrator | Read-only GitHub inventory, exact-SHA checks, review-thread ledger, dependency graph | Any unapproved merge/close/delete |
+| CI-02 — scanner failures | CI/Supply-chain Engineer | Diagnose zizmor, OSV, Security workflow and startup failures; compare scanner coverage | Workflow edits in #25/#22/#24 until one owner consolidates the patch |
+| NET-03 — ingress/WebSocket | Network/Security Engineer | Review #17/#20/#13 source and adversarial tests; prepare findings | Concurrent edits to the same server ingress or test files |
+| SIM-04 — deterministic gameplay | Simulation Engineer | Review #14 invariants, spawn and bot behavior; add no unrelated gameplay feature | NET-03 or asset geometry changes in Core |
+| UNITY-05 — mobile pipeline | Unity Build Engineer | Reconcile #21/#25 workflow overlap; inspect Unity tests and platform module prerequisites | Parallel edits to the same Unity workflow/manifest |
+| ASSET-06 — asset audit | Technical Art / Asset QA | Inspect #28 scanner output and catalog/provenance policy only | Bulk generation/import or production scene edits |
+| GOV-07 — licensing/governance | Maintainer + legal reviewer | Review #27 proposed ADR and #26 evidence | Any repository visibility/license change |
+| OPS-08 — production readiness | SRE / Security Engineer | Document required hosting inputs and test plan | Any guessed proxy/origin or infrastructure mutation |
+
+**Execution rule:** only one write-enabled implementation package may be active at a time. Other workstreams may perform independent read-only review if their inputs are fixed to a named SHA. Do not dispatch multiple coding agents to overlapping files. Every agent receives only a bounded task, exact SHA, allowed paths, expected tests, and prohibition on merge/deploy/secrets.
+
+### Immediate order (2026-12-13)
+
+1. **P0:** Resolve Security/zizmor and OSV failure causes on one chosen CI-maintenance branch; avoid parallel overlapping workflow fixes in #22, #24 and #25. First compare their diffs and choose a single consolidation path with the maintainer.
+2. **P0:** Resolve #17 Security/zizmor findings and obtain independent network/security review. Do not merge based only on CI + OSV green.
+3. **P0:** Reconcile Unity workflow overlap between #21 and #25; obtain exact-head Unity Editor test evidence. Mobile artifacts remain blocked until Android/iOS runners, valid project settings and license setup are verified.
+4. **P0:** Re-run exact-head verification for #14, #20 and #13 after any rebases; keep their scope isolated and preserve test assertions.
+5. **P1:** Review #28 AssetCoroner coverage and false-positive handling; keep production asset generation blocked until an approved brief, license/provenance and USD 0 cost ceiling are satisfied.
+6. **P1:** Obtain legal review for #27; its proposed license change remains unadopted.
+7. **P2:** Triage legacy PRs #3 and #5–#12 only after the P0 portfolio has a clear disposition.
+
+### Delegation contract
+
+Each delegated task must include:
+- Task ID, accountable role and independent reviewer role.
+- Repository URL, exact base/head SHA, and PR number.
+- Strict allowlist of files/paths; no adjacent refactor.
+- Repro steps and expected commands/tests.
+- Output format: finding, evidence, severity, root cause, proposed patch, residual risk.
+- No access to secrets, no purchases, no paid jobs, no external publishing.
+- No merge, PR closure, branch deletion, release, deployment, or infrastructure change.
+- Completion status must be PASS / FAIL / BLOCKED / NOT RUN with exact evidence; an agent's self-report is not acceptance.
+
