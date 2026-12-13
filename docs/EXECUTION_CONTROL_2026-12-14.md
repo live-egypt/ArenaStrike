@@ -6,7 +6,7 @@
 
 | Item | Observed state |
 |---|---|
-| Default branch | `main` |
+| Default branch | `main` |\n| Branch protection | `main` reports `protected: false`; repository rulesets endpoint returned an empty list. No protection rules are currently visible |
 | Main SHA at plan creation | `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` |
 | Repository size | 1,083 KB (GitHub repository metadata) |\n| Remote branches | 29 before opening this documentation branch; 30 after creating it |
 | Open PRs | 24 before opening this documentation PR; several are based on older main SHAs |
@@ -70,7 +70,7 @@ Each PR must contain:
 - Re-inventory all open PRs and classify: keep, rebase, split, supersede, or close.
 - Compare every PR against current `main`; identify stale base SHAs, overlapping files, duplicate fixes and dependency chains.
 - Resolve the workflow/security remediation branch before treating the CI suite as a reliable merge gate.
-- Verify repository branch protection and required status checks. If API permissions cannot read settings, mark this BLOCKED and verify manually in GitHub Settings.
+- Enable branch protection for `main`: require pull requests, at least one human approval, dismiss stale approvals, require the CI/security checks that are confirmed stable, require conversation resolution, block force-pushes and branch deletion, and disable bypass for routine actors. The GitHub branch object currently reports `protected: false` and the repository rulesets endpoint is empty; the connected GitHub tool exposes read-only access here, so an owner/admin must apply these settings in GitHub.
 - Acceptance: one current baseline SHA, a documented PR dependency graph, no unexplained overlapping changes, and enforceable human review gates.
 
 ### P0-B — Workflow and supply-chain security
@@ -158,7 +158,7 @@ Connected ChatGPT tools are developer-side helpers, not game-runtime dependencie
 2. Security run `49175155336` fails zizmor with repository-wide findings; Gitleaks passes.
 3. PR #25 has stale base and `mergeable=false`; its remediation cannot be treated as integrated.
 4. PR #30 is stacked on PR #29; maintain this order.
-5. Branch protection was not verified by the connected API in the earlier audit; manual administrator confirmation remains required.
+5. `main` is currently unprotected (`protected: false`) and no repository rulesets were returned. An owner/admin must enable protection manually; no write-capable protection API is exposed in this session.
 6. Physical Android/iOS device checks have not been performed in the evidence available for this snapshot.
 7. No public release or production deployment is approved.
 
