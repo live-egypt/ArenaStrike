@@ -92,3 +92,23 @@ At the time of this documentation update, `main` had advanced to `4696443740b395
 ## Next step
 
 Reconcile this branch against the current main history through a controlled branch update, inspect the resulting diff for unrelated changes, and rerun exact-head CI. Obtain independent network/security review and expand adversarial protocol coverage before changing the PR draft state. Do not merge or deploy.
+
+
+## Follow-up — oversized WebSocket message regression coverage (2026-12-13)
+
+### Change
+- Added real-server smoke probes for:
+  1. An oversized single-frame `hello` message.
+  2. An oversized fragmented `hello` message whose cumulative payload crosses the 256-byte limit.
+  3. An oversized `input` message after a successful join; valid JSON is padded with whitespace to exceed the configured byte cap before protocol parsing.
+- Each probe expects a WebSocket close or transport abort and verifies that the player count returns to zero, preventing ghost-player regressions.
+- No production server code, Core simulation, protocol schema, dependency, or authority behavior changed.
+
+### Evidence
+- Source commit: `fe5684fec19060976e4b9ca734c0aa5bb02e527a`.
+- Python syntax validation: NOT RUN.
+- Exact-head .NET build/tests and real Kestrel smoke: PENDING.
+- Existing earlier tested head `20c1e789a10ed3d5fc19b23ee2dad7f3faf64e66` passed the previous bounded frame-validation smoke, but does not validate this new oversized-message coverage.
+
+### Next
+Inspect exact-head CI and confirm the three new smoke probes are visible in the job log. If any probe fails, fix the receive-path or test-harness root cause without weakening size limits.
