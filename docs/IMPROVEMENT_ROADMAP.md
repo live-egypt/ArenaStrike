@@ -433,3 +433,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## WebSocket size-boundary coverage follow-up — 2026-12-13
+
+- PR #20 now extends the real Kestrel smoke probe to cover an oversized single-frame hello, an oversized fragmented hello whose cumulative message length exceeds the configured 256-byte limit, and an oversized input after a valid join.
+- Each probe requires connection rejection and verifies that no player remains after disconnect. The input fixture exceeds the limit using valid JSON plus trailing whitespace so the size guard is exercised before protocol parsing.
+- Source commit: `fe5684fec19060976e4b9ca734c0aa5bb02e527a` on `fix/websocket-frame-validation-20261211`.
+- Exact-head CI and smoke validation: PENDING; do not infer a pass from the earlier tested SHA `20c1e789a10ed3d5fc19b23ee2dad7f3faf64e66`.
+- Broader continuation abuse, slow readers, outbound queue saturation, disconnect races, reconnect storms, network impairment, load/soak and specialist review remain NOT RUN/BLOCKED.
