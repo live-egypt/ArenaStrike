@@ -112,3 +112,6 @@ Reconcile this branch against the current main history through a controlled bran
 
 ### Next
 Inspect exact-head CI and confirm the three new smoke probes are visible in the job log. If any probe fails, fix the receive-path or test-harness root cause without weakening size limits.
+
+
+- Test-harness refinement: the oversized-input probe now drains already-queued valid snapshot text frames until the server close/transport abort, because a joined client may receive snapshots between sending the invalid input and observing the close. This preserves the fail-closed assertion without treating in-flight server data as acceptance of the oversized input. Commit: `94cd386a471943b5fc9c297d55c33d08666b9c05`.
