@@ -322,3 +322,17 @@ Each delegated task must include:
 - No merge, PR closure, branch deletion, release, deployment, or infrastructure change.
 - Completion status must be PASS / FAIL / BLOCKED / NOT RUN with exact evidence; an agent's self-report is not acceptance.
 
+
+
+## Workflow PR overlap comparison — 2026-12-13 03:05 UTC
+
+A changed-file comparison was completed for PRs #22, #24 and #25.
+
+- PR #22 and PR #25 overlap on six paths: `.github/workflows/crda.yml`, `.github/workflows/debricked.yml`, `.github/workflows/frogbot-scan-and-fix.yml`, `.github/workflows/osv-scanner.yml`, `docs/IMPROVEMENT_ROADMAP.md`, and `docs/INTEGRATIONS.md`.
+- PR #24 overlaps with #25 on `docs/IMPROVEMENT_ROADMAP.md` and `docs/INTEGRATIONS.md`; its distinct workflow addition is `.github/workflows/dependency-review.yml`.
+- PR #22 is the narrower workflow-pruning patch. Its exact-head CI passed (`48950136933`) and OSV passed (`48950137293`), but Security failed (`48950136774`).
+- PR #24's CI passed (`48950145190`) and Dependency Review passed (`48950145111`), but Security failed (`48950145082`) and OSV failed (`48950145410`).
+- PR #25 is the broadest workflow-maintenance patch, touching 27 paths including most existing workflows and Unity license/mobile workflows. Its current PR head is `df181502be6b1a6f587a59cc0a17c075df6466e8`; GitHub currently reports `mergeable=false`, `mergeable_state=dirty`. The exact-head PR workflow query returned no runs; dynamic CodeQL run `48968348658` is not full CI evidence.
+
+**Decision:** no workflow PR is selected for merge or automatic consolidation yet. Do not cherry-pick or combine the three PRs blindly. First reconcile #25's conflicts and stale base, then create one reviewed workflow diff that incorporates only validated changes. Keep #22 and #24 as separate evidence sources; do not merge overlapping copies of roadmap/integration edits. Any change to workflow permissions, scanners, caches, or Unity activation requires exact-head CI and security review.
+
