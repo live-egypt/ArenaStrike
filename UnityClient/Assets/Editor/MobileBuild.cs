@@ -69,6 +69,7 @@ namespace ArenaStrike.Client.Editor
         public static void ConfigureAndroidSettings()
         {
             ConfigureMobileOrientation();
+            ConfigureAndroidEntryPoint();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Low);
@@ -79,6 +80,16 @@ namespace ArenaStrike.Client.Editor
             EditorUserBuildSettings.buildAppBundle = false; // Generate .apk instead of .aab
             PlayerSettings.Android.bundleVersionCode = ReadCiBuildNumber();
             ApplyProceduralAppIcon(NamedBuildTarget.Android);
+        }
+
+        /// <summary>
+        /// Select exactly one Unity 6.3 Android entry point. The project has no
+        /// Java-thread-dependent Android plug-ins, so use Unity's GameActivity
+        /// entry point rather than generating an APK without a launcher.
+        /// </summary>
+        public static void ConfigureAndroidEntryPoint()
+        {
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.GameActivity;
         }
 
         public static void ConfigureIosSettings()
