@@ -358,12 +358,12 @@ A changed-file comparison was completed for PRs #22, #24 and #25.
 
 ### Root causes confirmed from job logs
 - OSV-Scanner run 49059674980 fails at runner setup because the reusable workflow pinned in the base workflow uses deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. The job never reaches the scanner. This is a workflow execution defect, **not** a vulnerability finding and not a clean scan.
-- PR #22 replaces the old reusable workflow with `google/osv-scanner-action` v2.7.1 at commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`. Its exact-head OSV run 48950137293 completed the existing/new-code scans, reporter, artifact uploads and code-scanning upload successfully; its CI run 48950136933 passed. However, PR #22 also removes CRDA, Debricked and Frogbot workflows (7 files total), and its Security run 48950136774 still fails. Do not cherry-pick the entire PR solely to repair OSV.
+- PR #22 replaces the old reusable workflow with `google/osv-scanner-action` v2.7.1 at commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`. Its exact-head OSV job 48950137293 reached the runner and uploaded SARIF, but a deeper log review found scanner exit code 128, no package sources, and missing old/new result files; classify dependency coverage as BLOCKED / INCOMPLETE, not PASS. Its CI run 48950136933 passed. However, PR #22 also removes CRDA, Debricked and Frogbot workflows (7 files total), and its Security run 48950136774 still fails. Do not cherry-pick the entire PR solely to repair OSV.
 - PR #15 Security run 49059674758 executes zizmor v1.33.1 and fails with exit code 14. The log reports 145 findings, including 31 high and 29 medium; 85 are suppressed and 29 fixes are marked unsafe. Confirmed examples include `dangerous-triggers` on `.github/workflows/appknox.yml` (`workflow_run`), `unpinned-uses` in `securitycodescan.yml` and `unity-license.yml`, `excessive-permissions` in `securitycodescan.yml`, and `artipacked` warnings where checkout credentials persist. Do not apply bulk/unsafe autofixes or suppress the gate. Triage each workflow against its required behavior and least-privilege policy.
 - Hadolint is now PASS on this exact PR #15 head; older startup-failure notes are historical and superseded for this head.
 
 ### Workflow PR portfolio
-- PR #22: 7 files, 16 commits ahead of base and 0 behind; OSV fix validated, but removes three scanner workflows and Security still fails.
+- PR #22: 7 files, 16 commits ahead of base and 0 behind; reusable workflow startup works, but dependency scan coverage is BLOCKED / INCOMPLETE (no lockfiles/centrally managed versions not enumerated); removes three scanner workflows and Security still fails.
 - PR #24: 4 files; Dependency Review PASS 48950145111 and CI PASS 48950145190; Security FAIL 48950145082 and OSV FAIL 48950145410.
 - PR #25: 27 files / 66 commits ahead of base, mergeable=false; no exact-head Actions runs were returned for head `df181502be6b1a6f587a59cc0a17c075df6466e8`. It overlaps multiple workflows and Unity licensing/mobile files. Do not select it as a consolidation base until conflicts, action pins, security behavior and exact-head CI are reviewed.
 - PR #17 current head `b5856fbc4c60472374cabb0fa12323be83cd0089`: CI PASS 49008642782, OSV PASS 49008643257, Security FAIL 49008642907. Six of six current DevSkim review threads remain unresolved in `IngressPolicyTests.cs`; their insecure URL literals are deliberate negative test inputs and require explicit reviewer disposition, not test weakening.
@@ -393,3 +393,16 @@ A changed-file comparison was completed for PRs #22, #24 and #25.
 2. Reconcile #21/#25 Unity workflow overlap and validate the exact head, then Android ARM64 IL2CPP and iOS export separately.
 3. Obtain independent network/security and deterministic-simulation reviews for #17/#14.
 4. Continue PR disposition audit; no cleanup of active PR branches until owner decisions.
+
+
+## OSV coverage correction — 2026-12-13
+
+A deeper read of the successful PR #22 OSV job log changes the interpretation of run 48950137293:
+
+- The v2.7.1 reusable workflow did start a runner, pull the scanner image and execute its scan steps.
+- The scanner reported zero packages in the server/Core/test project files, skipped centrally managed PackageVersion entries because they had no inline Version attribute, and ended with `No package sources found` / exit code 128.
+- The reporter then reported missing old/new result files; it printed `No issues found`, but the expected scan result JSON files were absent. The job wrapper nevertheless concluded success and uploaded a minimal SARIF artifact.
+- The repository uses Central Package Management in `Directory.Packages.props`; the test project declares unversioned `PackageReference` entries and no committed NuGet lockfile was found in the scanner log.
+- Therefore PR #22 proves the reusable workflow can start and upload SARIF, **not** that dependency analysis completed. Reclassify its OSV outcome as **BLOCKED / INCOMPLETE COVERAGE**, not a vulnerability-clean PASS.
+- PR #9's v2.7.1-only update still had `startup_failure` with zero job records. That run remains a separate pre-job failure; no root cause is established for it.
+- Do not mark OSV green until a lockfile-aware scan demonstrably enumerates the actual NuGet dependency graph and produces old/new result files. A safe follow-up should generate/commit NuGet lockfiles from the real .NET restore (without inventing versions), keep base-branch absence handling explicit, and make missing scan results fail closed. The four manual package-version queries in this phase are limited evidence, not a substitute for full dependency scanning.
