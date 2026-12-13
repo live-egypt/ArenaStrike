@@ -336,3 +336,60 @@ A changed-file comparison was completed for PRs #22, #24 and #25.
 
 **Decision:** no workflow PR is selected for merge or automatic consolidation yet. Do not cherry-pick or combine the three PRs blindly. First reconcile #25's conflicts and stale base, then create one reviewed workflow diff that incorporates only validated changes. Keep #22 and #24 as separate evidence sources; do not merge overlapping copies of roadmap/integration edits. Any change to workflow permissions, scanners, caches, or Unity activation requires exact-head CI and security review.
 
+
+
+## Live evidence addendum — 2026-12-13  (supersedes earlier snapshots above)
+
+### Repository / PR state
+- `main` remains at `4696443740b395a569613226456a4a460edf2bce`. Repository metadata confirms the connected GitHub identity has admin/maintain/push permissions. No main write, merge, branch deletion, release, or deployment occurred.
+- Open PR search returned **21** PRs: #3, #5–#15, #17, #20–#22, #24–#28. This is a live search snapshot, not approval to close or consolidate any PR.
+- PR #15 remains OPEN / DRAFT, branch `automation/phase3-ops-baseline`, head `bcd9a49595914f511f6e3eb4bb5232bffef17fb8`, base SHA `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`. Compare against current main: **39 ahead / 24 behind**, merge-base `36dd81caccd7c7696db8c9bb399b13f9f0d0dac1`. It is a documentation/workflow-policy tracking branch; reconcile history and full diff before merge.
+- PR #15 has no submitted reviews and no inline review threads. The only comment is CodeRabbit's notice that draft PRs are not auto-reviewed; this is not a review or approval.
+
+### Exact-head PR #15 checks — SHA `bcd9a49595914f511f6e3eb4bb5232bffef17fb8`
+| Workflow | Result | Run |
+|---|---|---|
+| CI + Policy Gate | PASS — policy validation, YAML validation, Release build, tests, repository invariants, asset catalog validation, real Kestrel/WebSocket smoke | 49059674743 |
+| PSScriptAnalyzer | PASS (execution) | 49059674684 |
+| OSV-Scanner | FAIL before scan steps | 49059674980 |
+| Hadolint | PASS (execution) | 49059674705 |
+| Security / zizmor | FAIL; Gitleaks job PASS | 49059674758 |
+| Anchore Syft, Bandit, DevSkim, Codacy, Bearer, MobSF, OSSAR, Defender | PASS (execution only; findings/artifacts still require triage) | 49059674791, 49059674662, 49059674704, 49059674668, 49059674686, 49059674800, 49059674785, 49059674708 |
+
+### Root causes confirmed from job logs
+- OSV-Scanner run 49059674980 fails at runner setup because the reusable workflow pinned in the base workflow uses deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. The job never reaches the scanner. This is a workflow execution defect, **not** a vulnerability finding and not a clean scan.
+- PR #22 replaces the old reusable workflow with `google/osv-scanner-action` v2.7.1 at commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`. Its exact-head OSV run 48950137293 completed the existing/new-code scans, reporter, artifact uploads and code-scanning upload successfully; its CI run 48950136933 passed. However, PR #22 also removes CRDA, Debricked and Frogbot workflows (7 files total), and its Security run 48950136774 still fails. Do not cherry-pick the entire PR solely to repair OSV.
+- PR #15 Security run 49059674758 executes zizmor v1.33.1 and fails with exit code 14. The log reports 145 findings, including 31 high and 29 medium; 85 are suppressed and 29 fixes are marked unsafe. Confirmed examples include `dangerous-triggers` on `.github/workflows/appknox.yml` (`workflow_run`), `unpinned-uses` in `securitycodescan.yml` and `unity-license.yml`, `excessive-permissions` in `securitycodescan.yml`, and `artipacked` warnings where checkout credentials persist. Do not apply bulk/unsafe autofixes or suppress the gate. Triage each workflow against its required behavior and least-privilege policy.
+- Hadolint is now PASS on this exact PR #15 head; older startup-failure notes are historical and superseded for this head.
+
+### Workflow PR portfolio
+- PR #22: 7 files, 16 commits ahead of base and 0 behind; OSV fix validated, but removes three scanner workflows and Security still fails.
+- PR #24: 4 files; Dependency Review PASS 48950145111 and CI PASS 48950145190; Security FAIL 48950145082 and OSV FAIL 48950145410.
+- PR #25: 27 files / 66 commits ahead of base, mergeable=false; no exact-head Actions runs were returned for head `df181502be6b1a6f587a59cc0a17c075df6466e8`. It overlaps multiple workflows and Unity licensing/mobile files. Do not select it as a consolidation base until conflicts, action pins, security behavior and exact-head CI are reviewed.
+- PR #17 current head `b5856fbc4c60472374cabb0fa12323be83cd0089`: CI PASS 49008642782, OSV PASS 49008643257, Security FAIL 49008642907. Six of six current DevSkim review threads remain unresolved in `IngressPolicyTests.cs`; their insecure URL literals are deliberate negative test inputs and require explicit reviewer disposition, not test weakening.
+- PR #14 current head `3f9460d8cc4f1165a941f56b93a90c0f2d1b84d2`: CI PASS 49002016196; Unity Mobile Build FAIL 49002016255; Security FAIL 49002016240; OSV FAIL 49002016921. Current review submissions are COMMENTED, not APPROVED.
+- PR #21 current head `544618c1b96f55130e307f81b92e5356b997f8ec`: no exact-head Actions runs returned. Two unresolved DevSkim threads flag token-like source strings in the Unity workflow/probe; inspect and establish whether these are placeholders or actual credentials before accepting. Predecessor Editor tests do not certify this head or Android/iOS.
+- PR #28 AssetCoroner PASS 49010352326 and CI PASS 49010352318; Security FAIL 49010352308 and OSV FAIL 49010352668. AssetCoroner execution is not production asset acceptance.
+- PR #27 licensing ADR remains Proposed; no legal review, repository visibility change, or licensing change is authorized.
+
+### Specialist tool verification
+- GitHub connector: callable and repository read/write permission metadata confirmed; this phase used it for read-only audit plus documentation-only commits on the PR #15 branch.
+- Security Advisory Scout: callable. OSV package-version queries returned no advisory records for NUnit 5.0.0, NUnit3TestAdapter 6.3.1, Microsoft.NET.Test.Sdk 18.12.0 and NUnit.Analyzers 4.15.0. These are four explicit NuGet version queries only; OSV documents fuzzy matching, and no result is not a security guarantee.
+- QtMesh Cloud: ArenaStrike project exists, owner role, but latest scan is `no-data`, zero files/models scanned, no quality evidence. No scan was initiated.
+- CodeAgent Mobile: no active sessions and no linked agent appeared in the available agent list; only managed wallet-backed agents were listed. No paid task/review was dispatched and no credits were spent.
+- Vibe Code Security Reviewer: its AI-application-security skill guidance was loaded, but no callable reviewer tool was exposed in this session. This is not a completed external security review.
+- No 3D asset generator was invoked: the current approved production-generation ceiling remains USD 0 and there is no accepted art brief/pilot asset. No generated asset, Unity import or asset QA is claimed.
+
+### Updated work-package state
+- AS-ORCH-001: IN PROGRESS — 21 open PRs; full disposition still pending.
+- AS-CI-003: IN PROGRESS — OSV root cause confirmed; zizmor findings identified; remediation not yet implemented or validated.
+- AS-SEC-009: IN PROGRESS — findings and unresolved review threads remain; no qualified specialist approval.
+- AS-UNITY-008: BLOCKED — exact-head PR #21 checks absent; current main Unity lane remains blocked by Unity activation configuration; Android IL2CPP, iOS export and device evidence remain NOT RUN.
+- AS-MESH-007: BLOCKED — QtMesh has no scan data and no accepted source asset.
+- AS-RELEASE-011: BLOCKED — required reviews, production ingress/auth controls, mobile/device/load evidence and human release approval remain incomplete.
+
+### Next bounded work
+1. Build one workflow-remediation PR from the narrowest safe diff: repair OSV reusable workflow version, then address zizmor findings by file and behavior. Preserve the Security gate; do not merge #22/#24/#25 as-is.
+2. Reconcile #21/#25 Unity workflow overlap and validate the exact head, then Android ARM64 IL2CPP and iOS export separately.
+3. Obtain independent network/security and deterministic-simulation reviews for #17/#14.
+4. Continue PR disposition audit; no cleanup of active PR branches until owner decisions.
