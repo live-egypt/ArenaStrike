@@ -1,0 +1,166 @@
+# ArenaStrike — execution control plan (2026-12-14)
+
+> Status: proposed operating baseline. This document records verified repository state and the order of work; it does not authorize merging, publishing, production deployment, deleting active branches, or generating an APK.
+
+## 1. Verified starting point
+
+| Item | Observed state |
+|---|---|
+| Default branch | `main` |
+| Main SHA at plan creation | `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` |
+| Repository size | 1,083 KB (GitHub repository metadata) |
+| Open PRs | 21 at inventory time; several are based on older main SHAs |
+| PR #29 | Draft; Unity Editor compilation/test repair; head `ee73957ee4a959f1dc448df98991b1c2e6bf3f38`; targets `main` |
+| PR #30 | Draft; Android launcher-entry correction; head `bb8918103efa135cbb90e3c1dfa97d513c532531`; stacked on PR #29 and must follow it |
+| PR #25 | Draft; workflow/security remediation; head `df181502be6b1a6f587a59cc0a17c075df6466e8`; mergeability currently false and its base is stale |
+| PR #30 .NET CI | Run `49175155294`: PASS; Release build 0 warnings/errors, NUnit 44/44, repository verifier PASS, asset catalog PASS, live Kestrel/WebSocket smoke PASS |
+| PR #30 Unity CI | Run `49175155271`: IN PROGRESS at inventory time; Unity Editor installation still running. No exact-head Unity pass is claimed |
+| PR #30 security | Run `49175155336`: FAIL; Gitleaks PASS; zizmor reported 125 findings (24 high, 25 medium, 76 suppressed). This is a repository-wide workflow audit on the PR merge ref, not proof that every finding is introduced by PR #30 |
+| APK production | Explicitly opt-in only. No APK was produced by PR #30. Do not dispatch `build_android=true` unless the owner separately asks for an APK build |
+| Production release | Not authorized; product remains Prototype / Pre-release |
+
+The inventory is a point-in-time snapshot. Re-check live PR heads, base SHAs, run attempts and job logs before making any integration decision.
+
+## 2. Target repository shape
+
+- One permanent integration branch: `main`.
+- Short-lived topic branches exist only while a focused PR is under review.
+- Every change enters through a PR to `main`; no direct commits to `main`.
+- No stacked PRs unless unavoidable. If a stack exists, document its order and never merge a child before its parent.
+- After a PR is merged or deliberately closed, delete its topic branch only after confirming it contains no unique unreviewed work.
+- Do not delete a branch merely to make the branch list look clean. First preserve, merge, or explicitly reject its changes.
+- Squash merge is the preferred integration method for focused PRs, subject to preserving required audit history and project policy.
+- Disable auto-merge for this repository until branch protection and required checks have been verified.
+
+## 3. Delivery workflow
+
+```mermaid
+flowchart TD
+  A[Inventory main, branches, PRs, issues, CI] --> B[Classify risk and dependencies]
+  B --> C[Create one focused topic branch from current main]
+  C --> D[Implement smallest safe change]
+  D --> E[Run local/static checks where available]
+  E --> F[Open draft PR with exact SHA and evidence]
+  F --> G[CI: build, tests, repository policy, integration smoke]
+  G --> H{All required checks pass?}
+  H -- No --> I[Diagnose logs; fix narrowly; rerun exact head]
+  I --> G
+  H -- Yes --> J[Security and specialist review]
+  J --> K{Human approval and branch rules verified?}
+  K -- No --> L[Keep draft; record blocker]
+  K -- Yes --> M[Human-controlled merge to main]
+  M --> N[Verify main SHA and post-merge CI]
+  N --> O[Delete merged topic branch; update roadmap and phase log]
+```
+
+### Required PR evidence
+
+Each PR must contain:
+1. Exact base branch and base SHA, topic branch and head SHA.
+2. Scope, files changed, behavior changed, and explicit non-goals.
+3. Reproduction evidence for a bug, or measurable requirement for a feature.
+4. Exact test commands and CI run IDs; distinguish PASS, FAIL, BLOCKED and NOT RUN.
+5. Security impact, dependency/license review where applicable, and rollback path.
+6. Required specialist role and the actual review record; never invent approval.
+7. Explicit statement if a platform artifact, physical-device check, or manual step was not run.
+
+## 4. Ordered implementation phases
+
+### P0-A — Establish one trustworthy integration baseline
+- Re-inventory all open PRs and classify: keep, rebase, split, supersede, or close.
+- Compare every PR against current `main`; identify stale base SHAs, overlapping files, duplicate fixes and dependency chains.
+- Resolve the workflow/security remediation branch before treating the CI suite as a reliable merge gate.
+- Verify repository branch protection and required status checks. If API permissions cannot read settings, mark this BLOCKED and verify manually in GitHub Settings.
+- Acceptance: one current baseline SHA, a documented PR dependency graph, no unexplained overlapping changes, and enforceable human review gates.
+
+### P0-B — Workflow and supply-chain security
+- Use the actual zizmor findings as a triage list; fix unsafe triggers, unpinned actions and excessive permissions at their source.
+- Keep `persist-credentials: false` on checkout steps that do not need authenticated Git operations.
+- Scope `security-events: write` to the job that uploads SARIF, not workflow-wide.
+- Review every `workflow_run` consumer for artifact trust, fork-origin behavior, privilege boundaries and untrusted data. Do not assume a successful upstream workflow makes its artifact trusted.
+- Verify full 40-character action SHAs against the upstream action repository; document version comments.
+- Do not suppress findings just to obtain a green check. A suppression requires a documented reason, owner and expiry/revisit date.
+- Repair OSV reusable-workflow startup and other scanners only after checking the vendor's current contract and permissions.
+- Acceptance: exact-head Gitleaks, zizmor, OSV, YAML/policy validation and dependency review pass, or each remaining finding is explicitly dispositioned by a qualified reviewer.
+
+### P0-C — Unity Editor and Android launchability
+- Complete the exact-head Unity Editor installation and Personal activation run for PR #30.
+- Inspect the EditMode and PlayMode XML reports; record test counts and skipped/failed cases.
+- Preserve the tested Unity editor version `6000.3.30f1` and validate GameActivity requirements against the Unity 6000.3 documentation.
+- Keep Android APK and iOS export manual-only. Do not create an APK as part of routine PR validation.
+- When the owner explicitly requests an APK build, inspect the actual compiled manifest for the expected package ID and a single launchable entry; then arrange physical Android installation/launch testing.
+- Acceptance: exact-head Unity tests pass; APK manifest test passes only after an explicitly authorized build; physical-device evidence is separately recorded.
+
+### P1-A — Server, protocol and network reliability
+- Preserve the authoritative server and deterministic shared Core.
+- Expand real Kestrel/WebSocket tests for handshake lifecycle, duplicate hello, disconnect/reconnect, fragmentation, invalid UTF-8, binary frames, oversized payloads, slow readers, queue saturation and concurrent clients.
+- Add network impairment tests for latency, jitter, packet loss, reorder and bandwidth constraints.
+- Add bounded soak/load runs with memory, queue depth, tick duration, reconnect rate and error-rate measurements.
+- Acceptance: repeatable integration/soak results with no ghost players, unbounded queues, leaked tasks or server-authority violations.
+
+### P1-B — Determinism and gameplay correctness
+- Add fixed-seed replay fixtures with recorded configuration/input streams and stable state hashes.
+- Compare .NET and Unity/IL2CPP outputs using the same fixtures.
+- Add property/scenario coverage for spawn contention, collision boundaries, reload interruption, projectile ordering, simultaneous events and bot decisions.
+- Do not change tick rate, physics authority, protocol or gameplay balance based only on opinion; require measured evidence and gameplay/network specialist review.
+- Acceptance: replay corpus is reproducible and cross-runtime parity is demonstrated for the supported test surface.
+
+### P2 — Mobile quality and content
+- Profile representative low/mid-tier Android devices before optimizing; record frame-time percentiles, GC allocations, memory, thermal behavior, battery and APK size.
+- Validate iOS export and device behavior separately; an unsigned Xcode export is not a signed or TestFlight-ready release.
+- Audit all 2D/3D/audio assets for source provenance, license, attribution, import settings, texture/audio budgets and runtime cost.
+- Accept third-party assets/tools only after license and compatibility checks; avoid new runtime SDKs without an ADR.
+- Acceptance: device-specific performance baselines, asset provenance register, and QA evidence for supported devices.
+
+### P3 — Release readiness and operations
+- Design production WSS termination, trusted proxy configuration, origin policy, authentication, rate limits, metrics, logs, alerts, backup/recovery and incident response.
+- Threat-model player identity and data retention before adding persistence or external backend services.
+- Publish only through a human-approved release process with immutable artifacts, provenance, staged rollout and rollback.
+- Acceptance: security review, load/capacity review, operational runbook, release checklist and explicit human release approval.
+
+## 5. Specialist and tool routing
+
+| Work | Primary evidence/tool | Specialist gate |
+|---|---|---|
+| Repository, PR and CI | GitHub API / Actions / repository verifier | Maintainer review |
+| Workflow security | zizmor, Gitleaks, OSV-Scanner, GitHub Dependency Review, CodeQL | CI/security engineer |
+| .NET/Core correctness | .NET SDK, NUnit, deterministic replay and property tests | Simulation engineer |
+| WebSocket/server | Kestrel integration tests, load/soak and ingress tests | Backend/network security engineer |
+| Unity/mobile | Unity 6000.3 Editor tests, IL2CPP build, Android manifest inspection, device profiling | Unity mobile engineer / QA |
+| 3D/audio assets | Asset inventory, provenance and license checks, Unity import validation | Technical artist / audio specialist |
+| External research | Official vendor docs first; issue trackers/forums for corroborating real-world defects | Verify claims against reproducible tests |
+
+Connected ChatGPT tools are developer-side helpers, not game-runtime dependencies. Tool availability does not prove provider-account authorization. External agents may propose or implement bounded branch changes, but their output remains untrusted until the diff, tests, licenses and provenance are reviewed.
+
+## 6. Branch and PR consolidation procedure
+
+1. Freeze creation of new branches for duplicate work; first inspect existing PRs.
+2. Build a PR matrix containing: PR number, head SHA, base SHA, files, unique commits, CI, security findings, dependency parent and decision.
+3. Rebase or retarget only after reviewing the complete diff against the current main SHA. Never force-push over another active contributor's branch without explicit coordination.
+4. Integrate foundational security/CI changes before PRs whose required checks depend on those workflows, but only after the security branch is conflict-free and exact-head green.
+5. Integrate PR #29 before PR #30. Re-run PR #30 against the resulting main; do not merge its stacked merge ref as a substitute for a normal post-merge check.
+6. For overlapping gameplay PRs, select one canonical implementation, cherry-pick only needed commits into a clean branch, and close superseded PRs with a clear explanation.
+7. Once a PR is merged or closed and its unique work is accounted for, delete its remote topic branch.
+8. Final state: `main` plus only currently active, reviewable short-lived PR branches; no abandoned branches, duplicate PRs or unexplained worktrees.
+
+## 7. Automation boundaries
+
+- Scheduled automation may inventory repository state, run read-only scans, open/update reports and create draft PRs for bounded maintenance.
+- Automation must not merge PRs, delete active branches, change secrets, alter billing, publish releases, deploy production, or change infrastructure.
+- Any workflow that consumes artifacts from `workflow_run` must validate repository, source branch, workflow identity, conclusion, commit SHA and artifact provenance before privileged use.
+- A scheduled workflow is periodic automation, not an always-running autonomous engineer. Every run must be observable and auditable.
+- A failing security gate blocks merge until fixed or explicitly reviewed; it must never be bypassed silently.
+
+## 8. Current blockers to close first
+
+1. Exact-head Unity run `49175155271` is still in progress at this snapshot.
+2. Security run `49175155336` fails zizmor with repository-wide findings; Gitleaks passes.
+3. PR #25 has stale base and `mergeable=false`; its remediation cannot be treated as integrated.
+4. PR #30 is stacked on PR #29; maintain this order.
+5. Branch protection was not verified by the connected API in the earlier audit; manual administrator confirmation remains required.
+6. Physical Android/iOS device checks have not been performed in the evidence available for this snapshot.
+7. No public release or production deployment is approved.
+
+## 9. Change log
+
+- 2026-12-14: Created this execution-control plan from live GitHub repository, PR, branch and Actions evidence. Snapshot SHAs and run IDs are recorded above. No source/runtime code or `main` branch was changed by this document.
