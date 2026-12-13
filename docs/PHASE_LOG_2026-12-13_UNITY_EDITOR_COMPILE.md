@@ -33,3 +33,19 @@ Unity 6000.3 documentation states that a test assembly references `nunit.framewo
 - Human Unity specialist review: not run.
 
 No Unity test pass is claimed by this phase log. The acceptance gate is an exact-head GitHub Actions run with non-empty EditMode and PlayMode result files, zero failures, plus successful platform build evidence where available.
+
+## Exact-head CI recheck — 2026-12-13
+
+- Tested branch head: `970b8c3f00af06edcc2cd946f377b9f447cacdcf`.
+- CI run [49116414041](https://github.com/live-egypt/ArenaStrike/actions/runs/49116414041): **PASS**.
+- Policy Gate: **PASS**.
+- Release build: **PASS**, zero compiler errors.
+- NUnit: **PASS**, 44/44.
+- Repository invariant verifier: **PASS**.
+- Asset catalog validator: **PASS**, 35 concept records.
+- Real Kestrel/WebSocket smoke: **PASS**, all checks passed.
+- The generated Core DLL was built and verified before Unity Editor setup.
+- Security run [49116414045](https://github.com/live-egypt/ArenaStrike/actions/runs/49116414045): **FAIL** due existing workflow audit findings (unpinned action references and related findings); Gitleaks passed. This is not a Unity test result.
+- OSV-Scanner [49116414374](https://github.com/live-egypt/ArenaStrike/actions/runs/49116414374): **FAIL before scan** because the current main reusable workflow resolves deprecated `actions/upload-artifact` v3. Root cause was confirmed from the job setup log and documented on PR #25.
+- Legacy Unity Mobile Build [49116414090](https://github.com/live-egypt/ArenaStrike/actions/runs/49116414090): **BLOCKED** by its old secret contract (`UNITY_LICENSE` and `UNITY_EMAIL` absent; `UNITY_PASSWORD` present). The separate Buildalon activation flow uses `UNITY_USERNAME` and `UNITY_PASSWORD`; mobile workflow migration remains a required follow-up.
+- Unity Editor test run [49116414038](https://github.com/live-egypt/ArenaStrike/actions/runs/49116414038): still in progress at this snapshot. No EditMode/PlayMode pass is claimed.
