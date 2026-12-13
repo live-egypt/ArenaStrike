@@ -191,6 +191,63 @@ def check_protocol_frames():
             probe.close()
         print(f"SMOKE: {label} frame is rejected")
 
+
+def check_oversized_messages():
+    # The server's hello and input limits are both 256 bytes. Exercise the
+    # real receive loop with both a single oversized frame and a fragmented
+    # message whose cumulative size crosses the limit.
+    oversized_hello = (
+        b'{"v":1,"type":"hello","name":"'
+        + b"A" * 320
+        + b'"}'
+    )
+    probes = (
+        ("oversized single-frame hello", False),
+        ("oversized fragmented hello", True),
+    )
+    for label, fragmented in probes:
+        probe = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(probe)
+            if fragmented:
+                split = 128
+                ws_send_frame(probe, 0x1, oversized_hello[:split], fin=False)
+                ws_send_frame(probe, 0x0, oversized_hello[split:], fin=True)
+            else:
+                ws_send_frame(probe, 0x1, oversized_hello)
+            ws_expect_rejected(probe, label)
+        finally:
+            probe.close()
+        time.sleep(0.25)
+        if get_info().get("players", 0) != 0:
+            fail(f"{label}: rejected message left a player behind: {get_info()}")
+        print(f"SMOKE: {label} is rejected without creating a player")
+
+    # Join once, then exceed the input-message cap using trailing JSON
+    # whitespace. The server must enforce the byte limit before parsing.
+    probe = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(probe)
+        ws_send(probe, json.dumps({"v": 1, "type": "hello", "name": "OversizeInput"}))
+        welcome = json.loads(ws_recv(probe))
+        if welcome.get("type") != "welcome":
+            fail(f"oversized input setup did not join: {welcome}")
+        input_message = json.dumps({
+            "v": 1, "type": "input", "t": welcome.get("t", 0) + 1,
+            "x": 0, "y": 0, "f": 0,
+        }) + (" " * 300)
+        if len(input_message.encode("utf-8")) <= 256:
+            fail("oversized input fixture did not exceed 256 bytes")
+        ws_send(probe, input_message)
+        ws_expect_rejected(probe, "oversized input")
+    finally:
+        probe.close()
+    time.sleep(0.25)
+    if get_info().get("players", 0) != 0:
+        fail(f"oversized input: disconnect left a player behind: {get_info()}")
+    print("SMOKE: oversized input is rejected and disconnect cleans up the player")
+
+
 def get_info():
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
     conn.request("GET", "/api/info")
@@ -202,6 +259,7 @@ def get_info():
 def main():
     check_http()
     check_protocol_frames()
+    check_oversized_messages()
 
     # A socket that has not completed hello must not receive world snapshots.
     unjoined_sock = socket.create_connection((HOST, PORT), timeout=5)
