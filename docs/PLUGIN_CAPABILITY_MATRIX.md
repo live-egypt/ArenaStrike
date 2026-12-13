@@ -302,3 +302,24 @@ This is a read-only capability check from the current ChatGPT session. It update
 | Security Advisory Scout | OSV version checks for NUnit 5.0.0, NUnit3TestAdapter 6.3.1, Microsoft.NET.Test.Sdk 18.12.0 and NUnit.Analyzers 4.15.0 returned zero advisories. | VERIFIED for these four supplied versions only; OSV fuzzy version matching and no-result limitations apply. |
 
 **No dispatch / no asset acceptance:** No Spline/Thrixel generation, QtMesh scan, CodeAgent task, Figma edit, Unity import, build or device test was performed. A connected account or exposed tool is not proof of authorization or accepted output. Do not spend Thrixel cubes or CodeAgent wallet funds while the approved cost ceiling is USD 0.
+
+
+## Live callable-tool verification — 2026-12-13
+
+This addendum records only tool calls actually performed in the current ChatGPT session; it does not imply every installed app is connected or that every capability is approved for use.
+
+| Tool / skill | Observed state | Task result / boundary |
+|---|---|---|
+| GitHub connector | CALLABLE; repository metadata confirms admin/maintain/push permissions | Read current repo, PRs, reviews, branches/compare data, workflow runs/jobs/logs and files. Documentation writes were limited to PR #15 branch; no main write/merge. |
+| Security Advisory Scout + `advisory-triage` skill | CALLABLE + skill loaded | Four NuGet version queries completed: NUnit 5.0.0, NUnit3TestAdapter 6.3.1, Microsoft.NET.Test.Sdk 18.12.0, NUnit.Analyzers 4.15.0; no advisory records returned. OSV fuzzy version matching applies; this is not a clean bill of health. |
+| Vibe Code Security Reviewer + `ai-application-security` skill | SKILL LOADED; no separate callable reviewer tool found | Used as review guidance only; no external code review was dispatched or completed. |
+| QtMesh Cloud | CALLABLE; ArenaStrike project found, owner role | Latest scan `no-data`; 0 files/models scanned, no geometry/texture/animation/performance ratings based on project assets. No scan or quality-gate mutation performed. |
+| CodeAgent Mobile | CALLABLE; managed agents listed, no linked agent or active session returned | Managed agents are wallet-backed. No task/review was dispatched and no credits were spent. |
+| Plugin Management | Available permission/dependency administration only | No general marketplace install/connect action was exposed; no app was installed or permission scope changed. |
+| 3D production tools | Not invoked in this audit | USD 0 cost ceiling, no approved production brief/pilot and no source provenance package; no asset generation or production import. |
+
+### Evidence interpretation
+- A callable tool is not proof of account authorization for every action, a completed task, or accepted output.
+- Scanner execution PASS is not the same as zero findings. Preserve scan artifacts and open findings for review.
+- No advisory result is limited to the queried package/version and source semantics.
+- Asset QA cannot pass while no assets have been scanned.
