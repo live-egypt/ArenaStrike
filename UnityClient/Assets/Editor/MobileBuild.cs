@@ -69,6 +69,7 @@ namespace ArenaStrike.Client.Editor
         public static void ConfigureAndroidSettings()
         {
             ConfigureMobileOrientation();
+            ConfigureProductIdentity();
             ConfigureAndroidEntryPoint();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -92,9 +93,15 @@ namespace ArenaStrike.Client.Editor
             PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.GameActivity;
         }
 
+        public static void ConfigureProductIdentity()
+        {
+            PlayerSettings.productName = "ArenaStrike";
+        }
+
         public static void ConfigureIosSettings()
         {
             ConfigureMobileOrientation();
+            ConfigureProductIdentity();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
             PlayerSettings.iOS.targetOSVersionString = MinIosVersion;
