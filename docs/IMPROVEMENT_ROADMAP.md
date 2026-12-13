@@ -511,3 +511,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - This is Editor test coverage only. Android IL2CPP, iOS Xcode export, physical devices, cross-runtime IL2CPP replay, performance/thermal/battery, and specialist review remain NOT RUN/BLOCKED.
 - `UnityClient/ProjectSettings/ProjectSettings.asset` remains absent. Obtain the actual Unity-authored file before attempting Android/iOS platform module configuration; do not generate a placeholder.
 - PR #21 remains Draft and unmerged. Phase 2 is PARTIAL, not complete.
+
+
+## Unity CI hardening follow-up — 2026-12-13
+
+- PR #21 branch `ci/unity-personal-license-activation`: tightened the Unity Editor test-result gate to fail when any test is skipped, in addition to missing/empty reports or failed tests. This enforces the repository's zero-skipped acceptance rule rather than merely printing the skipped count.
+- Both Unity workflows now set `actions/checkout` `persist-credentials: false`. LFS checkout remains enabled; no later workflow step requires the checkout token to remain in Git configuration. This reduces exposure from persisted checkout credentials and addresses the corresponding zizmor `artipacked` class of warning for these two workflows.
+- No Unity secrets were read, changed, or printed. No license file was fabricated. No package, Unity runtime, Core simulation, protocol, or production behavior changed.
+- Exact-head validation after these commits: PENDING. GitHub Contents API commits may not trigger Actions when the integration token is used; inspect the exact branch SHA and run the workflow manually if no run appears.
+- Android IL2CPP, iOS export, physical-device validation, cross-runtime replay, mobile performance, and Unity/mobile specialist review remain NOT RUN/BLOCKED. `ProjectSettings/ProjectSettings.asset` remains absent on the reviewed branch.
+- PR #21 remains Draft and unmerged. Do not treat previous Editor test PASS at `6e60443a5f4d2fc40449ee0fe472938cc633f460` as validation of these new workflow changes.
