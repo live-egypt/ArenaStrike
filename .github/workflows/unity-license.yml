@@ -1,4 +1,5 @@
 name: Unity Cloud License Activation
+# Checkout credentials are not retained; later Unity activation steps use only their explicit inputs.
 
 on:
   workflow_dispatch:
