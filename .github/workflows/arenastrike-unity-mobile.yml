@@ -223,9 +223,11 @@ jobs:
 
       - name: Verify Android launcher activity and package identity
         shell: bash
+        env:
+          UNITY_EDITOR_PATH: ${{ steps.unity-setup.outputs.unity-editor-path }}
         run: |
           set -euo pipefail
-          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$(dirname "$UNITY_EDITOR_PATH")/Data/PlaybackEngines/AndroidPlayer/SDK}}"
           aapt="$(find "$sdk_root/build-tools" -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
           test -n "$aapt" && test -x "$aapt"
           badging="$("$aapt" dump badging Build/Android/ArenaStrike.apk)"
