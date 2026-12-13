@@ -86,3 +86,16 @@ No source code, workflow, package, Unity project, secret, infrastructure or runt
 
 ## Next action
 Prepare a single isolated CI remediation change based on the verified OSV v2.7.1 reusable workflow, then address zizmor findings file-by-file on an approved short-lived PR. Keep all existing security gates enabled.
+
+
+## OSV coverage correction — 2026-12-13
+
+A deeper read of the successful PR #22 OSV job log changes the interpretation of run 48950137293:
+
+- The v2.7.1 reusable workflow did start a runner, pull the scanner image and execute its scan steps.
+- The scanner reported zero packages in the server/Core/test project files, skipped centrally managed PackageVersion entries because they had no inline Version attribute, and ended with `No package sources found` / exit code 128.
+- The reporter then reported missing old/new result files; it printed `No issues found`, but the expected scan result JSON files were absent. The job wrapper nevertheless concluded success and uploaded a minimal SARIF artifact.
+- The repository uses Central Package Management in `Directory.Packages.props`; the test project declares unversioned `PackageReference` entries and no committed NuGet lockfile was found in the scanner log.
+- Therefore PR #22 proves the reusable workflow can start and upload SARIF, **not** that dependency analysis completed. Reclassify its OSV outcome as **BLOCKED / INCOMPLETE COVERAGE**, not a vulnerability-clean PASS.
+- PR #9's v2.7.1-only update still had `startup_failure` with zero job records. That run remains a separate pre-job failure; no root cause is established for it.
+- Do not mark OSV green until a lockfile-aware scan demonstrably enumerates the actual NuGet dependency graph and produces old/new result files. A safe follow-up should generate/commit NuGet lockfiles from the real .NET restore (without inventing versions), keep base-branch absence handling explicit, and make missing scan results fail closed. The four manual package-version queries in this phase are limited evidence, not a substitute for full dependency scanning.
