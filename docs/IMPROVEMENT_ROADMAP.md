@@ -547,7 +547,7 @@ The operational task ledger is `docs/AGENT_WORK_QUEUE.md`; the latest repository
 
 ### Confirmed CI/security state
 - PR #15 head `bcd9a49595914f511f6e3eb4bb5232bffef17fb8`: CI + Policy Gate PASS (run 49059674743); Security FAIL (zizmor, run 49059674758); OSV-Scanner FAIL before scanning (run 49059674980); Hadolint PASS (run 49059674705).
-- OSV failure root cause is confirmed: the base reusable workflow invokes deprecated upload-artifact v3. PR #22's pinned OSV v2.7.1 path completes its scan/report/upload steps (run 48950137293), but its unrelated workflow deletions and Security failure prevent adopting the PR wholesale.
+- OSV failure root cause is confirmed: the base reusable workflow invokes deprecated upload-artifact v3. PR #22's pinned OSV v2.7.1 path starts and uploads SARIF (run 48950137293), but scanner logs show no package sources and missing result files; dependency coverage remains BLOCKED / INCOMPLETE. Its unrelated workflow deletions and Security failure also prevent adopting the PR wholesale.
 - Zizmor identifies real workflow hygiene/security defects: dangerous `workflow_run` trigger, unpinned actions, excessive permissions, and persistent checkout credentials. Remediate individually; no broad suppression or unsafe autofix.
 - PR #25 is broad (27 files), mergeable=false, and has no exact-head Actions evidence. It is not a safe consolidation candidate without conflict reconciliation.
 
@@ -560,3 +560,16 @@ The operational task ledger is `docs/AGENT_WORK_QUEUE.md`; the latest repository
 6. **P1 — Governance:** resolve the 21-PR portfolio and branch-protection/review requirements; do not merge or delete active work without explicit owner disposition.
 
 A green .NET workflow is necessary, not sufficient. No release, deployment, secret mutation, branch deletion, PR merge or security waiver is authorized.
+
+
+## OSV coverage correction — 2026-12-13
+
+A deeper read of the successful PR #22 OSV job log changes the interpretation of run 48950137293:
+
+- The v2.7.1 reusable workflow did start a runner, pull the scanner image and execute its scan steps.
+- The scanner reported zero packages in the server/Core/test project files, skipped centrally managed PackageVersion entries because they had no inline Version attribute, and ended with `No package sources found` / exit code 128.
+- The reporter then reported missing old/new result files; it printed `No issues found`, but the expected scan result JSON files were absent. The job wrapper nevertheless concluded success and uploaded a minimal SARIF artifact.
+- The repository uses Central Package Management in `Directory.Packages.props`; the test project declares unversioned `PackageReference` entries and no committed NuGet lockfile was found in the scanner log.
+- Therefore PR #22 proves the reusable workflow can start and upload SARIF, **not** that dependency analysis completed. Reclassify its OSV outcome as **BLOCKED / INCOMPLETE COVERAGE**, not a vulnerability-clean PASS.
+- PR #9's v2.7.1-only update still had `startup_failure` with zero job records. That run remains a separate pre-job failure; no root cause is established for it.
+- Do not mark OSV green until a lockfile-aware scan demonstrably enumerates the actual NuGet dependency graph and produces old/new result files. A safe follow-up should generate/commit NuGet lockfiles from the real .NET restore (without inventing versions), keep base-branch absence handling explicit, and make missing scan results fail closed. The four manual package-version queries in this phase are limited evidence, not a substitute for full dependency scanning.
