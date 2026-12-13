@@ -1,4 +1,5 @@
 name: Unity Editor Tests (runner-time Personal activation)
+# Accept only executed NUnit suites: each must contain tests, with zero failures and zero skips.
 
 on:
   workflow_dispatch:
