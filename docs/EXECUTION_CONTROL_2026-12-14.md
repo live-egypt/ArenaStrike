@@ -81,6 +81,7 @@ Each PR must contain:
 - Verify full 40-character action SHAs against the upstream action repository; document version comments.
 - Do not suppress findings just to obtain a green check. A suppression requires a documented reason, owner and expiry/revisit date.
 - Repair OSV reusable-workflow startup and other scanners only after checking the vendor's current contract and permissions.
+- Verified failure detail: OSV run `49175745628` on the earlier documentation-PR head failed before executing its scan because the reusable workflow requested deprecated `actions/upload-artifact` v3 (`a8a3f3ad30e3422c9c7b888a15615d19a852ae32`). `main` still references OSV reusable workflow v1.7.1; PR #25 proposes v2.7.1 at `32d3cd482bdadfb38b186c0ad1b031902d55d932` with job-scoped permissions. Treat that as a candidate remediation, not a fix, until exact-head OSV runs pass.
 - Acceptance: exact-head Gitleaks, zizmor, OSV, YAML/policy validation and dependency review pass, or each remaining finding is explicitly dispositioned by a qualified reviewer.
 
 ### P0-C — Unity Editor and Android launchability
