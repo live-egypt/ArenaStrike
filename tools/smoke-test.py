@@ -128,14 +128,27 @@ def ws_expect_close(sock, label):
             continue
         fail(f"{label}: expected text data or close frame, got opcode {opcode}")
 
-def ws_expect_rejected(sock, label):
+def ws_expect_rejected(sock, label, allow_text_before_close=False):
     # RFC 6455 implementations may send a close frame or abort an invalid
-    # UTF-8 connection. Either is rejection; a live connection is not.
-    try:
-        opcode, _ = ws_recv_frame(sock, timeout=3)
-    except (EOFError, ConnectionResetError):
-        return
-    if opcode != 0x8:
+    # message. A joined client can also have valid snapshots already queued;
+    # drain those only for probes that joined before sending the invalid frame.
+    deadline = time.monotonic() + 3
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            fail(f"{label}: timed out waiting for rejection")
+        try:
+            opcode, payload = ws_recv_frame(sock, timeout=remaining)
+        except (EOFError, ConnectionResetError):
+            return
+        if opcode == 0x8:
+            return
+        if allow_text_before_close and opcode == 0x1:
+            try:
+                payload.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                fail(f"{label}: server sent invalid UTF-8 before close: {exc}")
+            continue
         fail(f"{label}: expected connection rejection, got opcode {opcode}")
 
 def ws_close(sock):
@@ -239,7 +252,7 @@ def check_oversized_messages():
         if len(input_message.encode("utf-8")) <= 256:
             fail("oversized input fixture did not exceed 256 bytes")
         ws_send(probe, input_message)
-        ws_expect_rejected(probe, "oversized input")
+        ws_expect_rejected(probe, "oversized input", allow_text_before_close=True)
     finally:
         probe.close()
     time.sleep(0.25)
