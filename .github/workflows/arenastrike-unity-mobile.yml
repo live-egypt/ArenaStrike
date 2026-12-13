@@ -72,7 +72,7 @@ jobs:
           version-file: None
           unity-version: "6000.3.30f1"
           modules: "None"
-          cache-installation: false
+          cache-installation: true
 
       - name: Activate Unity Personal License
         uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
@@ -176,7 +176,7 @@ jobs:
           version-file: None
           unity-version: "6000.3.30f1"
           build-targets: Android
-          cache-installation: false
+          cache-installation: true
 
       - name: Activate Unity Personal License
         uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
@@ -254,7 +254,7 @@ jobs:
           version-file: None
           unity-version: "6000.3.30f1"
           build-targets: iOS
-          cache-installation: false
+          cache-installation: true
 
       - name: Activate Unity Personal License
         uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
