@@ -8,6 +8,14 @@ namespace ArenaStrike.Client.Tests
     public class MobileBuildConfigurationTests
     {
         [Test]
+        public void ProductIdentity_UsesStableArenaStrikeDisplayName()
+        {
+            MobileBuild.ConfigureProductIdentity();
+
+            Assert.That(PlayerSettings.productName, Is.EqualTo("ArenaStrike"));
+        }
+
+        [Test]
         public void AndroidConfiguration_UsesExactlyOneGameActivityEntryPoint()
         {
             MobileBuild.ConfigureAndroidEntryPoint();
