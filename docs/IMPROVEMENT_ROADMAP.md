@@ -442,3 +442,6 @@ This is a content-production workstream. It does not bypass the current reposito
 - Source commit: `fe5684fec19060976e4b9ca734c0aa5bb02e527a` on `fix/websocket-frame-validation-20261211`.
 - Exact-head CI and smoke validation: PENDING; do not infer a pass from the earlier tested SHA `20c1e789a10ed3d5fc19b23ee2dad7f3faf64e66`.
 - Broader continuation abuse, slow readers, outbound queue saturation, disconnect races, reconnect storms, network impairment, load/soak and specialist review remain NOT RUN/BLOCKED.
+
+
+- Test-harness refinement: the oversized-input probe now drains already-queued valid snapshot text frames until the server close/transport abort, because a joined client may receive snapshots between sending the invalid input and observing the close. This preserves the fail-closed assertion without treating in-flight server data as acceptance of the oversized input. Commit: `94cd386a471943b5fc9c297d55c33d08666b9c05`.
