@@ -116,3 +116,11 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - The imported Contrast Scan workflow was removed from active GitHub Actions because it was not a functioning scan configuration: it ran automatically on pull requests, used the placeholder artifact `mypath/target/myartifact.jar`, used `ubuntu-latest` and mutable action tags, and required Contrast account secrets that are not in the approved repository secret allowlist.
 - This is **not** a claim that Contrast scanning passed or that its findings were cleared. Contrast is **NOT ADMITTED / NOT CONFIGURED**. No credentials were added, requested, or read.
 - Reconsider only after an explicit maintainer decision, a real .NET artifact path, vendor account approval, a documented secret/data-flow review, pinned action and runner references, and an ADR/secret-policy update. Until then, the required security coverage remains the existing approved CI/security workflows; failures in those workflows remain visible and must be investigated independently.
+
+
+## CodeQL configuration — 2026-12-12
+
+- The repository is currently using GitHub CodeQL default setup. Evidence: the advanced-setup workflow in PR #24 built the C# solution and uploaded SARIF successfully, but GitHub rejected processing with: `CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled` (run 48915975577, head `9cc6fc555a9771c89ef58b237adfd7d9983d27d1`).
+- Keep the repository on its existing default setup; do not run a second advanced CodeQL workflow while that configuration remains enabled. Switching to advanced setup requires an explicit repository-admin decision in Settings → Security & analysis and is not performed by this change.
+- Dependency Review is independent of CodeQL and remains in PR #24. Its run 48915975576 completed successfully.
+- This disposition does not claim that CodeQL findings are clear; it records only the configuration conflict and preserves the active default scanner.
