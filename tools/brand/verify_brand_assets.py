@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify QARAR original brand files by size and SHA-256."""
-import hashlib, sys
+import hashlib
+import sys
 from pathlib import Path
 EXPECTED = {
     "01_QARAR_Logo_White.png": (305277, "ba14af91c584d4fcbcae6178ab99d524d8b33ee671a4327ad89a124237d94cdb"),
@@ -19,19 +20,24 @@ EXPECTED = {
     "QARAR_Brand_Profile.pdf": (5143645, "4cfa9d65bedb4df12ee500795ebe61c605f4e5b04acd44eb2782b2f9f6e9f5b0"),
 }
 def main():
-    root=Path(sys.argv[1]) if len(sys.argv)>1 else Path("docs/brand/source")
-    errors=[]
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("docs/brand/source")
+    errors = []
     for name,(size,digest) in EXPECTED.items():
-        p=root/name
-        if not p.is_file(): errors.append(f"MISSING {p}"); continue
-        data=p.read_bytes()
-        if len(data)!=size: errors.append(f"SIZE {name}: {len(data)} != {size}")
-        got=hashlib.sha256(data).hexdigest()
-        if got!=digest: errors.append(f"SHA256 {name}: {got} != {digest}")
+        p = root / name
+        if not p.is_file():
+            errors.append(f"MISSING {p}")
+            continue
+        data = p.read_bytes()
+        if len(data) != size:
+            errors.append(f"SIZE {name}: {len(data)} != {size}")
+        got = hashlib.sha256(data).hexdigest()
+        if got != digest:
+            errors.append(f"SHA256 {name}: {got} != {digest}")
     if errors:
         print("BRAND ASSET CHECK FAILED")
         print("\n".join(errors))
         return 1
     print(f"BRAND ASSET CHECK PASSED: {len(EXPECTED)} original files")
     return 0
-if __name__=="__main__": raise SystemExit(main())
+if __name__ == "__main__":
+    raise SystemExit(main())
