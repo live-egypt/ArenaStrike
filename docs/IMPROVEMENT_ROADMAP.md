@@ -516,3 +516,28 @@ The green .NET workflow is necessary but not sufficient for merge or release. Pr
 4. PR #17 review disposition and production proxy/Origin configuration: IN PROGRESS / NOT CONFIGURED.
 5. Full PR inventory, branch-protection audit and human approvals: NOT COMPLETE.
 6. Release/deployment: BLOCKED; no authorization.
+
+
+## Live workstream control — 2026-12-13
+
+The operational task ledger is `docs/AGENT_WORK_QUEUE.md`; the latest repository/PR/CI evidence is recorded in `docs/PHASE_LOG_2026-12-13_WORKSTREAM_REORGANIZATION.md`.
+
+- Do not treat the number of open PRs as parallel implementation capacity. The current portfolio has overlapping workflow changes (#22/#24/#25), overlapping Unity workflow changes (#21/#25), and independent gameplay/networking/asset/licensing changes.
+- Permit only one write-enabled implementation work package at a time. Independent reviewers may inspect fixed SHAs read-only.
+- Before selecting a workflow patch, compare the complete diffs and base/head commits of #22, #24 and #25. Choose one consolidation path; do not merge competing versions of the same workflow.
+- Before selecting Unity workflow changes, compare #21 and #25 and validate the exact current head. The predecessor Editor test success is not Android/iOS build evidence.
+- PR #15 is a documentation tracking branch that is 35 commits ahead and 24 commits behind current main at the time of this snapshot. Reconcile its base and full diff before merge; its green CI run does not resolve divergence.
+- Scanner outcomes must be interpreted separately: zizmor failure is a security-gate failure; OSV setup failure is an execution/coverage blocker, not a vulnerability finding and not a clean scan; startup_failure with zero jobs remains BLOCKED.
+- Every work package must use exact SHA evidence, strict path scope, named accountable and independent-review roles, explicit cost ceiling (currently USD 0), and a dated phase log.
+- No agent may merge, close PRs, delete branches, publish, deploy, change infrastructure, alter secrets, or waive a release gate.
+
+### Updated execution order
+
+1. P0 — Consolidate workflow remediation (#22/#24/#25) after full diff review; exact-head CI + zizmor + OSV evidence required.
+2. P0 — Resolve #17 ingress/security review and exact-head zizmor findings; obtain qualified network/security review.
+3. P0 — Reconcile #21/#25 Unity workflow overlap; prove Editor tests on exact head, then Android IL2CPP and iOS export separately.
+4. P0 — Revalidate #13/#14/#20 exact-head test and security results after any branch/base changes.
+5. P1 — Review #28 AssetCoroner scope and asset provenance; no bulk asset generation before independent acceptance.
+6. P1 — Obtain legal review for proposed ADR-016 in #27; no license/visibility change without explicit owner approval.
+7. P2 — Triage legacy DXF and dependency PRs after P0 gates are stable.
+
