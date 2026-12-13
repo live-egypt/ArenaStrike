@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/unity-license.yml"
+      - ".gitignore"
       - "src/ArenaStrike.Core/**"
       - "tools/build-core-dll.sh"
       - "UnityClient/**"
