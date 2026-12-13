@@ -46,8 +46,6 @@ def main() -> int:
             dims = png_dimensions(data)
             if dims != (width, height):
                 failures.append(f"DIMENSIONS: {name}: expected {(width, height)}, got {dims}")
-            if data[25] if len(data) > 25 else 0:
-                pass
     if failures:
         print("BRAND SOURCE VERIFICATION FAILED")
         for item in failures:
