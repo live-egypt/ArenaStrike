@@ -46,3 +46,21 @@
 
 ## Change control
 Changes to product name, symbol, studio/product relationship, canonical palette or type family require a recorded decision, updated Figma tokens and updated asset manifest. Use the existing brand PR chain; no direct main edits or auto-merge.
+
+
+## Platform icon guidance revalidated — 2026-12-14
+
+### Android adaptive launcher icon
+The current Android Developers guidance requires separate foreground and background layers for the color adaptive icon. Each layer uses a 108×108 dp canvas; the central 66×66 dp region is the mask-safe content area and the outer 18 dp on each edge is reserved for masking and launcher motion. A monochrome layer is required when the app supplies its own themed icon artwork; Android 16 QPR 2 can automatically theme icons that do not provide one, but a deliberate monochrome source remains the controllable option. Layers must not include a pre-applied mask or outline shadow. The supplied QARAR kit contains flattened, pre-rounded opaque PNGs, so they cannot be split into correct foreground/background/monochrome layers without original editable masters or a documented redraw.
+
+### Apple app icons
+Apple's current guidance (updated October 28, 2026) accepts either nonlayered bitmap images such as PNG or layered Icon Composer files. Apple recommends layered Icon Composer files for control over Liquid Glass effects and appearance variants; when a bitmap is supplied, the system attempts to segment foreground and background automatically. iOS/iPadOS/macOS square artwork is 1024×1024 px and the system applies its own rounded mask. Therefore, the supplied 1600×1600 pre-rounded PNGs are not categorically unusable as bitmap fallbacks, but they are not preferred production masters: test system segmentation, double-masking and edge artifacts. The preferred production route is unmasked editable artwork, then Icon Composer output with Default, Dark and Mono variants where applicable.
+
+### Operational implication
+Icon Composer currently requires macOS 26.4 or later. The source files and Figma design handoff can be prepared remotely, but final Icon Composer authoring/export and native Xcode validation require a compatible macOS environment. Do not mark the Apple icon gate complete from a phone-only preview.
+
+Official references:
+- Apple HIG — App icons: https://developer.apple.com/design/human-interface-guidelines/app-icons/
+- Apple — Creating your app icon using Icon Composer: https://developer.apple.com/documentation/Xcode/creating-your-app-icon-using-icon-composer
+- Apple Icon Composer availability: https://developer.apple.com/icon-composer/
+- Android Developers — Adaptive icons: https://developer.android.com/develop/ui/compose/system/icon_design_adaptive
