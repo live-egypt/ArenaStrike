@@ -2,6 +2,19 @@
 
 All notable changes to **ArenaStrike** are documented in this file.
 
+## [Unreleased]
+### Added
+- WebSocket handshake Origin allowlist (`WebSocket:AllowedOrigins`, `IngressPolicy`) guarding `/ws` against cross-site WebSocket hijacking; native clients (no Origin header) are unaffected.
+- Explicit `ForwardedHeaders:KnownProxies` / `ForwardedHeaders:KnownNetworks` configuration so only the declared reverse proxy can set `X-Forwarded-*` (see `docs/RUNBOOK.md`).
+- Hot-path allocation guard tests: `BotBrain.Decide` and `Simulation.Step` must stay heap-allocation-free.
+
+### Fixed
+- Arena-full join rejections now deliver the `error full` wire frame before the
+  close handshake (`Connection.RequestDrainClose`). Previously the queued error
+  was silently dropped: cancelling the pending `ReceiveAsync` hard-aborted the
+  WebSocket, leaving rejected clients with a bare TCP reset. Verified live
+  (smoke test + 54/54 rejected probe sockets receiving the frame).
+
 ## [1.1.0] - 2026-12-08
 ### Added
 - Multi-agent deterministic integer-only AI (`BotBrain.cs`: `Aggressor`, `Flanker`, `Guardian`).

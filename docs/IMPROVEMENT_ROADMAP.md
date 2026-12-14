@@ -432,3 +432,35 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## 2026-12-11 — Origin header presence hardening (PR #17)
+
+- **Finding:** the /ws middleware previously converted an absent Origin header to an empty string. The policy treated both absent and present-empty values as native-client requests, so malformed present headers were accepted.
+- **Change on PR #17:** pass null only when the HTTP request has no Origin header; reject present empty/whitespace values. Added unit cases and live smoke probes requiring HTTP 403 for empty/whitespace values. Updated RUNBOOK and ingress phase log.
+- **Scope:** ingress middleware/policy/tests/smoke/docs only. No Core simulation, wire protocol, dependency, trusted proxy value, secret, infrastructure, or deployment change.
+- **Validation:** source and test changes verified by re-reading GitHub branch files. **NOT RUN / PENDING** exact-head Actions for the resulting SHA; no test/build pass is claimed for this follow-up. Prior PR #17 CI does not validate this new change.
+- **Acceptance gate:** exact-head .NET CI and live Kestrel smoke must pass; security specialist must review Origin parsing and native-client exception; unresolved PR #17 review threads must receive explicit dispositions. PR remains draft.
+
+
+## 2026-12-12 — PR #17 exact-head CI remediation status
+
+- **PASS (prior head only):** .NET build/test, repository verifier, asset catalog, and real Kestrel/WebSocket smoke on `6f965e04b2625bdbffb8adc9acde0ee14ed9b79e` (run `48980455918`, build-test-verify-smoke job).
+- **Corrected:** ADR-010 now documents why the test project references the server project for pure ingress policy tests; no new runtime dependency or fake transport host was introduced.
+- **Corrected, exact-head rerun pending:** OSV-Scanner reusable workflow upgraded from v1.7.1 to pinned v2.7.1 after run `48980456233` failed before scanning on deprecated upload-artifact v3.
+- **BLOCKED:** zizmor on run `48980455856` found repository-wide unpinned actions, checkout credential persistence, cache-poisoning, dangerous-trigger, and excessive-permission findings. PR #25 is the separate remediation workstream; its Security run `48968348425` passed, but 79 pre-existing suppressed findings still require audit and human security review.
+- **Next gate:** rerun exact-head CI, OSV and Security after the latest commits; inspect findings and test artifacts; do not merge while required checks or specialist review are outstanding.
+
+- **Additional parser hardening:** strict validation now rejects an explicit trailing slash and backslash/path delimiters in the original Origin authority; regression case added. Await exact-head test and Kestrel smoke results.
+
+- **Integration blocker:** PR #17 diverges from current main `4696443740b395a569613226456a4a460edf2bce` (36 ahead / 23 behind; merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`). It also overlaps workflow remediation in PR #25. Reconcile after the workflow/security changes are reviewed; no automatic rebase was attempted.
+
+
+## Current evidence update — 2026-12-12
+
+- PR #17 inspected at head `436a05ee6c09fea801b8a192403626760eb216ba`: Policy Gate and `build-test-verify-smoke` PASS (run [49002021984](https://github.com/live-egypt/ArenaStrike/actions/runs/49002021984)).
+- The Security workflow remains FAIL because the `zizmor` step failed (run [49002021947](https://github.com/live-egypt/ArenaStrike/actions/runs/49002021947)); Gitleaks passed. The exact current zizmor finding details were not available from the read-only result, so the root finding set is not asserted here.
+- Other current PR #17 scan jobs completed successfully, but DevSkim reported four new warnings in negative-test URL literals; those require explicit contextual disposition, not suppression.
+- PR #25 is the separate workflow-remediation candidate. It remains Draft and reports `mergeable=false`; its Security pass does not authorize merging or imply that its changes are present in PR #17.
+- PR #17 is still Draft and based on an older main SHA. Reconcile it with current main and PR #25's overlapping workflow changes before any merge.
+- Independent network/security specialist review, deployment-specific proxy/origin values, production WSS/edge controls, authentication, device tests, cross-runtime replay, and load/soak evidence remain open gates.

@@ -147,6 +147,12 @@ A decision without "what would change it" is a guess, not a decision.
   + zizmor. All actions are SHA-pinned with version comments.
 - **Consequences:** CI is slower than a unit-test-only pipeline (it boots
   a server). That is the point: it catches wiring bugs unit tests cannot.
+  The NUnit project may reference `ArenaStrike.Server` to unit-test pure,
+  transport-independent server policies (for example ingress admission and
+  forwarded-header parsing). This is a project reference, not a new external
+  package or a fake HTTP/WebSocket host. Socket, handshake, and wire behavior
+  remain verified by the real-server smoke test; do not add TestHost solely
+  to simulate the transport boundary.
 - **What would change it:** CI time becoming the bottleneck (then split
   smoke-test into its own job, but keep it as a required gate).
 
