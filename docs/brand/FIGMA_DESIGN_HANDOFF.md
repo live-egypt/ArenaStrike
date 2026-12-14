@@ -2,33 +2,34 @@
 
 **Figma file:** https://www.figma.com/design/fCBu13dcWJ3m5VzKYNj1Mx
 
-Created 2026-12-14 as an editable design file. It is a design handoff and prototype foundation, not a claim that original artwork has been imported or that runtime screens are complete.
+Created 2026-12-14 as an editable design file. It is a working design foundation, not a claim that original logo artwork has been imported or that runtime screens are complete.
 
 ## Pages and content
 | Page | Content |
 |---|---|
-| `00 — Brand Architecture & QARAR` | Studio/product relationship, QARAR promise, source color swatches, product identity roles |
-| `01 — ArenaStrike` | Tactical direction, proposed palette, editable HUD concept |
-| `02 — CostOfStaying & UI Foundations` | Narrative direction, proposed palette, editable decision-screen concept, shared action primitives |
+| `00 — Brand Architecture & QARAR` | Studio/product relationship, QARAR promise, source color swatches and identity boundaries |
+| `01 — ArenaStrike` | Tactical direction, proposed palette, HUD, main-menu and match-lobby concepts |
+| `02 — CostOfStaying & UI Foundations` | Narrative direction, proposed palette, decision, main-menu and status/inventory concepts, shared action primitives |
 
 ## Design foundations
 - 3 variable collections: Brand Color Primitives, Spacing, Radius.
 - 25 variables: 13 color tokens, 7 spacing tokens, 5 radius tokens.
 - 3 editable component primitives: Primary, Secondary and Critical action buttons.
-- 2 editable screen concepts: ArenaStrike HUD and CostOfStaying decision screen.
-- Latin and Arabic text were rendered with Figma-available Noto Sans and Noto Sans Arabic styles for exploration. They remain candidate families pending in-product shaping, fallback, version and redistribution review.
+- 6 editable screen concepts: ArenaStrike HUD / main menu / match lobby; CostOfStaying decision / main menu / status-inventory.
+- Latin and Arabic text were rendered with Figma-available Noto Sans and Noto Sans Arabic styles for exploration. These remain the first-pass font pair pending target-runtime shaping, fallback, version and redistribution review.
 
-## Source fidelity
-- The boards use editable text and shapes to describe the source identity. They do not redraw or replace the original QARAR/ArenaStrike/CostOfStaying logos.
-- The 14 source files are not embedded in the Figma document because the source PNG/PDF files have not yet been transferred into the Figma asset library.
-- Product-specific colors beyond the supplied QARAR profile are explicitly marked as proposals.
-- QARAR gold A `#E39A1B` is the primary working accent because it is the first value listed in the supplied profile; gold B `#D99A1F` remains recorded as an alternate. This is a design-system ordering decision, not a claim that the PDF explicitly assigns primary/secondary roles.
+## Source fidelity and concept boundaries
+- Boards use editable text and shapes to describe the supplied identity. They do not redraw or replace the original product/studio logos.
+- Original source PNG/PDF files are not embedded in the Figma document yet.
+- Product-specific colors beyond the QARAR profile are explicitly marked as proposals.
+- UI content such as lobby player slots, resource placeholders and sample decisions is illustrative only; it is not a claim about implemented game mechanics or approved game rules.
+- QARAR gold A `#E39A1B` is the primary working accent because it is listed first in the source profile; gold B `#D99A1F` remains an alternate. This is a design-system ordering decision, not a source statement assigning primary/secondary roles.
 
 ## Next design work
 1. Import original logos/icons without modification once binary transfer is available.
-2. Replace editable wordmark placeholders with the actual source artwork; keep the text labels as documentation only.
-3. Build button states (hover/focus/pressed/disabled/loading/error) and form, card, dialog, navigation and notification components.
-4. Add complete game screen families and responsive variants.
-5. Validate Arabic RTL shaping, mixed-script content, font fallback and text scaling.
-6. Run screen-level contrast and small-size visual QA.
-7. Export source-backed assets only after the source masters and platform-specific layers are available.
+2. Replace editable wordmark placeholders with actual source artwork; retain labels as documentation only.
+3. Build button, input, card, dialog, navigation, toast, badge, focus, disabled, loading and error variants.
+4. Replace illustrative labels/data with owner-approved game vocabulary and actual game rules.
+5. Add responsive/landscape HUD variants and screen families for onboarding, results, settings and accessibility.
+6. Validate Arabic RTL shaping, mixed-script content, font fallback and text scaling in the target runtime.
+7. Export native/platform assets only from approved editable masters and layers.
