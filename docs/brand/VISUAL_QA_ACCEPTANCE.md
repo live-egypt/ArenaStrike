@@ -17,7 +17,7 @@ Never infer a later state from an earlier one. A source file verified in the Cha
 - [x] 14 original source entries inventoried.
 - [x] ZIP SHA-256, file sizes, PNG dimensions and hashes passed locally.
 - [x] Figma foundations and editable concept screens created.
-- [x] 16 selected source-aligned text/background pairs pass 4.5:1.
+- [x] 17 selected source-aligned text/background pairs pass 4.5:1.
 - [ ] Original ZIP committed to `docs/brand/source/QARAR_Full_Brand_Kit.zip`.
 - [ ] Rights/trademark evidence reviewed.
 - [ ] Original marks imported into Figma and visually approved.
