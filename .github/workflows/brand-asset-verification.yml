@@ -36,6 +36,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate DTCG design tokens
+        run: python tools/brand/verify_brand_tokens.py
+
       - name: Verify original QARAR source kit when committed
         shell: bash
         run: |
