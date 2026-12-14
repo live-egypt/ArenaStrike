@@ -80,7 +80,6 @@ namespace ArenaStrike.Client.Editor
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             EditorUserBuildSettings.buildAppBundle = false; // Generate .apk instead of .aab
             PlayerSettings.Android.bundleVersionCode = ReadCiBuildNumber();
-            ApplyProceduralAppIcon(NamedBuildTarget.Android);
         }
 
         /// <summary>
@@ -95,7 +94,7 @@ namespace ArenaStrike.Client.Editor
 
         public static void ConfigureProductIdentity()
         {
-            PlayerSettings.productName = "ArenaStrike";
+            AppIdentityInitializer.Apply();
         }
 
         public static void ConfigureIosSettings()
@@ -107,39 +106,6 @@ namespace ArenaStrike.Client.Editor
             PlayerSettings.iOS.targetOSVersionString = MinIosVersion;
             PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
             PlayerSettings.iOS.buildNumber = ReadCiBuildNumber().ToString();
-            ApplyProceduralAppIcon(NamedBuildTarget.iOS);
-        }
-
-        private static void ApplyProceduralAppIcon(NamedBuildTarget target)
-        {
-            const int size = 512;
-            Texture2D icon = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            Color bg = new Color(0.08f, 0.11f, 0.16f, 1f);
-            Color ring = new Color(0.18f, 0.85f, 0.45f, 1f);
-            Color core = new Color(0.95f, 0.30f, 0.25f, 1f);
-            float center = size * 0.5f;
-
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = x - center;
-                    float dy = y - center;
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (dist < 75f) icon.SetPixel(x, y, core);
-                    else if (dist > 140f && dist < 185f) icon.SetPixel(x, y, ring);
-                    else icon.SetPixel(x, y, bg);
-                }
-            }
-            icon.Apply();
-
-            int[] sizes = PlayerSettings.GetIconSizes(target, IconKind.Any);
-            if (sizes != null && sizes.Length > 0)
-            {
-                Texture2D[] icons = new Texture2D[sizes.Length];
-                for (int i = 0; i < icons.Length; i++) icons[i] = icon;
-                PlayerSettings.SetIcons(target, icons, IconKind.Any);
-            }
         }
 
         public static int ReadCiBuildNumber()

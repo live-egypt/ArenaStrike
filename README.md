@@ -38,7 +38,7 @@ bash tools/build-core-dll.sh
 | `src/ArenaStrike.Server/` | سيرفر WebSocket مبني على ASP.NET Core بدون حزم خارجية. |
 | `tests/ArenaStrike.Tests/` | اختبارات NUnit الشاملة للمحاكاة والبروتوكول والذكاء الاصطناعي وقوانين العالم. |
 | `UnityClient/` | عميل Unity 6.3 (`6000.3.30f1`) للموبايل مع واجهة اللمس والصوتيات والعالم ثلاثي الأبعاد. |
-| `.github/workflows/` | خطوط CI/CD لبناء واختبار `.NET` وتوليد **Android 12+ APK** وتصدير **iOS** تلقائياً. |
+| `.github/workflows/` | فحوص `.NET` وUnity تلقائياً؛ إنشاء Android APK وتصدير iOS متاحان فقط بطلب يدوي صريح عبر `workflow_dispatch`. |
 | `docs/` | التوثيق المعماري، البروتوكول، الأمان، قواعد العالم (`WORLD-RULES.md`)، وخارطة الطريق التجارية (`COMMERCIAL-ROADMAP.md`). |
 
 ## تعليمات التطوير وإدارة المشروع
