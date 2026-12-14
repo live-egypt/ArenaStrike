@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Verify the original QARAR brand kit from a directory or its immutable ZIP."""
 
 from __future__ import annotations
