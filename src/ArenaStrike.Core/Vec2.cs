@@ -36,9 +36,9 @@ namespace ArenaStrike.Core
             int x = X;
             int y = Y;
             if (x < 0) x = 0;
-            if (x > GameConfig.ArenaWidthCm) x = GameConfig.ArenaWidthCm;
+            if (x > GameConfig.ArenaWidthCm - 1) x = GameConfig.ArenaWidthCm - 1;
             if (y < 0) y = 0;
-            if (y > GameConfig.ArenaHeightCm) y = GameConfig.ArenaHeightCm;
+            if (y > GameConfig.ArenaHeightCm - 1) y = GameConfig.ArenaHeightCm - 1;
             return new Vec2(x, y);
         }
 

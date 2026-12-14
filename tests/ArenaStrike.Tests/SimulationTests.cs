@@ -39,13 +39,14 @@ namespace ArenaStrike.Tests
             Assert.That(state.Players[idx].X, Is.EqualTo(100 + GameConfig.PlayerSpeedCmPerTick));
             Assert.That(state.Players[idx].Y, Is.EqualTo(100));
 
-            // Drive into the wall: must stop at the edge, never leave the arena.
+            // Drive into the wall: must stop before the wall plane, never
+            // leave the arena nor stand on the boundary line.
             state.Players[idx].X = GameConfig.ArenaWidthCm - 1;
             for (int i = 0; i < 10; i++)
             {
                 Simulation.Step(state, inputs, ids, 1);
             }
-            Assert.That(state.Players[idx].X, Is.EqualTo(GameConfig.ArenaWidthCm));
+            Assert.That(state.Players[idx].X, Is.EqualTo(GameConfig.ArenaWidthCm - 1));
         }
 
         [Test]

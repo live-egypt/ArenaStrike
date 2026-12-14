@@ -44,8 +44,12 @@ namespace ArenaStrike.Core
                     long d2 = Vec2.DistanceSquared(candidate, state.Players[i].Position());
                     if (d2 < (long)300 * 300) { crowded = true; break; }
                 }
-                if (!crowded) { spawn = candidate; break; }
                 spawn = candidate;
+                if (!crowded) break;
+            }
+            if (GameConfig.PointHitsObstacle(spawn.X, spawn.Y, GameConfig.PlayerRadiusCm))
+            {
+                spawn = FirstUnobstructedArenaPoint();
             }
             state.Players[idx] = new PlayerState
             {
@@ -129,6 +133,10 @@ namespace ArenaStrike.Core
                             }
                             spawn = candidate;
                             if (!crowded) break;
+                        }
+                        if (GameConfig.PointHitsObstacle(spawn.X, spawn.Y, GameConfig.PlayerRadiusCm))
+                        {
+                            spawn = FirstUnobstructedArenaPoint();
                         }
                         p.X = spawn.X;
                         p.Y = spawn.Y;
@@ -322,6 +330,10 @@ namespace ArenaStrike.Core
                             break;
                         }
                     }
+                    if (GameConfig.PointHitsObstacle(resetPos.X, resetPos.Y, GameConfig.PlayerRadiusCm))
+                    {
+                        resetPos = FirstUnobstructedArenaPoint();
+                    }
                     p.X = resetPos.X;
                     p.Y = resetPos.Y;
                     p.Health = GameConfig.PlayerMaxHealth;
@@ -338,6 +350,21 @@ namespace ArenaStrike.Core
                     state.Players[i] = p;
                 }
             }
+        }
+
+        public static Vec2 FirstUnobstructedArenaPoint()
+        {
+            for (int y = 200; y < GameConfig.ArenaHeightCm; y += 250)
+            {
+                for (int x = 200; x < GameConfig.ArenaWidthCm; x += 250)
+                {
+                    if (!GameConfig.PointHitsObstacle(x, y, GameConfig.PlayerRadiusCm))
+                    {
+                        return new Vec2(x, y);
+                    }
+                }
+            }
+            return new Vec2(200, 200);
         }
 
         public static Vec2 SpawnPosition(int playerId, uint tick, int attempt)
