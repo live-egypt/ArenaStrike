@@ -25,6 +25,9 @@ Created 2026-12-14 as an editable design file. It is a working design foundation
 - UI content such as lobby player slots, resource placeholders and sample decisions is illustrative only; it is not a claim about implemented game mechanics or approved game rules.
 - QARAR gold A `#E39A1B` is the primary working accent because it is listed first in the source profile; gold B `#D99A1F` remains an alternate. This is a design-system ordering decision, not a source statement assigning primary/secondary roles.
 
+## Figma palette correction pending
+The first editable Figma pass used exploratory colors. After inspecting all supplied source PNGs, the product palettes in `DESIGN_SYSTEM.md` supersede those initial colors; in particular, ArenaStrike cyan `#35C7D9` is deprecated. The Figma color variables and both product boards must be refreshed to the source-aligned near-black / plum / gold direction before production handoff. Original source logos are still not embedded.
+
 ## Next design work
 1. Import original logos/icons without modification once binary transfer is available.
 2. Replace editable wordmark placeholders with actual source artwork; retain labels as documentation only.
