@@ -41,8 +41,8 @@ Consolidate tool capabilities, provider evidence, installed specialist skills, a
 | Open PR and branch inventory | PASS | Live GitHub search |
 | PR #15 precursor documents inspected | PASS | automation/phase3-ops-baseline branch |
 | PR #40 exact-head runs retrieved | PASS | Head b31b3c2103d4250979847db681050779d182befd; mixed outcomes |
-| New documentation write/read-back | PENDING | Record exact commit SHAs after branch write |
-| Markdown/link lint | NOT RUN | No local repository shell in this connector task |
+| New documentation writes | PASS | Seven GitHub contents commits on isolated branch; latest phase-log update records final SHA |
+| Markdown/link lint | NOT RUN | No local repository shell in this connector task; GitHub PR CI will be used where configured |
 | Exact-head CI/Policy Gate | NOT RUN | Requires PR workflow run |
 | Specialist review | NOT RUN | No independent review record yet |
 
