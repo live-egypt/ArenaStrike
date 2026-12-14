@@ -17,7 +17,7 @@ It contains 13 PNG files and an 8-page PDF profile. See:
 - [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — source logo usage.
 - [DESIGNER_HANDOFF.md](DESIGNER_HANDOFF.md) — original designer requirements.
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — product palette, typography, components and accessibility.
-- [RESEARCH_AND_DECISIONS.md](RESEARCH_AND_DECISIONS.md) — source facts and external platform guidance.
+- [BRAND_RESEARCH.md](BRAND_RESEARCH.md) — source facts and external platform guidance.
 - [WORKFLOW.md](WORKFLOW.md) — end-to-end production process and release gates.
 - [FIGMA_DESIGN_HANDOFF.md](FIGMA_DESIGN_HANDOFF.md) — editable Figma foundation and screen concepts.
 - [CONTRAST_AUDIT.md](CONTRAST_AUDIT.md) — measured token-pair results.
