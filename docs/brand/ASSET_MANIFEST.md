@@ -38,7 +38,7 @@
 The archive and all 14 entries were independently verified in the current execution workspace. This manifest is **not proof that the binary archive is committed to this repository**. Once transferred, commit the original ZIP unchanged to `docs/brand/source/QARAR_Full_Brand_Kit.zip` and run:
 
 ```bash
-python tools/brand/verify_brand_assets.py docs/brand/source/QARAR_Full_Brand_Kit.zip
+python tools/brand/verify_brand_assets.py
 ```
 
 The verifier checks the archive size/hash, exact 14-member list, each file size/hash, and PNG IHDR dimensions/bit-depth/color-type. Keep originals unchanged; store derivatives separately.
