@@ -2,6 +2,14 @@
 
 All notable changes to **ArenaStrike** are documented in this file.
 
+## [Unreleased]
+### Fixed
+- Flanker bots no longer oscillate forever when a cover bunker sits between them and their target: new integer-only corner detour (`BotBrain.TryComputeCornerDetour`) with shadow-exit commitment rules; deterministic across .NET 10 and Unity IL2CPP.
+
+### Added
+- `GameConfig.FindBlockingObstacle` exposes the blocking AABB index; `PointHitsObstacle` delegates to it (no behavior change).
+- Exhaustive detour test matrix (`FlankerDetourMatrixTests`): 4 bunkers x 4 approach sides, diagonal corner approaches, role regression for Aggressor/Guardian, and path determinism.
+
 ## [1.1.0] - 2026-12-08
 ### Added
 - Multi-agent deterministic integer-only AI (`BotBrain.cs`: `Aggressor`, `Flanker`, `Guardian`).
