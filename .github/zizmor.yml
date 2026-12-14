@@ -1,0 +1,31 @@
+# zizmor configuration — reviewed 2026-12 (see docs/DECISIONS.md, CI hardening entry).
+# This file intentionally accepts two documented, security-reviewed findings so the
+# zizmor CI gate (arenastrike-security.yml) reflects true risk instead of noise.
+rules:
+  # appknox.yml uses on: workflow_run to scan artifacts produced by the Unity Mobile
+  # Build workflow. This trigger is flagged as dangerous because workflow_run events
+  # execute with default-branch context. Security review:
+  #   * The workflow runs with permissions: contents: read + actions: read only.
+  #   * It checks out ONLY the default branch (no PR head checkout), so untrusted
+  #     code is never executed.
+  #   * It consumes upload-artifact output (scanning payload), not git history.
+  #   * It is gated on github.event.workflow_run.conclusion == 'success'.
+  # The trigger is therefore intentional and safe as configured.
+  dangerous-triggers:
+    ignore:
+      - appknox.yml
+  # arenastrike-unity-mobile.yml restores the Unity "Library" folder via
+  # actions/cache on push/pull_request. Security review:
+  #   * Workflow and every job declare permissions: contents: read (least privilege);
+  #     no job holds packages: write, id-token, or any publish scope.
+  #   * No package registry / release publication happens in this workflow, so there
+  #     is no runtime artifact to poison; upload-artifact test reports are the only
+  #     output and are consumed by humans, not by subsequent privileged workflows.
+  #   * GitHub cache scoping keeps caches written during pull_request runs isolated
+  #     from default-branch runs, so a PR cannot poison the main-branch Library cache.
+  # Disabling the cache (zizmor's suggested auto-fix, lookup-only: true) would restore
+  # nothing and force a cold Unity import on every build (~30+ min) for no real risk
+  # reduction. Accepted with review.
+  cache-poisoning:
+    ignore:
+      - arenastrike-unity-mobile.yml

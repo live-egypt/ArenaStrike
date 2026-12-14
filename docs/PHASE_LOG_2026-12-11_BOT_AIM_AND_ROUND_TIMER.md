@@ -305,3 +305,39 @@ test` 78/78 PASS, `tools/verify-repo.sh` PASS, `tools/smoke-test.sh` PASS.
   deprecated `actions/upload-artifact@v3`, which GitHub now hard-fails. Same
   attribution: file predates this PR; bumping the reusable workflow to a v2.x
   release is a repo-wide CI decision for the reconciliation.
+
+## CI supply-chain hardening — 2026-12-12 (head `0da3115` + this commit)
+
+Research inputs (specialist consensus): GitHub secure-use guidance for Actions
+(pin `uses:` to full 40-char SHAs; rationale: tag-repointing attacks such as
+CVE-2025-30066 in tj-actions/changed-files); zizmor 1.33.1 audit docs for
+`unpinned-uses`, `cache-poisoning`, `dangerous-triggers`; osv-scanner community
+reports that the v1.7.1 reusable workflows call the retired
+`actions/upload-artifact@v3` (GitHub now hard-fails) and that v2.x removed the
+dependency (v2.7.1 = `32d3cd482bdadfb38b186c0ad1b031902d55d932`).
+
+Changes (see ADR-018 for full rationale):
+- All 29 unpinned `uses:` refs across the workflow set pinned to API-resolved
+  SHAs with resolved-tag version comments; `grep uses: | grep -cvE "@[0-9a-f]{40}"`
+  over `.github/workflows/` = 0.
+- `osv-scanner.yml`: both reusable refs v1.7.1 → v2.7.1; `security-events: write`
+  moved from workflow level to per-job.
+- `.github/workflows/crda.yml` deleted: upstream `redhat-actions/crda` is 404
+  (removed by Red Hat, no successor) — permanently dead workflow.
+- `persist-credentials: false` added to every `actions/checkout` step (Frogbot
+  included: it uses `JF_GIT_TOKEN` for its own git ops; scorecard already had it).
+- Missing `permissions:` blocks added (`defender-for-devops.yml`,
+  `securitycodescan.yml`); job-level `security-events: write` where SARIF upload
+  is required.
+- `.github/zizmor.yml` added with two documented, security-reviewed accepts:
+  `appknox.yml` `workflow_run` (read-only, default-branch checkout of
+  `head_sha`, no untrusted code execution) and `arenastrike-unity-mobile.yml`
+  Unity Library cache (least-privilege, no publication, PR-cache scoping;
+  zizmor's `lookup-only: true` auto-fix rejected — it would disable restore).
+
+Verification (real local runs):
+- `zizmor 1.33.1 --no-online-audits .github/workflows/` → "No findings to
+  report. Good job! (4 ignored, 90 suppressed)", exit code 0.
+- All 24 workflow files parse under PyYAML (`yaml.safe_load`), 0 errors.
+- `dotnet test ArenaStrike.sln -c Release` → 78/78 PASS.
+- `tools/verify-repo.sh` → VERIFY PASSED. `tools/smoke-test.sh` → exit 0.
