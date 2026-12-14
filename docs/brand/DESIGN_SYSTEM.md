@@ -26,6 +26,7 @@ The supplied profile lists two amber values without assigning separate semantic 
 ## Machine-readable token exports
 - `TOKENS.json`: structured studio and product tokens in DTCG 2025.10 format with source/proposal provenance (schema: https://www.designtokens.org/schemas/2025.10/format.json).
 - `TOKENS.css`: CSS custom properties for prototypes and web-facing handoff only; these are not wired into the game runtime.
+- Validate the DTCG export with `python tools/brand/verify_brand_tokens.py`.
 
 ## Typography
 - Initial pairing: Noto Sans for Latin and Noto Sans Arabic for Arabic.
