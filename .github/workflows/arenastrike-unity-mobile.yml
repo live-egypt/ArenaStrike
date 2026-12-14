@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    branches: [main, fix/unity-editor-compilation-20261213]
+    branches: [main, fix/unity-editor-compilation-20261213, fix/android-launcher-entry-pr29-20261214]
     paths:
       - ".github/workflows/arenastrike-unity-mobile.yml"
       - "src/ArenaStrike.Core/**"
