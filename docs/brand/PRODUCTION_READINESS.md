@@ -28,7 +28,7 @@ The source ZIP must be committed unchanged at `docs/brand/source/QARAR_Full_Bran
 ## Icon suitability finding
 The supplied 1600×1600 icons are flattened, opaque RGB images. They are useful as reference artwork and previews, but are not sufficient by themselves for modern native platform icon packaging:
 - Android adaptive icons require separately composed foreground/background layers and an optional monochrome layer.
-- Current Apple icon production uses unmasked 1024×1024 square layers and appearance variants; the supplied pre-rounded, flattened PNGs cannot be safely separated into those layers without original editable masters.
+- Apple accepts non-layered bitmap PNGs and layered Icon Composer files. Its system masks square icon artwork and supports default/dark/clear/tinted appearances. These supplied icons are opaque and visibly pre-rounded, so do not treat them as native-ready masters; prefer unmasked editable layers and Icon Composer output. Test any bitmap fallback for double-masking and edge artifacts.
 Do not install the flattened source icons directly into native launcher catalogs and call them platform-complete.
 
 ## Typography
