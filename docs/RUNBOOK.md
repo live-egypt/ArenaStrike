@@ -25,6 +25,17 @@ The Compose file is for local dev. Production uses the image from
 proxy (see below). Do not use Compose's `ports: 8080:8080` in production
 without a proxy in front.
 
+### Compose services, ports, and variables
+
+| Item | Value | Notes |
+| --- | --- | --- |
+| Services | `server` (the only service) | Built from `src/ArenaStrike.Server/Dockerfile` |
+| Ports | `8080:8080` | HTTP dev port. Production must sit behind the TLS proxy below; never expose `8080` directly. |
+| Environment | `ASPNETCORE_ENVIRONMENT=Development` | The only env var. No secrets exist in v1; nothing else is passed to the container. |
+| Hardening | `read_only: true`, `tmpfs: /tmp`, `cap_drop: ALL`, `no-new-privileges: true`, `user: 1654:1654` | Mirrors the production `docker run` flags in the next section. |
+| Restart policy | `unless-stopped` | Local convenience only; in production the restart policy belongs to the orchestrator. |
+| Health | none inside the container | The chiseled image has no shell; probe from outside: `curl -f http://localhost:8080/health`. |
+
 ## Production deployment (single instance)
 
 1. **Build the image.** Pin the digest in the release pipeline:
