@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify the original QARAR brand kit from a directory or its immutable ZIP."""
+
 from __future__ import annotations
 
 import hashlib
@@ -100,19 +101,13 @@ EXPECTED = {
 
 def png_metadata(data: bytes) -> tuple[int, int, int, int] | None:
     """Return PNG width, height, bit depth and color type from its IHDR."""
-    if (
-        len(data) < 26
-        or data[:8] != b"\x89PNG\r\n\x1a\n"
-        or data[12:16] != b"IHDR"
-    ):
+    if len(data) < 26 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
         return None
     width, height = struct.unpack(">II", data[16:24])
     return width, height, data[24], data[25]
 
 
-def read_asset(
-    root: Path, archive: zipfile.ZipFile | None, name: str
-) -> bytes | None:
+def read_asset(root: Path, archive: zipfile.ZipFile | None, name: str) -> bytes | None:
     """Read one expected file from a ZIP archive or extracted source directory."""
     if archive is not None:
         try:
