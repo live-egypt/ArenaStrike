@@ -19,7 +19,7 @@
 | Product canvas | `#131313` | Sampled from supplied dark icon/logo artwork |
 | Product secondary surface | `#26212F` | Sampled from supplied light app icon |
 | Product neutral text | `#D8D8D8` | UI proposal; verify in runtime |
-| Critical state | `#E25555` | Semantic UI proposal; contrast-tested on canvas |
+| Critical state surface | `#E25555` | Semantic UI proposal; use `#131313` text on this surface (5.01:1); white text fails AA normal-text contrast |
 
 The supplied profile lists two amber values without assigning separate semantic roles. Keep both; use `#E39A1B` as the primary working accent and `#D99A1F` as the alternate. The near-black and plum values are sampled from the actual ArenaStrike logo/icon PNGs, not from the PDF's named color table. The exploratory cyan token `#35C7D9` is deprecated because it does not appear in the supplied product artwork.
 
