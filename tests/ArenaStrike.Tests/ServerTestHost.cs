@@ -85,7 +85,7 @@ namespace ArenaStrike.Tests
                 try
                 {
                     string json = await client.GetStringAsync($"http://127.0.0.1:{Port}/api/info");
-                    if (TryGetHumans(json, out int humans) && humans == 0) return;
+                    if (TryGetIntField(json, "\"humans\":", out int humans) && humans == 0) return;
                 }
                 catch (Exception) { }
                 Thread.Sleep(250);
@@ -93,10 +93,22 @@ namespace ArenaStrike.Tests
             Assert.Fail($"Ghost players persisted: /api/info humans != 0 within {timeout.TotalSeconds}s.\nServer output:\n{SnapshotOutput()}");
         }
 
-        private static bool TryGetHumans(string json, out int humans)
+        /// <summary>Manual integer scan of /api/info (single-serializer rule:
+        /// no second JSON serializer in tests). Returns (tick, players, humans).</summary>
+        public static async Task<(int tick, int players, int humans)> GetInfoAsync()
         {
-            humans = 0;
-            string needle = "\"humans\":";
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            string json = await client.GetStringAsync($"http://127.0.0.1:{Port}/api/info");
+            bool tickOk = TryGetIntField(json, "\"tick\":", out int tick);
+            bool playersOk = TryGetIntField(json, "\"players\":", out int players);
+            bool humansOk = TryGetIntField(json, "\"humans\":", out int humans);
+            Assert.That(tickOk && playersOk && humansOk, Is.True, $"/api/info did not parse: {json}");
+            return (tick, players, humans);
+        }
+
+        public static bool TryGetIntField(string json, string needle, out int value)
+        {
+            value = 0;
             int idx = json.IndexOf(needle, StringComparison.Ordinal);
             if (idx < 0) return false;
             int pos = idx + needle.Length;
@@ -108,7 +120,7 @@ namespace ArenaStrike.Tests
                 pos++;
             }
             if (digits == 0) return false;
-            humans = acc;
+            value = acc;
             return true;
         }
 
