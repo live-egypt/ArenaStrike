@@ -111,6 +111,7 @@ namespace ArenaStrike.Tests
             }
 
             var inputs = new InputCommand[GameConfig.MaxPlayers];
+            var inputsB = new InputCommand[GameConfig.MaxPlayers];
             var idsA = new int[GameConfig.MaxPlayers];
             var idsB = new int[GameConfig.MaxPlayers];
             for (int t = 0; t < 120; t++)
@@ -124,10 +125,11 @@ namespace ArenaStrike.Tests
                 {
                     idsA[i] = ids[i];
                     idsB[playerCount - 1 - i] = ids[i];
+                    inputsB[playerCount - 1 - i] = inputs[i];
                 }
 
                 Simulation.Step(stateA, inputs, idsA, playerCount);
-                Simulation.Step(stateB, inputs, idsB, playerCount);
+                Simulation.Step(stateB, inputsB, idsB, playerCount);
 
                 Assert.That(Wire.EncodeSnapshot(stateB), Is.EqualTo(Wire.EncodeSnapshot(stateA)));
                 Assert.That(stateB.EventCount, Is.EqualTo(stateA.EventCount));
