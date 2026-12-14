@@ -8,8 +8,10 @@ import zipfile
 from pathlib import Path
 
 SOURCE_ARCHIVE = Path("docs/brand/source/QARAR_Full_Brand_Kit.zip")
+# Public SHA-256 content-integrity digests; these are not credentials or API tokens.
 ARCHIVE_SIZE = 7_603_696
 ARCHIVE_SHA256 = "d0d8c2ede88bb3d604f153b82aba5084aa534a54acae69553a602645c5f6aa4f"
+# The following public digests pin the immutable source files in the supplied brand archive.
 EXPECTED = {
     "01_QARAR_Logo_White.png": (
         1904,
