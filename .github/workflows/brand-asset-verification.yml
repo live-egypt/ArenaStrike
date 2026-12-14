@@ -1,0 +1,51 @@
+name: Brand asset verification
+
+on:
+  pull_request:
+    paths:
+      - "docs/brand/**"
+      - "tools/brand/**"
+      - ".github/workflows/brand-asset-verification.yml"
+  push:
+    paths:
+      - "docs/brand/**"
+      - "tools/brand/**"
+      - ".github/workflows/brand-asset-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brand-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify brand source and contrast
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify original QARAR source kit when committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="docs/brand/source/QARAR_Full_Brand_Kit.zip"
+          if [[ -f "$archive" ]]; then
+            python tools/brand/verify_brand_assets.py "$archive"
+          elif [[ -d docs/brand/source ]]; then
+            python tools/brand/verify_brand_assets.py docs/brand/source
+          else
+            echo "::notice::Original binary brand kit is not committed yet; source checksums are recorded in docs/brand/ASSET_MANIFEST.md."
+          fi
+
+      - name: Check baseline WCAG contrast pairs
+        run: python tools/brand/check_brand_contrast.py
