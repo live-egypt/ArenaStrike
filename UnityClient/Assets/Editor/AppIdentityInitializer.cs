@@ -50,11 +50,16 @@ namespace ArenaStrike.Client.Editor
             ApplyLegacyIcons(NamedBuildTarget.Android, legacy);
             ApplyLegacyIcons(NamedBuildTarget.iOS, legacy);
 
-            if (!TryApplyAdaptiveIcons(foreground, background))
+            bool adaptiveIconsApplied = TryApplyAdaptiveIcons(foreground, background);
+            if (adaptiveIconsApplied)
+            {
+                Debug.Log("[ArenaStrike] Android adaptive icon slots configured.");
+            }
+            else
             {
                 if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android)
                     throw new InvalidOperationException("Android is the active build target, but Unity did not expose adaptive icon slots.");
-                Debug.Log("[ArenaStrike] Adaptive icon assignment is deferred until Android is the active build target."); 
+                Debug.Log("[ArenaStrike] Adaptive icon assignment is deferred until Android is the active build target.");
             }
         }
 
