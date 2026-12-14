@@ -1,0 +1,28 @@
+name: Pull Request Size
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+
+permissions:
+  contents: read
+
+jobs:
+  size-label:
+    name: Label pull request by change size
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # for pascalgn/size-label-action to read diff stats
+      pull-requests: write # for pascalgn/size-label-action to apply labels
+    steps:
+      - name: Assign size label
+        uses: pascalgn/size-label-action@56b489b027932ec0cf60438a1a5f1a19c8fc71ff # v0.5.7
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          sizes: >
+            {
+              "0": "small",
+              "300": "medium",
+              "600": "large"
+            }

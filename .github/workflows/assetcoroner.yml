@@ -1,0 +1,40 @@
+# This workflow uses an action that is not certified by GitHub.
+# It is provided by a third party and is governed by separate
+# terms of service, privacy policy, and support documentation.
+# AssetCoroner audits binary game assets, recommends Git LFS moves,
+# and scans Unity prefabs/scenes for broken GUID references.
+# More details at https://github.com/marketplace/actions/assetcoroner
+
+name: AssetCoroner
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    # The branches below must be a subset of the branches above
+    branches: [ "main" ]
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  assetcoroner:
+    name: Run AssetCoroner asset audit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # for actions/checkout to fetch code
+      pull-requests: write # for vectorcmdr/AssetCoroner to comment on pull requests
+      checks: write # for vectorcmdr/AssetCoroner to publish check runs
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Run AssetCoroner
+        uses: vectorcmdr/AssetCoroner@8cb7b0bacf19913dc65faed7cf7c2accf6865bed # v1.0.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
