@@ -118,9 +118,7 @@ def main() -> int:
     archive_size = SOURCE_ARCHIVE.stat().st_size
     archive_hash = hashlib.sha256(SOURCE_ARCHIVE.read_bytes()).hexdigest()
     if archive_size != ARCHIVE_SIZE:
-        failures.append(
-            f"ARCHIVE SIZE: expected {ARCHIVE_SIZE}, got {archive_size}"
-        )
+        failures.append(f"ARCHIVE SIZE: expected {ARCHIVE_SIZE}, got {archive_size}")
     if archive_hash != ARCHIVE_SHA256:
         failures.append(
             f"ARCHIVE SHA256: expected {ARCHIVE_SHA256}, got {archive_hash}"
