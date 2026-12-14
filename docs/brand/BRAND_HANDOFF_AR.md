@@ -110,3 +110,9 @@ ArenaStrike لعبة تصويب جماعية تكتيكية. يصف README ال�
 - Apple Icon Composer: https://developer.apple.com/icon-composer/
 - Android Adaptive Icons: https://developer.android.com/develop/ui/compose/system/icon_design_adaptive
 - WCAG 2.2 Contrast: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum
+
+
+### تصدير نظام التصميم للمطورين
+- مصدر الرموز القابل للمعالجة آلياً: `docs/brand/TOKENS.json` بصيغة DTCG 2025.10.
+- متغيرات CSS المرجعية: `docs/brand/TOKENS.css`، ولا تعني أنها مدمجة في واجهة اللعبة.
+- التحقق الآلي: `python tools/brand/verify_brand_tokens.py`، ثم اختبار التباين `python tools/brand/check_brand_contrast.py`.
