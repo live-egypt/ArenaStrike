@@ -284,3 +284,24 @@ scenarios the deterministic Core suite cannot see:
 Environment note: this sandbox lost `.dotnet` between sessions; the SDK was
 reinstalled at 10.0.404 per `global.json` and the suite re-verified: `dotnet
 test` 78/78 PASS, `tools/verify-repo.sh` PASS, `tools/smoke-test.sh` PASS.
+
+## CI triage at head `cfe6651` — 2026-12-12
+
+- PASS: .NET build/tests (78/78), Anchore, Codacy, and 17 other checks.
+- FAILURE `Unity EditMode and PlayMode tests`: unchanged secret preflight
+  blocker (requires `UNITY_LICENSE`/`UNITY_EMAIL`/`UNITY_PASSWORD`); tracked in
+  the Integration-base drift section and PR #21's licensing path.
+- FAILURE `zizmor`: 61 findings (28 `unpinned-uses`, 3 `cache-poisoning`,
+  1 `dangerous-triggers`) across 26 workflow files, including main-only
+  `.github/workflows/unity-license.yml`. Evidence this is NOT introduced by
+  this PR: `git diff --stat 7cffd78..HEAD -- .github/` is empty — the PR has
+  zero changes under `.github/`. These are repository-wide import-era debts
+  plus main's parallel additions; they belong to the integration
+  reconciliation, not to this PR's diff. Fixing them here would conflict with
+  the active parallel pipeline work (see drift gate).
+- FAILURE `scan-pr / scan-pr`: the pinned reusable workflow
+  `google/osv-scanner-action@1f1242919d8a60496dd1874b24b62b2370ed4c78`
+  (v1.7.1, added at import in `osv-scanner.yml`) internally invokes the
+  deprecated `actions/upload-artifact@v3`, which GitHub now hard-fails. Same
+  attribution: file predates this PR; bumping the reusable workflow to a v2.x
+  release is a repo-wide CI decision for the reconciliation.
