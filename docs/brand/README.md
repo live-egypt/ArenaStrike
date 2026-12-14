@@ -17,6 +17,8 @@ It contains 13 PNG files and an 8-page PDF profile. See:
 - [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — source logo usage.
 - [DESIGNER_HANDOFF.md](DESIGNER_HANDOFF.md) — original designer requirements.
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — product palette, typography, components and accessibility.
+- [TOKENS.json](TOKENS.json) — DTCG 2025.10 machine-readable token source.
+- [TOKENS.css](TOKENS.css) — CSS custom properties for design prototypes.
 - [BRAND_RESEARCH.md](BRAND_RESEARCH.md) — source facts and external platform guidance.
 - [WORKFLOW.md](WORKFLOW.md) — end-to-end production process and release gates.
 - [FIGMA_DESIGN_HANDOFF.md](FIGMA_DESIGN_HANDOFF.md) — editable Figma foundation and screen concepts.
@@ -30,10 +32,11 @@ It contains 13 PNG files and an 8-page PDF profile. See:
 - [RELEASE_AND_ASSET_WORKFLOW.md](RELEASE_AND_ASSET_WORKFLOW.md) — asset release workflow.
 
 ## Important status
-The archive and its 14 entries were verified in the current execution workspace, but the original binary ZIP is **not yet committed to this repository**. Do not treat this directory as containing the production images until the ZIP is uploaded unchanged and the verifier passes. Do not redraw or recreate the supplied marks from screenshots.
+The archive and its 14 entries were verified in the current execution workspace, but the original binary ZIP is **not yet committed to this repository**. CI currently validates DTCG tokens and contrast; it intentionally skips the immutable source-archive verifier until the exact ZIP is uploaded unchanged to `docs/brand/source/QARAR_Full_Brand_Kit.zip`. Do not treat this directory as containing the production images until that binary gate passes. Do not redraw or recreate the supplied marks from screenshots.
 
 ## Verification
 ```bash
+python tools/brand/verify_brand_tokens.py
 python tools/brand/verify_brand_assets.py
 python tools/brand/check_brand_contrast.py
 ```
