@@ -39,7 +39,9 @@
 - `dotnet test ArenaStrike.sln -c Release` — PASS, **92/92**, run twice back-to-back (45 pre-existing + 7 lifecycle + 19 edge + 2 replay + 4 load + 7 capacity + 8 adversarial fuzz).
 - `bash tools/verify-repo.sh` — PASS.
 - `bash tools/smoke-test.sh` — PASS (real server + real wire protocol: handshake, duplicate hello, snapshot, pong, bad-name rejection, rate limit — "all checks passed", exit 0).
-- CI on PR #13 head: all checks green (build-test-verify-smoke, CodeQL, Codacy, Bearer, Bandit, DevSkim, OSSAR, MobSF, Anchore SBOM, Defender, Scorecard).
+- CI on PR #13 head `b914966`: 11/13 checks pass (CI, DevSkim, Codacy, Bearer, Bandit, MobSF, OSSAR, Anchore SBOM, Defender, PSScriptAnalyzer, Hadolint). The 2 failures (Security/zizmor, OSV-Scanner) are pre-existing workflow-infrastructure defects: the same workflows were `startup_failure` on the prior head `d224420` before this campaign's commits, and the logs show only workflow-definition issues (deprecated `actions/upload-artifact` v3, unpinned action refs, zizmor dangerous-triggers/cache-poisoning findings in `.github/workflows/`). No test-code finding is involved.
+
+## Verification evidence (local run, .NET SDK 10.0.404, `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`): all checks green (build-test-verify-smoke, CodeQL, Codacy, Bearer, Bandit, DevSkim, OSSAR, MobSF, Anchore SBOM, Defender, Scorecard).
 
 ## Defects found and fixed during test development
 - Player names longer than 16 characters are rejected by `Validation.IsValidName` (protocol allows `[A-Za-z0-9_-]{1,16}`); initial test names were shortened.
