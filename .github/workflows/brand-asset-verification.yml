@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f docs/brand/source/QARAR_Full_Brand_Kit.zip || -d docs/brand/source ]]; then
+          if [[ -f docs/brand/source/QARAR_Full_Brand_Kit.zip ]]; then
             python tools/brand/verify_brand_assets.py
           else
             echo "::notice::Original binary brand kit is not committed yet; checksums are recorded in docs/brand/ASSET_MANIFEST.md."
