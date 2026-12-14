@@ -306,7 +306,10 @@ namespace ArenaStrike.Core
                     break;
                 }
             }
-            bool timeExpired = state.Tick >= (uint)GameConfig.MatchDurationTicks;
+            // Tick is monotonic across rounds. A >= comparison would keep the
+            // timer expired on every later tick and reset the match continuously.
+            // The fixed tick cadence makes each duration boundary exact.
+            bool timeExpired = state.Tick % (uint)GameConfig.MatchDurationTicks == 0;
             if (roundWon || timeExpired)
             {
                 state.ProjectileCount = 0;
