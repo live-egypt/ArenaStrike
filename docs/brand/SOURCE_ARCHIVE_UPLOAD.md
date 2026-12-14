@@ -20,8 +20,7 @@ Repeat this in each repository:
 
 ## Local verification
 ```bash
-python tools/brand/verify_brand_assets.py /path/to/QARAR_Full_Brand_Kit.zip
-# CI uses the committed fixed path and needs no argument.
+python tools/brand/verify_brand_assets.py
 ```
 Expected output:
 ```
