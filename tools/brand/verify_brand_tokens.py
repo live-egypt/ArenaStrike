@@ -17,7 +17,9 @@ def fail(message: str) -> None:
     raise SystemExit(f"BRAND TOKEN VERIFICATION FAILED: {message}")
 
 
-def walk(node: Any, inherited_type: str | None = None, path: str = "") -> list[tuple[str, str, Any]]:
+def walk(
+    node: Any, inherited_type: str | None = None, path: str = ""
+) -> list[tuple[str, str, Any]]:
     if not isinstance(node, dict):
         fail(f"{path or '<root>'}: groups and tokens must be JSON objects")
     current_type = node.get("$type", inherited_type)
@@ -29,7 +31,13 @@ def walk(node: Any, inherited_type: str | None = None, path: str = "") -> list[t
     found: list[tuple[str, str, Any]] = []
     for key, value in node.items():
         if key.startswith("$"):
-            if key not in {"$schema", "$extensions", "$description", "$type", "$deprecated"}:
+            if key not in {
+                "$schema",
+                "$extensions",
+                "$description",
+                "$type",
+                "$deprecated",
+            }:
                 fail(f"{path}: unsupported group property {key}")
             continue
         child_path = f"{path}.{key}" if path else key
@@ -54,7 +62,9 @@ def main() -> int:
     if not re.fullmatch(r"[0-9a-f]{64}", str(extension.get("sourceArchiveSha256", ""))):
         fail("source archive SHA-256 metadata is invalid")
 
-    tokens = walk({key: value for key, value in data.items() if not key.startswith("$")})
+    tokens = walk(
+        {key: value for key, value in data.items() if not key.startswith("$")}
+    )
     if len(tokens) != 27:
         fail(f"expected 27 tokens, found {len(tokens)}")
     for path, token_type, value in tokens:
@@ -64,10 +74,14 @@ def main() -> int:
             components = value.get("components")
             if not isinstance(components, list) or len(components) != 3:
                 fail(f"{path}: expected three sRGB components")
-            if any(not isinstance(c, (int, float)) or not 0 <= c <= 1 for c in components):
+            if any(
+                not isinstance(c, (int, float)) or not 0 <= c <= 1 for c in components
+            ):
                 fail(f"{path}: sRGB components must be between 0 and 1")
             hex_value = value.get("hex")
-            if not isinstance(hex_value, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", hex_value):
+            if not isinstance(hex_value, str) or not re.fullmatch(
+                r"#[0-9A-Fa-f]{6}", hex_value
+            ):
                 fail(f"{path}: expected #RRGGBB hex")
             derived = "#" + "".join(f"{round(c * 255):02X}" for c in components)
             if derived.lower() != hex_value.lower():
