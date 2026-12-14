@@ -441,3 +441,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - Provider states are tracked separately: DISCOVERED, INSTALLED, CONNECTED, AUTHORIZED, CALLABLE and TASK_VERIFIED. Tool catalog visibility alone is not account authorization.
 - Cost ceiling remains USD 0. No paid generation, fabrication, procurement, external service provisioning, merge or deployment is authorized.
 - Work is isolated on `docs/integration-registry-20261214`; PR review and exact-head CI remain required.
+
+- Draft PR #41 opened from `docs/integration-registry-20261214` at HEAD `a7cba4087f7fa24f003282646f9326b67bf63867`; exact-head Actions were not returned at the immediate post-creation check. Keep the PR unmerged pending CI and review.
