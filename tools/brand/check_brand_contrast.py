@@ -18,7 +18,9 @@ def luminance(color: str) -> float:
     red = int(raw[0:2], 16)
     green = int(raw[2:4], 16)
     blue = int(raw[4:6], 16)
-    return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)
+    return (
+        0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)
+    )
 
 
 def contrast_ratio(foreground: str, background: str) -> float:
