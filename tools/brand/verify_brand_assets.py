@@ -1,4 +1,4 @@
-"""Verify the original QARAR brand kit from its repository source path."""
+"""Verify the immutable QARAR brand ZIP committed to the repository."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import zipfile
 from pathlib import Path
 
 SOURCE_ARCHIVE = Path("docs/brand/source/QARAR_Full_Brand_Kit.zip")
-SOURCE_DIRECTORY = Path("docs/brand/source")
 ARCHIVE_SIZE = 7_603_696
 ARCHIVE_SHA256 = "d0d8c2ede88bb3d604f153b82aba5084aa534a54acae69553a602645c5f6aa4f"
 EXPECTED = {
@@ -107,33 +106,27 @@ def png_metadata(data: bytes) -> tuple[int, int, int, int] | None:
     return width, height, data[24], data[25]
 
 
-def read_asset(root: Path, archive: zipfile.ZipFile | None, name: str) -> bytes | None:
-    """Read one expected file from the fixed source archive or directory."""
-    if archive is not None:
-        try:
-            return archive.read(name)
-        except KeyError:
-            return None
-    path = root / name
-    return path.read_bytes() if path.is_file() else None
-
-
 def main() -> int:
-    failures: list[str] = []
-    archive: zipfile.ZipFile | None = None
+    if not SOURCE_ARCHIVE.is_file():
+        print(
+            "BRAND SOURCE VERIFICATION BLOCKED: "
+            "original ZIP is not committed to docs/brand/source/."
+        )
+        return 1
 
-    if SOURCE_ARCHIVE.is_file():
-        archive_size = SOURCE_ARCHIVE.stat().st_size
-        archive_hash = hashlib.sha256(SOURCE_ARCHIVE.read_bytes()).hexdigest()
-        if archive_size != ARCHIVE_SIZE:
-            failures.append(
-                f"ARCHIVE SIZE: expected {ARCHIVE_SIZE}, got {archive_size}"
-            )
-        if archive_hash != ARCHIVE_SHA256:
-            failures.append(
-                f"ARCHIVE SHA256: expected {ARCHIVE_SHA256}, got {archive_hash}"
-            )
-        archive = zipfile.ZipFile(SOURCE_ARCHIVE)
+    failures: list[str] = []
+    archive_size = SOURCE_ARCHIVE.stat().st_size
+    archive_hash = hashlib.sha256(SOURCE_ARCHIVE.read_bytes()).hexdigest()
+    if archive_size != ARCHIVE_SIZE:
+        failures.append(
+            f"ARCHIVE SIZE: expected {ARCHIVE_SIZE}, got {archive_size}"
+        )
+    if archive_hash != ARCHIVE_SHA256:
+        failures.append(
+            f"ARCHIVE SHA256: expected {ARCHIVE_SHA256}, got {archive_hash}"
+        )
+
+    with zipfile.ZipFile(SOURCE_ARCHIVE) as archive:
         actual_names = set(archive.namelist())
         expected_names = set(EXPECTED)
         failures.extend(
@@ -142,35 +135,29 @@ def main() -> int:
         failures.extend(
             f"UNEXPECTED: {name}" for name in sorted(actual_names - expected_names)
         )
-        root = Path(".")
-    elif SOURCE_DIRECTORY.is_dir():
-        root = SOURCE_DIRECTORY
-    else:
-        print(
-            "BRAND SOURCE VERIFICATION BLOCKED: original ZIP or extracted "
-            "source directory is not committed."
-        )
-        return 1
 
-    for name, (width, height, expected_size, expected_hash) in EXPECTED.items():
-        data = read_asset(root, archive, name)
-        if data is None:
-            if archive is None:
-                failures.append(f"MISSING: {name}")
-            continue
-        if len(data) != expected_size:
-            failures.append(f"SIZE: {name}: expected {expected_size}, got {len(data)}")
-        digest = hashlib.sha256(data).hexdigest()
-        if digest != expected_hash:
-            failures.append(f"SHA256: {name}: expected {expected_hash}, got {digest}")
-        if name.endswith(".png"):
-            actual = png_metadata(data)
-            expected = (width, height, 8, 2)
-            if actual != expected:
-                failures.append(f"PNG IHDR: {name}: expected {expected}, got {actual}")
+        for name, (width, height, expected_size, expected_hash) in EXPECTED.items():
+            try:
+                data = archive.read(name)
+            except KeyError:
+                continue
+            if len(data) != expected_size:
+                failures.append(
+                    f"SIZE: {name}: expected {expected_size}, got {len(data)}"
+                )
+            digest = hashlib.sha256(data).hexdigest()
+            if digest != expected_hash:
+                failures.append(
+                    f"SHA256: {name}: expected {expected_hash}, got {digest}"
+                )
+            if name.endswith(".png"):
+                actual = png_metadata(data)
+                expected = (width, height, 8, 2)
+                if actual != expected:
+                    failures.append(
+                        f"PNG IHDR: {name}: expected {expected}, got {actual}"
+                    )
 
-    if archive is not None:
-        archive.close()
     if failures:
         print("BRAND SOURCE VERIFICATION FAILED")
         for failure in failures:
