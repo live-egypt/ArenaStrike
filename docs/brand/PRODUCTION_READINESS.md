@@ -14,7 +14,7 @@
 ## Work completed
 - Source inventory and immutable checksums in [ASSET_MANIFEST.md](ASSET_MANIFEST.md).
 - Product-specific design system and surface map in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
-- Design decisions and official platform references in [RESEARCH_AND_DECISIONS.md](RESEARCH_AND_DECISIONS.md).
+- Design decisions and official platform references in [BRAND_RESEARCH.md](BRAND_RESEARCH.md).
 - End-to-end production flow in [WORKFLOW.md](WORKFLOW.md).
 - Editable design foundation and initial screen concepts in [FIGMA_DESIGN_HANDOFF.md](FIGMA_DESIGN_HANDOFF.md).
 - Measured baseline contrast table in [CONTRAST_AUDIT.md](CONTRAST_AUDIT.md).
