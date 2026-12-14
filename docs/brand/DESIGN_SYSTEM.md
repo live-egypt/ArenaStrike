@@ -23,6 +23,10 @@
 
 The supplied profile lists two amber values without assigning separate semantic roles. Keep both; use `#E39A1B` as the primary working accent and `#D99A1F` as the alternate. The near-black and plum values are sampled from the actual ArenaStrike logo/icon PNGs, not from the PDF's named color table. The exploratory cyan token `#35C7D9` is deprecated because it does not appear in the supplied product artwork.
 
+## Machine-readable token exports
+- `TOKENS.json`: structured studio and product tokens with source/proposal provenance.
+- `TOKENS.css`: CSS custom properties for prototypes and web-facing handoff only; these are not wired into the game runtime.
+
 ## Typography
 - Initial pairing: Noto Sans for Latin and Noto Sans Arabic for Arabic.
 - The source profile does not specify typography. This pair is a product design decision for the first UI pass, supported by upstream SIL OFL 1.1 licensing; keep license notices if font binaries are distributed.
