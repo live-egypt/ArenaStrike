@@ -97,13 +97,19 @@ namespace ArenaStrike.Server
             int inputCountInWindow = 0;
             DateTimeOffset windowStart = DateTimeOffset.UtcNow;
             DateTimeOffset connectedAt = DateTimeOffset.UtcNow;
+            bool helloAccepted = false;
 
             while (!linkedCts.IsCancellationRequested && socket.State == WebSocketState.Open && !connection.CloseRequested)
             {
                 WebSocketReceiveResult result;
                 try
                 {
-                    if (connection.PlayerId == 0)
+                    // The 5-second deadline applies only to connections that
+                    // have not completed hello. Once hello is accepted the join
+                    // is queued and applied on the next tick, so the timer must
+                    // be disarmed: re-arming it here disconnected silent
+                    // spectators at t=5s (issue #37).
+                    if (connection.PlayerId == 0 && !helloAccepted)
                     {
                         TimeSpan elapsed = DateTimeOffset.UtcNow - connectedAt;
                         if (elapsed >= TimeSpan.FromSeconds(5)) break;
@@ -147,6 +153,10 @@ namespace ArenaStrike.Server
                     {
                         connection.TrySend(Wire.EncodeError("full"));
                         connection.RequestClose();
+                    }
+                    else
+                    {
+                        helloAccepted = true;
                     }
                     continue;
                 }
