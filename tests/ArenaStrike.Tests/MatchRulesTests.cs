@@ -86,6 +86,26 @@ namespace ArenaStrike.Tests
                 if (state.Events[i].Type == GameEvent.MatchReset) sawReset = true;
             }
             Assert.That(sawReset, Is.True);
+
+            // The simulation tick is monotonic across rounds. The first reset
+            // must not make the timer permanently expired on every following tick.
+            int resetX = state.Players[idx].X;
+            int resetY = state.Players[idx].Y;
+            Simulation.Step(state, new InputCommand[0], new int[0], 0);
+            Assert.That(state.Tick, Is.EqualTo((uint)GameConfig.MatchDurationTicks + 1));
+            Assert.That(state.EventCount, Is.EqualTo(0));
+            Assert.That(state.Players[idx].X, Is.EqualTo(resetX));
+            Assert.That(state.Players[idx].Y, Is.EqualTo(resetY));
+
+            // A second reset is due only at the next full duration boundary.
+            while (state.Tick < (uint)(2 * GameConfig.MatchDurationTicks) - 1)
+            {
+                Simulation.Step(state, new InputCommand[0], new int[0], 0);
+            }
+            Simulation.Step(state, new InputCommand[0], new int[0], 0);
+            Assert.That(state.Tick, Is.EqualTo((uint)(2 * GameConfig.MatchDurationTicks)));
+            Assert.That(state.EventCount, Is.EqualTo(1));
+            Assert.That(state.Events[0].Type, Is.EqualTo(GameEvent.MatchReset));
         }
 
         [Test]
