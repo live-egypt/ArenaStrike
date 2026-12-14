@@ -55,8 +55,8 @@ def main() -> int:
         fail("source archive SHA-256 metadata is invalid")
 
     tokens = walk({key: value for key, value in data.items() if not key.startswith("$")})
-    if len(tokens) != 26:
-        fail(f"expected 26 tokens, found {len(tokens)}")
+    if len(tokens) != 27:
+        fail(f"expected 27 tokens, found {len(tokens)}")
     for path, token_type, value in tokens:
         if token_type == "color":
             if not isinstance(value, dict) or value.get("colorSpace") != "srgb":
