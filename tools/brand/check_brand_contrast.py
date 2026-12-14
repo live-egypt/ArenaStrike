@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Check selected brand foreground/background pairs against WCAG contrast thresholds."""
+from __future__ import annotations
+
+def linearize(channel: int) -> float:
+    value = channel / 255.0
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+def luminance(color: str) -> float:
+    raw = color.removeprefix("#")
+    if len(raw) != 6:
+        raise ValueError(f"Expected #RRGGBB, got {color!r}")
+    r, g, b = (int(raw[index:index + 2], 16) for index in (0, 2, 4))
+    return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+CHECKS = [
+    ("ArenaStrike primary text", "#FFFFFF", "#101820", 4.5),
+    ("ArenaStrike secondary text", "#D8E3E8", "#101820", 4.5),
+    ("ArenaStrike amber accent text", "#E39A1B", "#101820", 4.5),
+    ("ArenaStrike cyan information text", "#35C7D9", "#101820", 4.5),
+    ("ArenaStrike critical text", "#E25555", "#101820", 4.5),
+    ("CostOfStaying primary text", "#F1EBDD", "#171717", 4.5),
+    ("CostOfStaying secondary text", "#B9A58A", "#171717", 4.5),
+    ("CostOfStaying amber accent text", "#E39A1B", "#171717", 4.5),
+    ("CostOfStaying text on critical surface", "#FFFFFF", "#8A4650", 4.5),
+    ("QARAR charcoal text on amber fill", "#1A1A1A", "#E39A1B", 4.5),
+    ("QARAR white text on charcoal", "#FFFFFF", "#1A1A1A", 4.5),
+]
+
+def main() -> int:
+    failures = 0
+    for label, foreground, background, minimum in CHECKS:
+        actual = contrast_ratio(foreground, background)
+        passed = actual >= minimum
+        print(f"{'PASS' if passed else 'FAIL'} | {label} | {actual:.2f}:1 (minimum {minimum:.1f}:1)")
+        failures += not passed
+    print(f"SUMMARY | {len(CHECKS) - failures}/{len(CHECKS)} contrast checks passed")
+    return 1 if failures else 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
