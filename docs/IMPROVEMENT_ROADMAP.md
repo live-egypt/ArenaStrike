@@ -432,3 +432,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Simulation timer cadence correction — 2026-12-14
+
+- **Finding:** `Simulation.Step` used `state.Tick >= MatchDurationTicks` while the authoritative tick remains monotonic across rounds. After the first timed reset, this condition stayed true and reset the match on every subsequent tick.
+- **Correction:** time-based reset now fires only when the monotonic tick reaches a full `MatchDurationTicks` boundary. No additional timer state or protocol field is introduced.
+- **Regression coverage:** `MatchEnds_ByTime_EvenWhenNobodyReachesScoreLimit` now verifies no reset on the immediately following tick and exactly one reset at the next full duration boundary.
+- **Status:** code and test committed to PR #39 branch; exact-head CI pending. This does not authorize merge or release.
