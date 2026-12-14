@@ -440,3 +440,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Correction:** time-based reset now fires only when the monotonic tick reaches a full `MatchDurationTicks` boundary. No additional timer state or protocol field is introduced.
 - **Regression coverage:** `MatchEnds_ByTime_EvenWhenNobodyReachesScoreLimit` now verifies no reset on the immediately following tick and exactly one reset at the next full duration boundary.
 - **Status:** code and test committed to PR #39 branch; exact-head CI pending. This does not authorize merge or release.
+
+- **Open design question:** current timeout cadence is anchored to global simulation tick multiples and is not restarted by score resets. Confirm whether product rules require per-round 180-second timing; any change needs explicit deterministic state and protocol/replay review.
