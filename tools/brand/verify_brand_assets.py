@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the original QARAR brand kit from an extracted folder or ZIP archive."""
 from __future__ import annotations
+
 import hashlib
 import struct
 import sys
@@ -24,6 +25,7 @@ EXPECTED = {
     "QARAR_Brand_Profile.pdf": (0, 0, 5143645, "4cfa9d65bedb4df12ee500795ebe61c605f4e5b04acd44eb2782b2f9f6e9f5b0"),
 }
 
+
 def read_asset(root: Path, archive: zipfile.ZipFile | None, name: str) -> bytes | None:
     if archive is not None:
         try:
@@ -33,20 +35,33 @@ def read_asset(root: Path, archive: zipfile.ZipFile | None, name: str) -> bytes 
     path = root / name
     return path.read_bytes() if path.is_file() else None
 
-def png_dimensions(data: bytes) -> tuple[int, int] | None:
-    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+
+def png_metadata(data: bytes) -> tuple[int, int, int, int] | None:
+    if len(data) < 26 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
         return None
-    return struct.unpack(">II", data[16:24])
+    width, height = struct.unpack(">II", data[16:24])
+    return width, height, data[24], data[25]
+
 
 def main() -> int:
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("docs/brand/source")
     archive = zipfile.ZipFile(source) if source.is_file() and zipfile.is_zipfile(source) else None
     root = source if source.is_dir() else Path(".")
     failures: list[str] = []
+
+    if archive is not None:
+        actual_names = set(archive.namelist())
+        expected_names = set(EXPECTED)
+        for name in sorted(expected_names - actual_names):
+            failures.append(f"MISSING: {name}")
+        for name in sorted(actual_names - expected_names):
+            failures.append(f"UNEXPECTED: {name}")
+
     for name, (width, height, expected_size, expected_hash) in EXPECTED.items():
         data = read_asset(root, archive, name)
         if data is None:
-            failures.append(f"MISSING: {name}")
+            if archive is None or name not in archive.namelist():
+                failures.append(f"MISSING: {name}")
             continue
         if len(data) != expected_size:
             failures.append(f"SIZE: {name}: expected {expected_size}, got {len(data)}")
@@ -54,9 +69,13 @@ def main() -> int:
         if digest != expected_hash:
             failures.append(f"SHA256: {name}: expected {expected_hash}, got {digest}")
         if name.endswith(".png"):
-            dimensions = png_dimensions(data)
-            if dimensions != (width, height):
-                failures.append(f"DIMENSIONS: {name}: expected {(width, height)}, got {dimensions}")
+            metadata = png_metadata(data)
+            expected_metadata = (width, height, 8, 2)
+            if metadata != expected_metadata:
+                failures.append(
+                    f"PNG IHDR: {name}: expected {expected_metadata}, got {metadata}"
+                )
+
     if archive is not None:
         archive.close()
     if failures:
@@ -66,6 +85,7 @@ def main() -> int:
         return 1
     print(f"BRAND SOURCE VERIFICATION PASSED: {len(EXPECTED)} files")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
