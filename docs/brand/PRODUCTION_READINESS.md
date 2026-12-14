@@ -1,49 +1,56 @@
 # Production brand delivery — ArenaStrike
 
-**State at 2026-12-14:** design specification and source inventory are documented; production integration is blocked pending the immutable source archive and its binary payload. This is an explicit gate, not a claim of completed visual production.
+**Checkpoint: 2026-12-14.** The original QARAR ZIP is present in the current execution workspace and was independently checked locally. The brand documentation, Figma foundations and baseline contrast checks have been added. The original binary package is **not yet committed to this repository**, and runtime integration is not yet verified.
 
-## Approved identity architecture
-- QARAR remains the studio/endorsement identity.
-- ArenaStrike remains an independent product with its own logo, icon, product palette, typography, UI and release identity.
-- Do not merge the studio mark into the product mark or replace the product mark with the QARAR symbol.
-- Product symbol direction recorded in the design system: lightning / crosshair.
+## Source facts
+- Archive SHA-256: `d0d8c2ede88bb3d604f153b82aba5084aa534a54acae69553a602645c5f6aa4f`.
+- Archive contains 13 RGB PNG files and one 8-page PDF profile.
+- All 14 files passed byte-size, SHA-256 and PNG-dimension verification locally.
+- All PNGs are opaque RGB images with no alpha channel.
+- Source profile: QARAR is the umbrella studio; ArenaStrike is a fast competitive arena shooter; CostOfStaying is a narrative survival game about decision cost, balance and tension.
+- Source rules: preserve proportions; clear space equals the Q-mark height; do not stretch/recolor/bevel/change the tagline; no extra text inside app icons.
+- Source colors: charcoal `#1A1A1A`, white `#FFFFFF`, black `#000000`, and two listed amber values `#E39A1B` / `#D99A1F`.
 
-## What is already prepared
-- QARAR source archive inventory and per-file SHA-256 records in [ASSET_MANIFEST.md](ASSET_MANIFEST.md).
-- Product-specific visual design system, semantic tokens, accessibility rules and surface map in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
-- Research and decision record in [RESEARCH_AND_DECISIONS.md](RESEARCH_AND_DECISIONS.md).
-- Designer and release handoff specifications in the adjacent brand documents.
+## Work completed
+- Source inventory and immutable checksums in [ASSET_MANIFEST.md](ASSET_MANIFEST.md).
+- Product-specific design system and surface map in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- Design decisions and official platform references in [RESEARCH_AND_DECISIONS.md](RESEARCH_AND_DECISIONS.md).
+- End-to-end production flow in [WORKFLOW.md](WORKFLOW.md).
+- Editable design foundation and initial screen concepts in [FIGMA_DESIGN_HANDOFF.md](FIGMA_DESIGN_HANDOFF.md).
+- Measured baseline contrast table in [CONTRAST_AUDIT.md](CONTRAST_AUDIT.md).
+- ZIP-or-directory source verifier in `tools/brand/verify_brand_assets.py`.
+- Deterministic contrast checker in `tools/brand/check_brand_contrast.py`.
+- CI workflow in `.github/workflows/brand-asset-verification.yml`.
 
-## Blocking input
-The source archive `QARAR_Full_Brand_Kit.zip` (expected SHA-256: `d0d8c2ede88bb3d604f153b82aba5084aa534a54acae69553a602645c5f6aa4f`) and its 13 PNG files plus 8-page PDF are not present in the current execution workspace. The manifest is not a substitute for the source bytes. Do not redraw, synthesize, recolor or approximate any supplied logo/icon from its filename or description.
+## Binary repository gate
+The source ZIP must be committed unchanged at `docs/brand/source/QARAR_Full_Brand_Kit.zip`. The GitHub connector available in this session supports UTF-8 source-file writes and Git objects, but does not provide a binary upload path from the attached runtime file. Do not claim the archive is already in GitHub. The CI workflow will verify it automatically when that exact path exists.
 
-## Exact next production sequence
-1. Place the unchanged archive or extracted original files in `docs/brand/source/` using the exact filenames in [ASSET_MANIFEST.md](ASSET_MANIFEST.md).
-2. Run `python3 tools/brand/verify_brand_assets.py` from repository root. It must report all 14 files verified; any mismatch blocks release.
-3. Compare the actual source artwork to the design-system tokens. Resolve the two amber values only from primary artwork/profile evidence; do not silently normalize them.
-4. Record source/derivative provenance, color space, alpha, dimensions, intended use, rights status and SHA-256 for each export.
-5. Generate platform-specific deliverables only after confirming target versions:
-   - Android: adaptive foreground/background plus monochrome themed icon; test launcher masks and themed mode.
-   - iOS: 1024×1024 unmasked source, current AppIcon catalog, and consistent default/dark/clear/tinted appearances as supported by the target Xcode/iOS version.
-   - Unity: approved import settings, compression/platform overrides and references; never commit Library/Temp.
-   - Web/social: responsive SVG/vector masters and raster derivatives with safe-area checks.
-6. Run visual QA at actual launcher sizes, grayscale, low brightness, high contrast, Arabic/Latin text rendering and RTL layouts.
-7. Only then replace runtime icons/splash/UI, update store assets and mark the brand production-ready in a separate reviewed PR.
+## Icon suitability finding
+The supplied 1600×1600 icons are flattened, opaque RGB images. They are useful as reference artwork and previews, but are not sufficient by themselves for modern native platform icon packaging:
+- Android adaptive icons require separately composed foreground/background layers and an optional monochrome layer.
+- Current Apple icon production uses unmasked 1024×1024 square layers and appearance variants; the supplied pre-rounded, flattened PNGs cannot be safely separated into those layers without original editable masters.
+Do not install the flattened source icons directly into native launcher catalogs and call them platform-complete.
+
+## Typography
+The source PDF specifies no typeface. Noto Sans (Latin) and Noto Sans Arabic are selected as the initial UI family pair for exploration because upstream Noto font repositories publish the families under SIL Open Font License 1.1. Keep the OFL notices if font binaries are bundled. Final approval still requires rendering tests in the target UI runtime and exact license-file inclusion.
 
 ## Release gates
-- [ ] Source archive SHA-256 matches `d0d8c2ede88bb3d604f153b82aba5084aa534a54acae69553a602645c5f6aa4f`.
-- [ ] All 14 original files pass size/hash/dimension checks.
-- [ ] Commercial-use and trademark evidence reviewed; no unsupported ownership claims.
-- [ ] Font family and Arabic/Latin licensing verified.
-- [ ] Product colors approved against source artwork and contrast measured.
-- [ ] Android/iOS export catalogs validated against target toolchain.
-- [ ] Real product/gameplay captures used for store imagery.
-- [ ] Runtime integration and device screenshots reviewed.
-- [ ] PR checks pass; no direct main edits or auto-merge.
+- [x] Source archive SHA-256 verified in the current execution workspace.
+- [x] All 14 source files passed size/hash/dimension checks locally.
+- [x] Figma editable foundations and two product screen concepts created.
+- [x] 11 selected baseline text/background pairs passed 4.5:1 contrast.
+- [ ] Original source ZIP committed unchanged into this repository.
+- [ ] Original logos/icons imported into Figma and replaced the wordmark placeholders.
+- [ ] Editable vector masters / icon layers obtained or recreated with approval and source provenance.
+- [ ] Typeface licenses/notices and in-product Arabic/Latin rendering verified.
+- [ ] Complete component states and screen families finished.
+- [ ] Android adaptive assets and iOS AppIcon assets validated on target toolchains.
+- [ ] Unity runtime integration and actual device screenshots verified.
+- [ ] Store and marketing assets created from real product captures.
+- [ ] Design/engineering review and all relevant CI checks pass.
 
-## Verification command
+## Verification
 ```bash
-python3 tools/brand/verify_brand_assets.py
+python tools/brand/verify_brand_assets.py docs/brand/source/QARAR_Full_Brand_Kit.zip
+python tools/brand/check_brand_contrast.py
 ```
-
-A missing source file is a failing result by design. This prevents a documentation-only inventory from being mistaken for production artwork.
