@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check selected brand foreground/background pairs against WCAG thresholds."""
 
 from __future__ import annotations
