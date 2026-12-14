@@ -468,3 +468,12 @@ OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no
 - CodeQL run 48968088140: PASS for C#, Python and GitHub Actions.
 - Zizmor still reports 79 suppressed findings; audit their rationale before treating the entire workflow set as fully clean.
 - OSV dependency coverage remains PARTIAL because centrally managed NUnit references were not resolved by the prior scan; add/validate lockfile-based coverage before claiming a clean dependency audit.
+
+## Scanner removal — Task 3 CI cleanup — 2026-12-14
+
+PR #25 was updated in place (Option 1) to complete the scanner cleanup after merging latest `main` (2026-12-14 Unity-CI changes):
+
+- Merge conflict in `unity-license.yml` resolved by keeping `main`'s buildalon-based Unity Cloud License Activation flow, with all three `buildalon/*` actions newly pinned to full commit SHAs (`unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a` # v3.0.8, `activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e` # v3.0.5, `unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351` # v4.0.4), `actions/setup-dotnet` kept at `67a3573c9a986a3f9c594539f4ab511d57bb3ce9` # v4.3.1, and checkout `persist-credentials: false`. No unpinned `uses:` remains in `.github/workflows/`.
+- Deleted broken / non-C#-Unity scanner workflows: `securitycodescan.yml` (recurring `startup_failure`), `bandit.yml` (Python scanner), `mobsf.yml` (`mobsfscan`; duplicate mobile/Python coverage). `crda.yml`, `debricked.yml`, and `frogbot-scan-and-fix.yml` were already removed on this branch. Duplicate Bandit/Hadolint/Bearer check-run pairs reduce to the Codacy-hosted equivalents once the in-repo Python scanners are gone.
+- Retained C#/Unity-relevant scanners: Bearer, Hadolint, Codacy, DevSkim, OSSAR, Microsoft Defender, Scorecard, OSV-Scanner (reusables at `32d3cd482bdadfb38b186c0ad1b031902d55d932` # v2.7.1, fixing the deprecated `upload-artifact@v3` failure of `scan-pr`), EthicalCheck, APISec, Crunch42, PSScriptAnalyzer.
+- Local verification on the merged branch: `python3 tools/verify-repo.py` PASSED (all invariants); PyYAML parse of all 20 remaining workflow files OK. CI rerun pending on the updated head.
