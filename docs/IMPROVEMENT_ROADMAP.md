@@ -432,3 +432,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## 2026-12-14 — Integration registry baseline
+
+- Added a repository-owned integration documentation set under `docs/integrations/`: provider/tool registry, capability matrix, specialist skills catalog, agent handoff workflows and integration verification plan.
+- This is a documentation/control-plane change only. It does not install plugins into Unity, add runtime dependencies, connect external accounts, authorize providers or dispatch agents.
+- Provider states are tracked separately: DISCOVERED, INSTALLED, CONNECTED, AUTHORIZED, CALLABLE and TASK_VERIFIED. Tool catalog visibility alone is not account authorization.
+- Cost ceiling remains USD 0. No paid generation, fabrication, procurement, external service provisioning, merge or deployment is authorized.
+- Work is isolated on `docs/integration-registry-20261214`; PR review and exact-head CI remain required.
