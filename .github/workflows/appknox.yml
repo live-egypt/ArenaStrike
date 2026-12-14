@@ -2,11 +2,6 @@ name: Appknox Android artifact security scan
 
 on:
   workflow_dispatch:
-    inputs:
-      unity_run_id:
-        description: "Successful Unity Mobile Build run ID from the main branch"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -39,22 +34,15 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          UNITY_RUN_ID: ${{ inputs.unity_run_id }}
         run: |
           set -euo pipefail
-          if [[ ! "$UNITY_RUN_ID" =~ ^[0-9]+$ ]]; then
-            echo "::error::unity_run_id must be a numeric GitHub Actions run ID."
+          runs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/.github/workflows/arenastrike-unity-mobile.yml/runs?branch=main&status=success&per_page=10")"
+          run_json="$(printf '%s' "$runs_json" | jq -c               --arg repository "$GITHUB_REPOSITORY"               --arg workflow ".github/workflows/arenastrike-unity-mobile.yml"               '[.workflow_runs[] | select(.head_repository.full_name == $repository                  and .head_branch == "main"                  and .path == $workflow                  and .conclusion == "success"                  and (.head_sha | test("^[0-9a-f]{40}$")))][0] // empty')"
+          if [ -z "$run_json" ]; then
+            echo "::error::No successful Unity Mobile Build run from this repository's main branch was found."
             exit 1
           fi
-          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$UNITY_RUN_ID")"
-          printf '%s' "$run_json" | jq -e             --arg repository "$GITHUB_REPOSITORY"             --arg workflow ".github/workflows/arenastrike-unity-mobile.yml"             '.head_repository.full_name == $repository
-             and .head_branch == "main"
-             and .path == $workflow
-             and .conclusion == "success"
-             and (.head_sha | test("^[0-9a-f]{40}$"))' >/dev/null || {
-              echo "::error::Run must be a successful Unity Mobile Build from this repository's main branch."
-              exit 1
-            }
+          printf 'run_id=%s\n' "$(printf '%s' "$run_json" | jq -r '.id')" >> "$GITHUB_OUTPUT"
           printf 'head_sha=%s\n' "$(printf '%s' "$run_json" | jq -r '.head_sha')" >> "$GITHUB_OUTPUT"
 
       - name: Check out the exact source commit
@@ -72,7 +60,7 @@ jobs:
           path: artifacts/android
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.unity_run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
 
       - name: Verify APK artifact
         if: steps.config.outputs.enabled == 'true'
