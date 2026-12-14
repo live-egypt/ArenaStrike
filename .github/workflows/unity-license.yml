@@ -46,12 +46,12 @@ jobs:
           cache-installation: true
 
       - name: Activate Unity Personal License
-        uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # devskim: ignore DS173237 (v3, pinned action commit SHA — not a secret)
+        uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
         with:
           license: 'personal'
           username: ${{ secrets.UNITY_USERNAME }}
           # Value is read from GitHub Actions secrets at runtime, never stored in source.
-          password: ${{ secrets.UNITY_PASSWORD }} # devskim: ignore DS173237
+          password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Verify Unity Editor Initialization
         uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4

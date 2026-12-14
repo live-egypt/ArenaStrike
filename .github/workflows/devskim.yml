@@ -29,6 +29,15 @@ jobs:
 
       - name: Run DevSkim scanner
         uses: microsoft/DevSkim-Action@734c6ed89671b1c7a5211ed334c79db261e3f221 # v1
+        with:
+          # DS117838 ("do not store tokens or keys in source code") raises Critical
+          # findings on the 40-hex commit SHAs that GitHub's supply-chain guidance
+          # mandates for action pinning (see docs/DECISIONS.md ADR-018), and inline
+          # suppression comments are not supported for the YAML language (verified
+          # locally with devskim CLI 1.0.103, including the format produced by
+          # `devskim suppress`). Secret detection remains authoritative via gitleaks
+          # (tools/verify-repo.sh) plus CodeQL.
+          exclude-rules: DS117838
 
       - name: Upload DevSkim scan results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
