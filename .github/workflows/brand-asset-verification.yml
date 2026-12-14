@@ -28,7 +28,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
         with:
           persist-credentials: false
 
@@ -41,11 +40,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="docs/brand/source/QARAR_Full_Brand_Kit.zip"
-          if [[ -f "$archive" ]]; then
-            python tools/brand/verify_brand_assets.py "$archive"
-          elif [[ -d docs/brand/source ]]; then
-            python tools/brand/verify_brand_assets.py docs/brand/source
+          if [[ -f docs/brand/source/QARAR_Full_Brand_Kit.zip || -d docs/brand/source ]]; then
+            python tools/brand/verify_brand_assets.py
           else
             echo "::notice::Original binary brand kit is not committed yet; checksums are recorded in docs/brand/ASSET_MANIFEST.md."
           fi
