@@ -34,7 +34,7 @@ The archive and its 14 entries were verified in the current execution workspace,
 
 ## Verification
 ```bash
-python tools/brand/verify_brand_assets.py docs/brand/source/QARAR_Full_Brand_Kit.zip
+python tools/brand/verify_brand_assets.py
 python tools/brand/check_brand_contrast.py
 ```
 
