@@ -40,7 +40,7 @@ The source PDF specifies no typeface. Noto Sans (Latin) and Noto Sans Arabic are
 - [x] Figma editable foundations and six product screen concepts created.
 - [x] 14 selected baseline text/background pairs passed 4.5:1 contrast.
 - [ ] Original source ZIP committed unchanged into this repository.
-- [ ] Original logos/icons imported into Figma and replaced the wordmark placeholders.
+- [ ] Figma palette refresh to the source-PNG-derived near-black / plum / gold direction; replace wordmark placeholders with imported original logos/icons.
 - [ ] Editable vector masters / icon layers obtained or recreated with approval and source provenance.
 - [ ] Typeface licenses/notices and in-product Arabic/Latin rendering verified.
 - [ ] Complete component states and screen families finished.
