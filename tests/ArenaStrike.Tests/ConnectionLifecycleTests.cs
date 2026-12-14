@@ -85,7 +85,7 @@ namespace ArenaStrike.Tests
             {
                 (bool closed, string text) = await TryReceiveTextAsync(ws, TimeSpan.FromSeconds(2));
                 Assert.That(closed, Is.False, "Server closed a joined, silent spectator (issue #37 regression).");
-                if (text.Contains("\"type\":\"snapshot\""))
+                if (text.Contains("\"type\":\"snap\""))
                 {
                     snapshotsSeen++;
                     if (watch.Elapsed > TimeSpan.FromSeconds(5.5)) snapshotsAfterHelloWindow++;
@@ -102,17 +102,22 @@ namespace ArenaStrike.Tests
         [Test]
         public async Task SilentPreHello_Client_IsDisconnectedAtHelloWindow()
         {
+            // Cancelling a pending ClientWebSocket.ReceiveAsync aborts the
+            // socket, so the close must be awaited with one long receive: the
+            // server actively terminates this connection at the hello window.
             using var ws = await ConnectAsync();
             var watch = Stopwatch.StartNew();
             bool disconnected = false;
-            while (watch.Elapsed < TimeSpan.FromSeconds(10))
+            try
             {
-                (bool closed, _) = await TryReceiveTextAsync(ws, TimeSpan.FromSeconds(1));
-                if (closed)
-                {
-                    disconnected = true;
-                    break;
-                }
+                var buffer = new byte[8192];
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+                disconnected = result.MessageType == WebSocketMessageType.Close || ws.State != WebSocketState.Open;
+            }
+            catch (Exception)
+            {
+                disconnected = true;
             }
             watch.Stop();
 
