@@ -30,7 +30,7 @@ flowchart TD
 
 ## Current checkpoint
 - Source archive: verified in current execution workspace; not yet committed to GitHub.
-- Figma: editable 3-page system with 25 variables, 3 action components and 6 concept screens.
+- Figma: editable 3-page system with 25 variables, 7 shared UI components and 6 concept screens.
 - Contrast: 11/11 selected pairs pass the 4.5:1 baseline.
 - Runtime/platform export: not yet integrated or validated.
 
