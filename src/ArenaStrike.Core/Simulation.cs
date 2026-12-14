@@ -208,7 +208,7 @@ namespace ArenaStrike.Core
                     int lateralY = p.FacingX * p.Lean * GameConfig.LeanOffsetCm;
                     int muzzleX = p.X + lateralX + p.FacingX * (bodyRadius + GameConfig.ProjectileRadiusCm + 2);
                     int muzzleY = p.Y + lateralY + p.FacingY * (bodyRadius + GameConfig.ProjectileRadiusCm + 2);
-                    int projSpeed = (p.FacingX != 0 && p.FacingY != 0) ? 35 : GameConfig.ProjectileSpeedCmPerTick;
+                    int projSpeed = (p.FacingX != 0 && p.FacingY != 0) ? GameConfig.DiagonalProjectileSpeedCmPerTick : GameConfig.ProjectileSpeedCmPerTick;
 
                     if (p.Weapon == GameConfig.WeaponBurst)
                     {
@@ -296,7 +296,7 @@ namespace ArenaStrike.Core
                 }
             }
 
-            // 3. Match reset when any player reaches MatchScoreLimit.
+            // 3. Match reset when any player reaches MatchScoreLimit or the time limit expires.
             bool roundWon = false;
             for (int i = 0; i < state.PlayerCount; i++)
             {
@@ -306,7 +306,8 @@ namespace ArenaStrike.Core
                     break;
                 }
             }
-            if (roundWon)
+            bool timeExpired = state.Tick >= (uint)GameConfig.MatchDurationTicks;
+            if (roundWon || timeExpired)
             {
                 state.ProjectileCount = 0;
                 for (int i = 0; i < state.PlayerCount; i++)
@@ -337,6 +338,9 @@ namespace ArenaStrike.Core
                     p.ReloadTicks = 0;
                     state.Players[i] = p;
                 }
+                // Explicit round-end signal for clients; revived dead players
+                // emit no individual Respawn events on this path.
+                Emit(state, new GameEvent(GameEvent.MatchReset, 0, 0, state.Tick));
             }
         }
 
@@ -389,10 +393,10 @@ namespace ArenaStrike.Core
 
         private static int GetStepSpeed(int stance, bool sprinting, bool diagonal)
         {
-            if (sprinting) return diagonal ? 20 : GameConfig.SprintSpeedCmPerTick;
-            if (stance == GameConfig.StanceCrouch) return diagonal ? 9 : GameConfig.CrouchSpeedCmPerTick;
-            if (stance == GameConfig.StanceProne) return diagonal ? 5 : GameConfig.ProneSpeedCmPerTick;
-            return diagonal ? 14 : GameConfig.PlayerSpeedCmPerTick;
+            if (sprinting) return diagonal ? GameConfig.DiagonalSprintSpeedCmPerTick : GameConfig.SprintSpeedCmPerTick;
+            if (stance == GameConfig.StanceCrouch) return diagonal ? GameConfig.DiagonalCrouchSpeedCmPerTick : GameConfig.CrouchSpeedCmPerTick;
+            if (stance == GameConfig.StanceProne) return diagonal ? GameConfig.DiagonalProneSpeedCmPerTick : GameConfig.ProneSpeedCmPerTick;
+            return diagonal ? GameConfig.DiagonalPlayerSpeedCmPerTick : GameConfig.PlayerSpeedCmPerTick;
         }
 
         private static void SpawnProjectile(GameState state, int ownerId, int x, int y, int vx, int vy)
