@@ -142,11 +142,15 @@ def main() -> int:
             f"UNEXPECTED: {name}" for name in sorted(actual_names - expected_names)
         )
 
-        for name, (width, height, expected_size, expected_hash) in EXPECTED.items():
-            try:
-                data = archive.read(name)
-            except KeyError:
+        # Read validated ZipInfo entries directly; never extract archive paths to disk.
+        for info in archive.infolist():
+            name = info.filename
+            expected_entry = EXPECTED.get(name)
+            if expected_entry is None:
                 continue
+            width, height, expected_size, expected_hash = expected_entry
+            with archive.open(info, "r") as member:
+                data = member.read()
             if len(data) != expected_size:
                 failures.append(
                     f"SIZE: {name}: expected {expected_size}, got {len(data)}"
