@@ -30,20 +30,22 @@ def contrast_ratio(foreground: str, background: str) -> float:
 
 
 CHECKS = [
-    ("ArenaStrike primary text", "#FFFFFF", "#101820", 4.5),
-    ("ArenaStrike secondary text", "#D8E3E8", "#101820", 4.5),
-    ("ArenaStrike amber A text", "#E39A1B", "#101820", 4.5),
-    ("ArenaStrike amber B text", "#D99A1F", "#101820", 4.5),
-    ("ArenaStrike cyan information text", "#35C7D9", "#101820", 4.5),
-    ("ArenaStrike critical text", "#E25555", "#101820", 4.5),
+    ("ArenaStrike primary text", "#FFFFFF", "#131313", 4.5),
+    ("ArenaStrike secondary text", "#D8D8D8", "#131313", 4.5),
+    ("ArenaStrike amber A text", "#E39A1B", "#131313", 4.5),
+    ("ArenaStrike amber B text", "#D99A1F", "#131313", 4.5),
+    ("ArenaStrike primary text on plum surface", "#FFFFFF", "#26212F", 4.5),
+    ("ArenaStrike amber A on plum surface", "#E39A1B", "#26212F", 4.5),
+    ("ArenaStrike critical text", "#E25555", "#131313", 4.5),
     ("CostOfStaying primary text", "#F1EBDD", "#171717", 4.5),
     ("CostOfStaying secondary text", "#B9A58A", "#171717", 4.5),
     ("CostOfStaying amber A text", "#E39A1B", "#171717", 4.5),
     ("CostOfStaying amber B text", "#D99A1F", "#171717", 4.5),
+    ("CostOfStaying primary text on plum surface", "#FFFFFF", "#251A29", 4.5),
     ("CostOfStaying text on critical surface", "#FFFFFF", "#8A4650", 4.5),
-    ("QARAR charcoal text on amber A fill", "#1A1A1A", "#E39A1B", 4.5),
-    ("QARAR charcoal text on amber B fill", "#1A1A1A", "#D99A1F", 4.5),
-    ("QARAR white text on charcoal", "#FFFFFF", "#1A1A1A", 4.5),
+    ("QARAR charcoal on amber A fill", "#1A1A1A", "#E39A1B", 4.5),
+    ("QARAR charcoal on amber B fill", "#1A1A1A", "#D99A1F", 4.5),
+    ("QARAR white on charcoal", "#FFFFFF", "#1A1A1A", 4.5),
 ]
 
 
