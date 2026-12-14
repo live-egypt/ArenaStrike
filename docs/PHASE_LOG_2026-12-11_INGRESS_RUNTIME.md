@@ -170,3 +170,42 @@ Validation status for this follow-up:
 - **Review gate:** no qualified independent network/security specialist approval is recorded. The repository owner's own review comment is not independent specialist approval.
 - **Coordination gate:** PR #17 remains based on an older main SHA and overlaps the broad workflow changes in PR #25. Reconcile the two branches against current main before merge; no rebase, merge, or workflow remediation was performed in this documentation-only update.
 - **Release status:** production proxy CIDRs and browser Origin allowlist values remain operator inputs; native-client Origin omission is not authentication. Unity/mobile, cross-runtime replay, real-device, load/soak and production ingress deployment gates remain separate and unproven by this PR's CI result.
+
+## 8. اختبار محلي جديد — عيب مسار الرفض + إصلاح (2026-12-13)
+
+### 8.1 الخلاصة
+
+اختبار تشغيل حقيقي (سيرفر فعلي على loopback) كشف عيباً حقيقياً: **العميل المرفوض لأن الساحة ممتلئة لا يستلم إطار الخطأ `{"v":1,"type":"error","msg":"full"} إطلاقاً** — يتلقى RST صفري البايتات. هذا يمنع العميل من التمييز بين "الساحة ممتلئة" و"خطأ شبكة"، ويخالف نية البروتوكول الموثقة في `GameHost.DrainJoins`.
+
+### 8.2 التحقيق (أدلة تشخيصية من نسخة مشغّلة بمسجلات مؤقتة)
+
+1. `TrySend(error full)` نجحت (`ok=True count=1`) وحلقة الإرسال استهلكت الإطار فعلاً (`sendloop got: {"v":1,"type":"error"...`).
+2. رغم ذلك وصل العميل RST مع **0 بايتات**، وسجل السيرفر `WebSocketException: remote party closed... ConnectionResetException` من داخل `ReceiveAsync`.
+3. **السبب الجذري:** `RequestClose()` يلغي `CloseToken` بينما حلقة الاستقبال معلّقة داخل `ReceiveAsync`. إلغاء `ReceiveAsync` المعلّقة على `ManagedWebSocket` **يجهض الاتصال الأساسي فوراً** (سلوك NET.)، فيُرسل RST قبل أن تُرسل حلقة الإرسال الإطار المنتظر.
+
+### 8.3 الإصلاح (إغلاق تدريجي)
+
+- `Connection.RequestDrainClose()`: يكتمل канال الإرسال بعد طابور الإطارات الأخير ثم يُرسل إطار إغلاق نصف (`CloseOutputAsync`)، مع سقوط احتياطي صارم بعد `GameConfig.DrainCloseAbortAfterMs = 5000` حتى لا يحتجز عميل غير مستجيب مقعد الاتصال.
+- `GameHost.DrainJoins` (مسارا الرفض): `RequestClose()` → `RequestDrainClose()`.
+- مسارات أخرى (فائض الحد المعدّل، رسالة أكبر من الحد، انتهاء مهلة hello) تبقى إغلاقاً صارماً عن قصد — لا إطارات خطأ معلّقة فيها.
+
+### 8.4 التحقق (تشغيل حقيقي، وليس تقديرياً)
+
+| الفحص | النتيجة |
+|---|---|
+| `dotnet test -c Release` | **81/81 PASS** (283ms) |
+| `tools/verify-repo.sh` | **VERIFY PASSED** |
+| `tools/smoke-test.sh` × 3 (سيناريو جديد: ملء الساحة 16 ثم رفض العميل 17) | **exit 0 × 3** — `arena-full rejection delivers 'full' error frame` |
+| مسبار التشغيل A (Origin) | hostile → **403**، host بحالة أحرف مختلفة ضمن القائمة → **101**، بدون Origin → **101** |
+| مسبار التشغيل B (السعة) | **16 انضمام + 54 رفضاً وكلها استلمت `error full`** (كانت 0 قبل الإصلاح)، 0 لاعبين شبحيين بعد قطع الكل |
+| مسبار التشغيل C (تلف/حجم) | ثنائي/JSON فاسد/نسخة خاطئة: ناجٍ؛ إطار 8252 بايت: فصل بإطار إغلاق لطيف (`bye`) |
+| مسبار التشغيل D (الإنتاجية) | **30.33 لقطة/ثانية** (مطابق 30Hz)، متوسط 304 بايت/لقطة |
+| نزع الحتمية v4 (عملية مستقلتان، انضمام عند نفس tick=5 في كلتيهما) | **151/151 لقطة متطابقة المحتوى، 0 اختلافات** — مرتان متتاليتان |
+
+### 8.5 تصحيح منهجية نزع الحتمية (درس موثق)
+
+الإصدارات السابقة من النزع قارنت أثراً بلا تثبيت tick الانضمام: اختلاف tick الانضمام (مثلاً 9 مقابل 8) يعني أن تطوّر البوتات قبل الانضمام مختلف قانونياً — فرق طور في زمن الحدث (نظام مفتوح) وليس عدم حتمية في Core. **v4** يعيد تشغيل السيرفر حتى يحدث الانضمام عند نفس tick تماماً في العمليتين، ثم يقارن محتوى اللقطات عند نفس الـ ticks المطلقة: **151/151 بلا اختلاف**. `ArenaStrike.Core` لم يتغير بين الجولتين (`git diff` فارغ)، فلا رجوع في الحتمية.
+
+### 8.6 بند مراجعة بشرية
+
+- **مراجعة أخصائي شبكات/WS:** هل يُفضَّل إرسال رمز إغلاق `EndpointUnavailable (503)` بدل `NormalClosure` لرفض "الساحة ممتلئة" حتى يميز العملاء نوع الرفض من حالة الإغلاق نفسها دون تحليل `msg`؟ (القرار يمس بروتوكول السلك ويحتاج ADR صغيراً.)

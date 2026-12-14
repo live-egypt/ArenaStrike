@@ -139,6 +139,45 @@ def ws_recv(sock, timeout=5):
         fail("WebSocket: server closed the connection")
     return payload.decode()
 
+def raw_ws_recv(sock, timeout=5):
+    """Return (opcode, payload) or None on timeout/reset. Tolerates close frames."""
+    sock.settimeout(timeout)
+    try:
+        hdr = sock.recv(2)
+    except (socket.timeout, ConnectionResetError, OSError):
+        return None
+    if len(hdr) < 2:
+        return None
+    b1, b2 = hdr[0], hdr[1]
+    opcode = b1 & 0x0F
+    length = b2 & 0x7F
+    if length == 126:
+        ext = b""
+        while len(ext) < 2:
+            chunk = sock.recv(2 - len(ext))
+            if not chunk:
+                return None
+            ext += chunk
+        length = struct.unpack(">H", ext)[0]
+    elif length == 127:
+        ext = b""
+        while len(ext) < 8:
+            chunk = sock.recv(8 - len(ext))
+            if not chunk:
+                return None
+            ext += chunk
+        length = struct.unpack(">Q", ext)[0]
+    payload = b""
+    while len(payload) < length:
+        try:
+            chunk = sock.recv(length - len(payload))
+        except (socket.timeout, ConnectionResetError, OSError):
+            return None
+        if not chunk:
+            break
+        payload += chunk
+    return (opcode, payload)
+
 def get_info():
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
     conn.request("GET", "/api/info")
@@ -227,6 +266,60 @@ def main():
         print("SMOKE: bad-name rejection ok")
     finally:
         bad_sock.close()
+
+    # Fill the arena and verify the reject path delivers the "full" error
+    # frame before the close handshake. Regression guard: the reject path
+    # used to cancel a pending ReceiveAsync, hard-aborting the socket and
+    # leaving clients with a bare TCP reset and no error frame.
+    filler_socks = []
+    reject_sock = None
+    try:
+        for i in range(16):
+            s = socket.create_connection((HOST, PORT), timeout=5)
+            ws_handshake(s)
+            ws_send(s, json.dumps({"v": 1, "type": "hello", "name": f"Filler{i}"}))
+            filler_socks.append(s)
+            time.sleep(0.02)
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if get_info().get("players", 0) >= 16:
+                break
+            time.sleep(0.1)
+        if get_info().get("players", 0) < 16:
+            fail(f"Arena did not fill to 16 players: {get_info()}")
+        print("SMOKE: arena filled to 16 players")
+
+        reject_sock = socket.create_connection((HOST, PORT), timeout=5)
+        ws_handshake(reject_sock)
+        ws_send(reject_sock, json.dumps({"v": 1, "type": "hello", "name": "RejectedOne"}))
+        got_full_error = False
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            pkt = raw_ws_recv(reject_sock, timeout=2)
+            if pkt is None:
+                break
+            opcode, payload = pkt
+            if opcode == 0x1 and b'"full"' in payload:
+                got_full_error = True
+                break
+            if opcode == 0x8:
+                break
+        if not got_full_error:
+            fail("Rejected join did not receive the 'full' error frame before close")
+        print("SMOKE: arena-full rejection delivers 'full' error frame")
+    finally:
+        for s in filler_socks:
+            try:
+                s.close()
+            except OSError:
+                pass
+        if reject_sock is not None:
+            reject_sock.close()
+    # Fillers disconnecting must leave no ghost players behind.
+    time.sleep(0.5)
+    if get_info().get("players", 0) != 0:
+        fail(f"Disconnected fillers left ghost players: {get_info()}")
+    print("SMOKE: filler disconnect leaves no ghost players")
 
     # Verify rate limit (>60 inputs/sec) disconnects flooder
     flood_sock = socket.create_connection((HOST, PORT), timeout=5)
