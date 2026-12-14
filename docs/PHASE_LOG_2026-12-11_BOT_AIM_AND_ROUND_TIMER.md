@@ -251,3 +251,36 @@ that deterministic Core tests cannot see:
 - Current `main` at inspection: `4696443740b395a569613226456a4a460edf2bce`.
 - PR #14 head: `7c5667ac039c4da680857bab6ae0cd4c5350e682`; compare against current main reports **diverged**, 42 commits ahead / 23 behind, merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`.
 - This branch must not be merged against the old merge base. Reconcile with current main, inspect conflicts and rerun all exact-head checks before any merge decision. No automatic rebase/update was attempted because the branch contains substantial simulation changes and may conflict with intervening integration work.
+
+## Full-lifecycle E2E against the live server — 2026-12-12
+
+A rebuilt external harness (27 checks) ran every AGENTS.md connection-lifecycle
+gate against the real server process (Kestrel, `127.0.0.1:8080`), covering
+scenarios the deterministic Core suite cannot see:
+
+- Session lifecycle (Phase A, 15 checks): handshake, welcome id, bot spawn for
+  humans, spawn placement legality, 61 inputs/s flood -> flooder dropped
+  (design), server survives, silent-idle client survives > 5 s (ADR-017 fix),
+  rejoin, measured tick cadence 30.3/s over 10 s, live fire -> ammo 12->11,
+  reload -> mag restored.
+- Adversarial protocol paths (Phase B, 9 checks): ping -> pong echoes the
+  requested tick; unknown message types and malformed JSON are ignored with the
+  connection intact; input sent before join is ignored and hello still works;
+  duplicate hello after join is ignored; oversized hello (332 B > 256 B limit)
+  is dropped; a slow reader (reading stopped for 6 s) survives via the
+  bounded-channel DropOldest backpressure policy (tick keeps advancing, no
+  stall of the tick loop); a 6-cycle reconnect storm (abrupt `Abort()` closes)
+  leaves the server and existing clients fully alive.
+- Live reset observation (Phase C): `GameEvent.RoundReset` observed at tick
+  5400 (timer path) with all kill/death scores wiped. The score-limit path is
+  unit-tested but was not observed live this run: the timer wipes scores every
+  180 s before bots typically reach `MatchScoreLimit` (15).
+- Server log audit: all 20 warnings are `ManagedWebSocket.ThrowEOFUnexpected`
+  from our own abrupt storm aborts — no unexpected server-side exceptions.
+- One initial FAIL (`ping-pong-echo`) was a harness assertion bug (searched
+  for a quoted tick in the pong JSON); the server's pong echoed the requested
+  tick correctly. Fixed in the harness; final result 27/27 PASS.
+
+Environment note: this sandbox lost `.dotnet` between sessions; the SDK was
+reinstalled at 10.0.404 per `global.json` and the suite re-verified: `dotnet
+test` 78/78 PASS, `tools/verify-repo.sh` PASS, `tools/smoke-test.sh` PASS.
