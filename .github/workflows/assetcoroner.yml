@@ -1,0 +1,43 @@
+name: AssetCoroner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'UnityClient/Assets/**'
+      - 'UnityClient/ProjectSettings/**'
+      - '.github/assetcoroner.yml'
+      - '.github/workflows/assetcoroner.yml'
+  pull_request:
+    paths:
+      - 'UnityClient/Assets/**'
+      - 'UnityClient/ProjectSettings/**'
+      - '.github/assetcoroner.yml'
+      - '.github/workflows/assetcoroner.yml'
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  assetcoroner:
+    name: Binary asset audit and Unity reference scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          lfs: true
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: AssetCoroner
+        uses: vectorcmdr/AssetCoroner@8cb7b0bacf19913dc65faed7cf7c2accf6865bed # v1.0.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
