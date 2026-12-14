@@ -20,7 +20,7 @@
 
 ## External research applied
 - Android adaptive icons require separate foreground and background layers; themed icon support can use a monochromatic layer.
-- Current Apple icon guidance uses unmasked square artwork and supports default, dark, clear and tinted appearance variants. A pre-rounded flattened PNG cannot be treated as the full layered source.
+- Apple HIG supports non-layered bitmap PNGs and layered Icon Composer files. The system masks square icon edges and supports default/dark/clear/tinted appearances; layered artwork gives finer control. These supplied opaque, pre-rounded PNGs are not layered masters, so do not call them native-ready without a masking/edge test.
 - WCAG 2.2 AA normal text contrast target is 4.5:1; selected palette pairs are tested by the local checker.
 - Noto Sans and Noto Sans Arabic are upstream OFL 1.1 families suitable for commercial embedding/redistribution when license notices and OFL conditions are preserved.
 
