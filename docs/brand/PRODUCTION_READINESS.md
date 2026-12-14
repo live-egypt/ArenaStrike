@@ -51,6 +51,6 @@ The source PDF specifies no typeface. Noto Sans (Latin) and Noto Sans Arabic are
 
 ## Verification
 ```bash
-python tools/brand/verify_brand_assets.py docs/brand/source/QARAR_Full_Brand_Kit.zip
+python tools/brand/verify_brand_assets.py
 python tools/brand/check_brand_contrast.py
 ```
