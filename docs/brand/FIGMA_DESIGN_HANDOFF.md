@@ -14,7 +14,7 @@ Created 2026-12-14 as an editable design file. It is a working design foundation
 ## Design foundations
 - 3 variable collections: Brand Color Primitives, Spacing, Radius.
 - 25 variables: 13 color tokens, 7 spacing tokens, 5 radius tokens.
-- 3 editable component primitives: Primary, Secondary and Critical action buttons.
+- 7 editable component primitives: Primary, Secondary and Critical buttons, Default text field, Resource card, Ready badge and Confirmation dialog.
 - 6 editable screen concepts: ArenaStrike HUD / main menu / match lobby; CostOfStaying decision / main menu / status-inventory.
 - Latin and Arabic text were rendered with Figma-available Noto Sans and Noto Sans Arabic styles for exploration. These remain the first-pass font pair pending target-runtime shaping, fallback, version and redistribution review.
 
