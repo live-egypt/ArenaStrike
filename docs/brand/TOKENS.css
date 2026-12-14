@@ -1,0 +1,31 @@
+/* ArenaStrike — source-aligned reference tokens. Not yet wired into runtime UI. */
+:root {
+  --qarar-charcoal: #1A1A1A;
+  --qarar-amber-primary: #E39A1B;
+  --qarar-amber-alternate: #D99A1F;
+  --qarar-white: #FFFFFF;
+  --qarar-black: #000000;
+
+  --arenastrike-canvas: #131313;
+  --arenastrike-surface-plum: #26212F;
+  --arenastrike-text-primary: #FFFFFF;
+  --arenastrike-text-secondary: #D8D8D8;
+  --arenastrike-accent: #E39A1B;
+  --arenastrike-accent-alternate: #D99A1F;
+  --arenastrike-critical: #E25555;
+  --arenastrike-critical-text: #FFFFFF;
+
+  --font-latin: "Noto Sans", sans-serif;
+  --font-arabic: "Noto Sans Arabic", sans-serif;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
