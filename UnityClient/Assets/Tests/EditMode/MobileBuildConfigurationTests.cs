@@ -1,6 +1,7 @@
 using ArenaStrike.Client.Editor;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 
 namespace ArenaStrike.Client.Tests
