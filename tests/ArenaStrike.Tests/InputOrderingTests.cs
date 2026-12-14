@@ -162,7 +162,7 @@ namespace ArenaStrike.Tests
                 idsB[i] = ids[GameConfig.MaxPlayers - 1 - i];
             }
 
-            Simulation.Step(stateA, inputsA, idsA, GameConfig.MaxPlayers);
+            Simulation.Step(stateA, inputsA, ids, GameConfig.MaxPlayers);
             Simulation.Step(stateB, inputsB, idsB, GameConfig.MaxPlayers);
 
             Assert.That(Wire.EncodeSnapshot(stateB), Is.EqualTo(Wire.EncodeSnapshot(stateA)));
