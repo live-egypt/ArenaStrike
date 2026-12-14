@@ -29,19 +29,21 @@ The match timer used `state.Tick >= GameConfig.MatchDurationTicks`. `GameState.T
 
 - **PASS:** source-level review confirms the tick remains monotonic and the time predicate is boundary-based.
 - **NOT RUN:** local .NET build and NUnit tests in this execution environment.
+- **NOT VERIFIED:** TDD red phase; the regression test was added after the implementation change, and no pre-fix failing run was captured. Do not treat the test as a completed red-green cycle.
 - **PENDING:** exact-head GitHub Actions .NET CI, invariants and smoke tests.
 - **NOT RUN:** Unity/IL2CPP cross-runtime deterministic replay.
 - **NOT RUN:** specialist simulation review.
 
 ## Risks and constraints
 
-- The duration remains anchored to simulation tick zero and repeats every `MatchDurationTicks`; this is intentional for the current single-tick, single-match simulation model.
-- A future pause/resume or independently started match lifecycle would require an explicit deterministic match-start tick/state and a protocol/replay design review.
+- This preserves the earlier PR #14 behavior: timeout is evaluated at global simulation tick multiples of `MatchDurationTicks`; a score-triggered reset does not restart that timer.
+- The product rule does not yet explicitly state whether the 180-second clock is global or restarts after every score reset. If per-round timing is intended, the Core state needs a deterministic round-start tick carried through `CopyFrom`, snapshots and replay; the current v1 protocol is documented as frozen. Treat that as a separate design decision, not an incidental fix.
+- Pause/resume or independently started match lifecycle would likewise require explicit deterministic timer state and protocol/replay review.
 - No changes were made to authority boundaries, networking, dependencies, secrets, infrastructure, merge state or release configuration.
 
 ## Acceptance criteria
 
-- Match reset occurs at each full duration boundary, not on every tick after the first boundary.
+- Match reset occurs at each global full-duration tick boundary, not on every tick after the first boundary; score-reset timer restart semantics remain an explicit open design question.
 - Score-triggered reset behavior remains unchanged.
 - .NET tests, repository invariants and real-server smoke pass on the exact PR head.
 - Cross-runtime replay and qualified specialist review remain required before release readiness.
