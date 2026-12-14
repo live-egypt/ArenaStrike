@@ -2,38 +2,45 @@
 
 ```mermaid
 flowchart TD
- A[QARAR ZIP source] --> B[Extract 14 original files]
- B --> C[SHA-256, size and dimensions]
- C -->|Pass| D[Verified source archive]
- C -->|Fail| X[Block release and report]
- D --> E[Logo and icon usage review]
- E --> F[Resolve amber roles and licensed typeface]
- F --> G[Design tokens and component library]
- G --> H[Product-specific screens and marketing]
- H --> I[Android / iOS / Unity / Web exports]
- I --> J[RTL, contrast, device and runtime QA]
- J --> K[Design and engineering review]
- K -->|Approved| L[Integrate and release]
- K -->|Changes| G
+ A[Original QARAR ZIP] --> B[Archive hash + 14 file checks]
+ B -->|Pass| C[Source manifest locked]
+ B -->|Fail| X[Stop / report mismatch]
+ C --> D[Studio + product identity]
+ D --> E[Color + type decisions]
+ E --> F[Tokens + reusable components]
+ F --> G[Product screen families]
+ G --> H[Android / iOS / Unity / Web exports]
+ H --> I[Contrast, RTL, masks, device QA]
+ I --> J[Runtime integration]
+ J --> K[CI + design review]
+ K -->|Pass| L[Production release]
+ K -->|Fail| F
 ```
 
-## Workstreams
-1. Source control: preserve originals, checksums, provenance and usage rights.
-2. Identity: studio/product lockups, logo variants, safe area and minimum-size tests.
-3. Color and type: resolve source amber variants; select licensed Arabic/Latin family; document semantic tokens.
-4. Design system: spacing, grids, typography, components, variants, interaction states and RTL behavior.
-5. Product UI: apply independently to each game's menus, HUD, dialogs, loading and settings.
-6. Platform exports: Android adaptive layers and monochrome icon; iOS icon catalog for target Xcode; Unity import settings; web favicons/social cards.
-7. Marketing: store listing art, screenshots from real gameplay, social templates and website.
-8. QA: contrast, small-size legibility, localization, reduced motion, device screenshots and runtime builds.
-9. Governance: PR review, CI, source licensing and release evidence.
+## Execution workstreams
+1. Source: preserve the original archive, verify every file, keep provenance and license evidence.
+2. Identity: QARAR parent mark plus independent product marks; enforce clear space and no-distortion rules.
+3. Foundations: color, typography, spacing, radius, iconography, grid, motion and accessibility tokens.
+4. Components: button, input, card, navigation, dialog, toast, badge, loading, empty, error and focus states.
+5. Product design: game menus, lobby, HUD, inventory, decision flows, results, settings and onboarding.
+6. Platform assets: Android adaptive foreground/background/monochrome; Apple unmasked layered AppIcon variants; Unity import presets; web/social exports.
+7. Marketing: real store captures, feature graphics, website and social templates.
+8. QA: contrast, small-size legibility, RTL, dynamic text, reduced motion, launcher masks and actual device/runtime screenshots.
+9. Governance: source hash, export provenance, rights, reviewed PR, CI evidence and release notes.
+
+## Current checkpoint
+- Source archive: verified in current execution workspace; not yet committed to GitHub.
+- Figma: editable 3-page system with 25 variables, 3 action components and 2 concept screens.
+- Contrast: 11/11 selected pairs pass the 4.5:1 baseline.
+- Runtime/platform export: not yet integrated or validated.
 
 ## Release gates
-- G0 source hashes and dimensions match.
-- G1 identity usage, amber roles and font licensing approved.
-- G2 components, RTL and accessibility measurements complete.
-- G3 actual product screens and store/web assets complete.
-- G4 Android/iOS/Unity/Web exports validated on target toolchains.
-- G5 human design/engineering approval and CI green.
+- G0 source verified and committed.
+- G1 identity and palette decisions recorded.
+- G2 typography license and runtime rendering approved.
+- G3 components and product screens complete.
+- G4 platform assets validated by native toolchains.
+- G5 runtime integration and device evidence complete.
+- G6 design/engineering review, CI green and release approval.
 
-No gate is complete based only on documentation. Missing source binaries, screenshots, validation reports or approvals are blockers. Do not auto-merge.
+A documentation or Figma concept is not evidence that runtime integration is complete. Missing binary source files, screenshots, native validator output or device tests block release.
