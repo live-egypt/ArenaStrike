@@ -432,3 +432,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## 2026-12-14 — Unity release cache hardening (PR #40)
+
+- Implemented on `security/unity-release-cache-hardening`: all three Unity Library cache steps are skipped for version-tag release builds; all three checkout steps disable persisted credentials.
+- Scope is deliberately limited to the six Unity-workflow findings confirmed by zizmor on PR #15. Normal PR, main-push, scheduled and manual runs retain the existing cache behavior.
+- PR #40 remains DRAFT. Exact-head YAML/Policy Gate, zizmor, Unity Editor, Android IL2CPP and iOS export results are **NOT RUN / NOT RETURNED** at the latest check; do not mark this remediation accepted until CI reports on the final PR head.
+- Remaining P0 security work: Appknox `workflow_run` trigger threat-model/remediation, unpinned action references, excessive workflow permissions, and credential persistence in other workflows. Do not suppress zizmor or bulk-apply unsafe fixes.
+- No merge, release, deployment, secrets change or infrastructure change was performed.
