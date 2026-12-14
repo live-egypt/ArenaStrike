@@ -32,14 +32,17 @@ def contrast_ratio(foreground: str, background: str) -> float:
 CHECKS = [
     ("ArenaStrike primary text", "#FFFFFF", "#101820", 4.5),
     ("ArenaStrike secondary text", "#D8E3E8", "#101820", 4.5),
-    ("ArenaStrike amber accent text", "#E39A1B", "#101820", 4.5),
+    ("ArenaStrike amber A text", "#E39A1B", "#101820", 4.5),
+    ("ArenaStrike amber B text", "#D99A1F", "#101820", 4.5),
     ("ArenaStrike cyan information text", "#35C7D9", "#101820", 4.5),
     ("ArenaStrike critical text", "#E25555", "#101820", 4.5),
     ("CostOfStaying primary text", "#F1EBDD", "#171717", 4.5),
     ("CostOfStaying secondary text", "#B9A58A", "#171717", 4.5),
-    ("CostOfStaying amber accent text", "#E39A1B", "#171717", 4.5),
+    ("CostOfStaying amber A text", "#E39A1B", "#171717", 4.5),
+    ("CostOfStaying amber B text", "#D99A1F", "#171717", 4.5),
     ("CostOfStaying text on critical surface", "#FFFFFF", "#8A4650", 4.5),
-    ("QARAR charcoal text on amber fill", "#1A1A1A", "#E39A1B", 4.5),
+    ("QARAR charcoal text on amber A fill", "#1A1A1A", "#E39A1B", 4.5),
+    ("QARAR charcoal text on amber B fill", "#1A1A1A", "#D99A1F", 4.5),
     ("QARAR white text on charcoal", "#FFFFFF", "#1A1A1A", 4.5),
 ]
 
