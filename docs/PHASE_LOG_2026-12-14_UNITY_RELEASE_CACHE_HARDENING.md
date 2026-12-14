@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-14  
 **Repository:** `live-egypt/ArenaStrike`  
-**Base:** `main` at `4696443740b395a569613226456a4a460edf2bce`  
+**Base:** `main` at `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` (PR creation base SHA)  
 **Branch:** `security/unity-release-cache-hardening`  
 **Implementation commit:** `0bd6b69b2b00d06bc147f400b5fe9a16d1662b3a`
 
