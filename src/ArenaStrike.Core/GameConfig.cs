@@ -17,7 +17,8 @@ namespace ArenaStrike.Core
         public const int TickRate = 30; // ticks per second
         public const int MaxPlayers = 16;
         public const int MaxProjectiles = 64;
-        public const int MaxEventsPerTick = 16;
+        // Worst tick: MaxPlayers respawns (step 1) + MaxPlayers kills (step 2).
+        public const int MaxEventsPerTick = 2 * MaxPlayers;
 
         // Arena, in centimetres. 4000 x 3000 cm = 40m x 30m.
         public const int ArenaWidthCm = 4000;
@@ -36,6 +37,12 @@ namespace ArenaStrike.Core
         public const int SprintSpeedCmPerTick = 28;
         public const int CrouchSpeedCmPerTick = 13;
         public const int ProneSpeedCmPerTick = 7;
+        // Diagonal equivalents: integer approximations of speed / sqrt(2) so the
+        // Euclidean diagonal speed matches the same gait's straight-line speed.
+        public const int DiagonalSprintSpeedCmPerTick = 20;  // 28 / sqrt(2) ~= 19.8
+        public const int DiagonalPlayerSpeedCmPerTick = 14;  // 20 / sqrt(2) ~= 14.1
+        public const int DiagonalCrouchSpeedCmPerTick = 9;   // 13 / sqrt(2) ~= 9.2
+        public const int DiagonalProneSpeedCmPerTick = 5;    // 7 / sqrt(2) ~= 4.9
         public const int MaxStamina = 100;
         public const int LeanOffsetCm = 35;
         public const int PlayerMaxHealth = 5;
@@ -52,6 +59,7 @@ namespace ArenaStrike.Core
         // Projectiles
         public const int ProjectileRadiusCm = 12;
         public const int ProjectileSpeedCmPerTick = 50; // 1500 cm/s
+        public const int DiagonalProjectileSpeedCmPerTick = 35; // 50 / sqrt(2) ~= 35.4
         public const int ProjectileLifeTicks = 120; // 4 s
 
         // Client prediction

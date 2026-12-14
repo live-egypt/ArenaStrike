@@ -11,6 +11,9 @@ namespace ArenaStrike.Core
     {
         public const int Kill = 1;
         public const int Respawn = 2;
+        // Global match-level event: PlayerId = 0 (never a valid player id,
+        // ids start at 1); OtherId is unused.
+        public const int MatchReset = 3;
 
         public int Type;
         public int PlayerId;
