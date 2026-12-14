@@ -18,7 +18,7 @@
 - End-to-end production flow in [WORKFLOW.md](WORKFLOW.md).
 - Editable design foundation and initial screen concepts in [FIGMA_DESIGN_HANDOFF.md](FIGMA_DESIGN_HANDOFF.md).
 - Measured baseline contrast table in [CONTRAST_AUDIT.md](CONTRAST_AUDIT.md).
-- ZIP-or-directory source verifier in `tools/brand/verify_brand_assets.py`.
+- fixed-path ZIP source verifier in `tools/brand/verify_brand_assets.py`.
 - Deterministic contrast checker in `tools/brand/check_brand_contrast.py`.
 - CI workflow in `.github/workflows/brand-asset-verification.yml`.
 
