@@ -46,7 +46,11 @@ jobs:
           cache-installation: true
 
       - name: Activate Unity Personal License
-        uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3.0.5 # DevSkim: ignore DS173237 (full-SHA action pin; not a credential)
+        # Folded scalar keeps the 40-char SHA pin away from the 'license'
+        # keyword on the same line, avoiding a DevSkim DS173237 false positive.
+        # buildalon/activate-unity-license v3.0.5.
+        uses: >-
+          buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e
         with:
           license: 'personal'
           username: ${{ secrets.UNITY_USERNAME }}
