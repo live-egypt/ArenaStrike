@@ -1,40 +1,48 @@
 # ArenaStrike — Brand Research and Decisions
 
-**Research snapshot:** 2026-12-14. This is a design decision record, not legal advice or trademark clearance.
+**Research snapshot:** 2026-12-14. Design research and technical guidance, not trademark clearance or legal advice.
 
 ## Primary references
-- Apple HIG — Branding: https://developer.apple.com/design/human-interface-guidelines/branding
-- Apple HIG — App icons: https://developer.apple.com/design/human-interface-guidelines/app-icons/
+- Apple Human Interface Guidelines — App icons: https://developer.apple.com/design/human-interface-guidelines/app-icons/
+- Android Developers — Adaptive icons: https://developer.android.com/develop/ui/compose/system/icon_design_adaptive
 - W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
-- Android adaptive icon guidance: https://developer.android.com/develop/ui/views/launch/icon_design_adaptive
-- Google Play store listing assets: https://support.google.com/googleplay/android-developer/answer/9866151
-- Unity asset import manual: https://docs.unity3d.com/Manual/ImportingAssets.html
+- Noto Arabic upstream project and SIL OFL 1.1: https://github.com/notofonts/arabic
+- Noto Sans metadata: https://github.com/google/fonts/tree/main/ofl/notosans
+- Unity Manual — Importing assets: https://docs.unity3d.com/Manual/ImportingAssets.html
+- Google Play — Store listing assets: https://support.google.com/googleplay/android-developer/answer/9866151
 
-## Findings applied
-- Branding should be recognizable but must not displace product content; apply brand color selectively and retain familiar platform patterns.
-- App icons need clear silhouettes across sizes and appearances; maintain vector masters where source files permit.
-- Contrast and non-color state cues are measurable acceptance requirements, not subjective sign-off.
-- Android/iOS icon packaging is platform-specific; one square PNG is not a complete release deliverable.
-- Unity import settings, compression and platform overrides affect memory, load time and quality.
+## Source-derived findings
+- QARAR is the umbrella studio; the two products remain distinct.
+- ArenaStrike is a fast competitive arena shooter; its supplied symbol is lightning/crosshair.
+- Source palette: charcoal `#1A1A1A`, amber values `#E39A1B` and `#D99A1F`, white and black.
+- Source logo clear space is the height of the Q mark. Do not stretch, recolor, bevel or alter the tagline.
+- App icons are described as rounded-square ready and must not contain added text. Actual files are opaque RGB PNGs, not transparent.
+
+## External research applied
+- Android adaptive icons require separate foreground and background layers; themed icon support can use a monochromatic layer.
+- Current Apple icon guidance uses unmasked square artwork and supports default, dark, clear and tinted appearance variants. A pre-rounded flattened PNG cannot be treated as the full layered source.
+- WCAG 2.2 AA normal text contrast target is 4.5:1; selected palette pairs are tested by the local checker.
+- Noto Sans and Noto Sans Arabic are upstream OFL 1.1 families suitable for commercial embedding/redistribution when license notices and OFL conditions are preserved.
 
 ## Decisions
 | ID | Decision | Status | Rationale |
 |---|---|---|---|
-| BR-01 | QARAR is studio layer; product identities remain separate | Adopted from supplied kit | Independent recognition and distribution |
-| BR-02 | Preserve product motif: lightning / crosshair | Source-derived | Avoid speculative redesign |
-| BR-03 | Dark-first canvas with restrained amber | Proposed | Validate against original artwork |
-| BR-04 | Product tokens stay separate from studio tokens | Adopted design rule | Prevent palette drift |
-| BR-05 | Require measured WCAG contrast and non-color cues | Adopted | Verifiable accessibility |
-| BR-06 | No integration until source bytes and rights evidence exist | Release gate | Manifest alone is insufficient |
-| BR-07 | Do not fabricate store screenshots/key art from logos | Adopted | Prevent misleading representation |
+| BR-01 | QARAR is studio layer; product marks remain independent | Adopted from source | Correct product separation |
+| BR-02 | Preserve supplied lightning / crosshair motif | Adopted from source | Avoid speculative logo redesign |
+| BR-03 | Use `#E39A1B` as primary working amber and retain `#D99A1F` as alternate | Adopted for design pass; PDF lists both without semantic assignment | Deterministic implementation while preserving source values |
+| BR-04 | Product palette tokens remain separate from studio palette | Adopted | Prevent brand drift |
+| BR-05 | Noto Sans + Noto Sans Arabic for first UI pass | Adopted candidate; runtime approval pending | Broad Arabic/Latin coverage and OFL 1.1 |
+| BR-06 | 11 baseline foreground/background pairs must pass 4.5:1 | Implemented and locally tested | Measurable accessibility gate |
+| BR-07 | No native icon integration from flattened RGB source alone | Adopted | Android/iOS require platform-specific source layers |
+| BR-08 | No fabricated store screenshots or gameplay claims | Adopted | Accuracy and trust |
 
-## Open decisions and blockers
-- Confirm original PNG/PDF bytes and compare each checksum with the manifest.
-- Resolve or explicitly preserve the two amber values using primary source evidence.
-- Confirm commercial usage and trademark status for QARAR and both product marks.
-- Select font family and verify Arabic/Latin coverage and license.
-- Confirm target Android API, iOS and Xcode versions before generating platform catalogs.
-- Obtain actual gameplay screenshots/capture before store art production.
+## Open production gates
+- Commit original ZIP unchanged to `docs/brand/source/` in this repository.
+- Import source assets into Figma and replace editable text placeholders with original artwork.
+- Confirm commercial/trademark rights for QARAR and both product marks.
+- Test font rendering in actual Unity/application runtime and preserve OFL notices.
+- Produce Android/iOS native icon layers from editable masters or obtain original layered files.
+- Complete product screen families and verify with actual gameplay/runtime captures.
 
 ## Change control
-Changes to product name, symbol, studio/product relationship, canonical palette or typography require a recorded decision and updated asset manifest. Use a dedicated branch and PR; no direct main edits, auto-merge or release from this design task.
+Changes to product name, symbol, studio/product relationship, canonical palette or type family require a recorded decision, updated Figma tokens and updated asset manifest. Use the existing brand PR chain; no direct main edits or auto-merge.
