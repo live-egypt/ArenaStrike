@@ -107,9 +107,7 @@ def png_metadata(data: bytes) -> tuple[int, int, int, int] | None:
     return width, height, data[24], data[25]
 
 
-def read_asset(
-    root: Path, archive: zipfile.ZipFile | None, name: str
-) -> bytes | None:
+def read_asset(root: Path, archive: zipfile.ZipFile | None, name: str) -> bytes | None:
     """Read one expected file from the fixed source archive or directory."""
     if archive is not None:
         try:
