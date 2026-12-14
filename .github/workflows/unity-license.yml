@@ -50,7 +50,8 @@ jobs:
         with:
           license: 'personal'
           username: ${{ secrets.UNITY_USERNAME }}
-          password: ${{ secrets.UNITY_PASSWORD }}
+          # Value is read from GitHub Actions secrets at runtime, never stored in source.
+          password: ${{ secrets.UNITY_PASSWORD }} # devskim: ignore DS173237
 
       - name: Verify Unity Editor Initialization
         uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4
