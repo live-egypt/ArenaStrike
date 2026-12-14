@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check selected brand foreground/background pairs against WCAG thresholds."""
+
 from __future__ import annotations
 
 
@@ -17,11 +18,7 @@ def luminance(color: str) -> float:
     red = int(raw[0:2], 16)
     green = int(raw[2:4], 16)
     blue = int(raw[4:6], 16)
-    return (
-        0.2126 * linearize(red)
-        + 0.7152 * linearize(green)
-        + 0.0722 * linearize(blue)
-    )
+    return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)
 
 
 def contrast_ratio(foreground: str, background: str) -> float:
@@ -52,10 +49,7 @@ def main() -> int:
         actual = contrast_ratio(foreground, background)
         passed = actual >= minimum
         status = "PASS" if passed else "FAIL"
-        print(
-            f"{status} | {label} | {actual:.2f}:1 "
-            f"(minimum {minimum:.1f}:1)"
-        )
+        print(f"{status} | {label} | {actual:.2f}:1 (minimum {minimum:.1f}:1)")
         failures += not passed
     passed_count = len(CHECKS) - failures
     print(f"SUMMARY | {passed_count}/{len(CHECKS)} contrast checks passed")
