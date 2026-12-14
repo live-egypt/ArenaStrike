@@ -64,3 +64,11 @@ Official references:
 - Apple — Creating your app icon using Icon Composer: https://developer.apple.com/documentation/Xcode/creating-your-app-icon-using-icon-composer
 - Apple Icon Composer availability: https://developer.apple.com/icon-composer/
 - Android Developers — Adaptive icons: https://developer.android.com/develop/ui/compose/system/icon_design_adaptive
+
+## Source artwork color audit — 2026-12-14
+A visual and dominant-color inspection was performed on all 13 supplied PNG assets, not just the PDF palette table. The source images consistently use near-black/charcoal, white, amber-gold and a dark plum accent in the two product app icons.
+
+- ArenaStrike: dark artwork centers on near-black `#131313`; the light app icon contains a dark plum field sampled around `#26212F`; gold remains governed by the source profile's `#E39A1B` / `#D99A1F` values. The earlier cyan `#35C7D9` was an unsupported exploratory addition and is deprecated.
+- CostOfStaying: dark logo artwork centers on `#171717`; the light app icon contains a dark plum field sampled around `#251A29`; gold and white remain the primary source colors. The warm secondary text token is a UI extension, not a source-profile color.
+- Pixel-sampled values are design references, not a claim that the PDF formally names those HEX values. Keep original assets immutable.
+- This palette alignment supersedes the first Figma exploration palette. Refresh the Figma color variables and screen boards before calling the visual handoff production-final.
