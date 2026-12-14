@@ -37,7 +37,7 @@ The supplied QARAR profile lists two amber values in one cell but does not defin
 
 ## Accessibility baseline
 - Contrast checker: `python tools/brand/check_brand_contrast.py`.
-- 11 selected baseline pairs currently pass 4.5:1 normal-text contrast.
+- 14 selected baseline pairs currently pass 4.5:1 normal-text contrast.
 - Do not use CostOfStaying critical color `#8A4650` as text on `#171717`; its measured contrast is 2.62:1. Use it as a surface with white or paper text.
 - Do not use white text on amber fill; use charcoal text.
 - Color is never the sole signal for status, team, selection or consequence.
