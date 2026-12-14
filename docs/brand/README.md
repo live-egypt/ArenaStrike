@@ -25,6 +25,10 @@ It contains 13 PNG files and an 8-page PDF profile. See:
 - [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) — verified checkpoint and blockers.
 - [SOURCE_ARCHIVE_UPLOAD.md](SOURCE_ARCHIVE_UPLOAD.md) — exact binary transfer path.
 
+- [BRAND_HANDOFF_AR.md](BRAND_HANDOFF_AR.md) — Arabic brand handoff.
+- [PRODUCT_BRAND_NOTES.md](PRODUCT_BRAND_NOTES.md) — product-specific brand notes.
+- [RELEASE_AND_ASSET_WORKFLOW.md](RELEASE_AND_ASSET_WORKFLOW.md) — asset release workflow.
+
 ## Important status
 The archive and its 14 entries were verified in the current execution workspace, but the original binary ZIP is **not yet committed to this repository**. Do not treat this directory as containing the production images until the ZIP is uploaded unchanged and the verifier passes. Do not redraw or recreate the supplied marks from screenshots.
 
