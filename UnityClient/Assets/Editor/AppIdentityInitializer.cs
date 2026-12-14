@@ -51,7 +51,11 @@ namespace ArenaStrike.Client.Editor
             ApplyLegacyIcons(NamedBuildTarget.iOS, legacy);
 
             if (!TryApplyAdaptiveIcons(foreground, background))
-                Debug.Log("[ArenaStrike] Adaptive icon assignment waits for Android Build Support.");
+            {
+                if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android)
+                    throw new InvalidOperationException("Android is the active build target, but Unity did not expose adaptive icon slots.");
+                Debug.Log("[ArenaStrike] Adaptive icon assignment is deferred until Android is the active build target."); 
+            }
         }
 
         private static string Absolute(string path)
@@ -158,6 +162,7 @@ namespace ArenaStrike.Client.Editor
         // Reflection keeps lightweight Editor tests compilable without the Android module.
         private static bool TryApplyAdaptiveIcons(Texture2D foreground, Texture2D background)
         {
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) return false;
             Type kinds = Type.GetType("UnityEditor.Android.AndroidPlatformIconKind, UnityEditor.Android.Extensions");
             FieldInfo adaptive = kinds == null ? null : kinds.GetField("Adaptive", BindingFlags.Public | BindingFlags.Static);
             if (adaptive == null) return false;
