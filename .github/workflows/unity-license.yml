@@ -1,4 +1,4 @@
-name: Unity Personal License Activation
+name: Unity Cloud License Activation
 
 on:
   workflow_dispatch:
@@ -8,7 +8,6 @@ on:
     paths:
       - .github/workflows/unity-license.yml
       - UnityClient/Packages/manifest.json
-      - UnityClient/ProjectSettings/ProjectVersion.txt
       - UnityClient/Assets/**/*.cs
       - UnityClient/Assets/**/*.asmdef
       - src/ArenaStrike.Core/**
@@ -20,8 +19,8 @@ permissions:
 
 jobs:
   verify-license:
-    name: Verify Unity Personal License Activation
-    runs-on: ubuntu-24.04
+    name: Verify Unity Setup & License
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout repository
@@ -33,34 +32,29 @@ jobs:
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-version: "10.0.404"
+          dotnet-version: '10.0.404'
 
       - name: Build shared ArenaStrike.Core assembly for Unity
         run: dotnet build src/ArenaStrike.Core/ArenaStrike.Core.csproj -c Release -o UnityClient/Assets/Plugins --nologo
 
       - name: Unity Setup
-        id: setup
-        uses: RageAgainstThePixel/unity-setup@88fa912bdb15607f06063a4a3469e4b15024018c # v3.0.8
+        uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a # v3.0.8
         with:
+          version-file: None
           unity-version: '6000.3.30f1'
-          version-file: 'UnityClient/ProjectSettings/ProjectVersion.txt'
-          build-targets: 'Android'
-          cache-installation: 'true'
+          modules: 'None'
+          cache-installation: true
 
       - name: Activate Unity Personal License
-        uses: RageAgainstThePixel/activate-unity-license@119f8c94f82045fe9f14b10649a71578bc8c79d9 # v3.0.5 # devskim: ignore DS117838 (full-SHA action pin; 'license' is the action name, not a credential)
+        uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3.0.5
         with:
           license: 'personal'
-          username: ${{ secrets.UNITY_USERNAME || secrets.UNITY_EMAIL }}
+          username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - name: Verify Unity Editor initialization
-        env:
-          UNITY_EDITOR_PATH: ${{ steps.setup.outputs.unity-editor-path }}
-        shell: bash
-        run: |
-          if [[ -z "$UNITY_EDITOR_PATH" ]]; then
-            echo "::error::Unity editor path output was empty; cannot verify initialization."
-            exit 1
-          fi
-          "$UNITY_EDITOR_PATH" -batchmode -quit -nographics -logFile - | tail -n 40
+      - name: Verify Unity Editor Initialization
+        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4.0.4
+        with:
+          project-path: UnityClient
+          log-name: 'unity-init-check'
+          args: '-quit -batchmode -nographics'
