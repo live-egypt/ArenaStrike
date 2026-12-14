@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate the repository's DTCG 2025.10 brand token export."""
 
 from __future__ import annotations
@@ -89,14 +88,13 @@ def main() -> int:
         elif token_type == "fontFamily":
             if not isinstance(value, str) or not value.strip():
                 fail(f"{path}: fontFamily must be a non-empty string")
-        elif token_type == "dimension":
-            if (
-                not isinstance(value, dict)
-                or not isinstance(value.get("value"), (int, float))
-                or value.get("value") <= 0
-                or value.get("unit") != "px"
-            ):
-                fail(f"{path}: dimension must be a positive px value")
+        elif token_type == "dimension" and (
+            not isinstance(value, dict)
+            or not isinstance(value.get("value"), (int, float))
+            or value.get("value") <= 0
+            or value.get("unit") != "px"
+        ):
+            fail(f"{path}: dimension must be a positive px value")
 
     print(f"BRAND TOKEN VERIFICATION PASSED: {len(tokens)} DTCG 2025.10 tokens")
     return 0
