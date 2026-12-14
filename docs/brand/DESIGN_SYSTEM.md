@@ -16,12 +16,12 @@
 | QARAR amber A | `#E39A1B` | Source profile; primary working accent by listing order |
 | QARAR amber B | `#D99A1F` | Source profile; alternate retained, source role not explicit |
 | QARAR white / black | `#FFFFFF` / `#000000` | Source profile |
-| Product canvas | `#101820` | Product proposal |
-| Product secondary | `#35C7D9` | Product proposal |
-| Product paper | `#F2F5F7` | Product proposal |
-| Critical state | `#E25555` | Product proposal |
+| Product canvas | `#131313` | Sampled from supplied dark icon/logo artwork |
+| Product secondary surface | `#26212F` | Sampled from supplied light app icon |
+| Product neutral text | `#D8D8D8` | UI proposal; verify in runtime |
+| Critical state | `#E25555` | Semantic UI proposal; contrast-tested on canvas |
 
-The supplied QARAR profile lists two amber values in one cell but does not define their distinct semantic roles. The first value is the primary working accent for the current design pass; preserve both source values.
+The supplied profile lists two amber values without assigning separate semantic roles. Keep both; use `#E39A1B` as the primary working accent and `#D99A1F` as the alternate. The near-black and plum values are sampled from the actual ArenaStrike logo/icon PNGs, not from the PDF's named color table. The exploratory cyan token `#35C7D9` is deprecated because it does not appear in the supplied product artwork.
 
 ## Typography
 - Initial pairing: Noto Sans for Latin and Noto Sans Arabic for Arabic.
