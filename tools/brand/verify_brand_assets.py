@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import struct
 import zipfile
@@ -107,16 +108,27 @@ def png_metadata(data: bytes) -> tuple[int, int, int, int] | None:
 
 
 def main() -> int:
-    if not SOURCE_ARCHIVE.is_file():
+    parser = argparse.ArgumentParser(
+        description="Verify the immutable QARAR source archive."
+    )
+    parser.add_argument(
+        "archive",
+        nargs="?",
+        type=Path,
+        default=SOURCE_ARCHIVE,
+        help=f"ZIP to verify (default: {SOURCE_ARCHIVE})",
+    )
+    archive_path = parser.parse_args().archive
+    if not archive_path.is_file():
         print(
             "BRAND SOURCE VERIFICATION BLOCKED: "
-            "original ZIP is not committed to docs/brand/source/."
+            f"archive not found: {archive_path}"
         )
         return 1
 
     failures: list[str] = []
-    archive_size = SOURCE_ARCHIVE.stat().st_size
-    archive_hash = hashlib.sha256(SOURCE_ARCHIVE.read_bytes()).hexdigest()
+    archive_size = archive_path.stat().st_size
+    archive_hash = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     if archive_size != ARCHIVE_SIZE:
         failures.append(f"ARCHIVE SIZE: expected {ARCHIVE_SIZE}, got {archive_size}")
     if archive_hash != ARCHIVE_SHA256:
@@ -124,8 +136,14 @@ def main() -> int:
             f"ARCHIVE SHA256: expected {ARCHIVE_SHA256}, got {archive_hash}"
         )
 
-    with zipfile.ZipFile(SOURCE_ARCHIVE) as archive:
-        actual_names = set(archive.namelist())
+    with zipfile.ZipFile(archive_path) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            failures.append("ZIP: duplicate entry names detected")
+        corrupt_entry = archive.testzip()
+        if corrupt_entry is not None:
+            failures.append(f"ZIP CRC: corrupt entry {corrupt_entry}")
+        actual_names = set(names)
         expected_names = set(EXPECTED)
         failures.extend(
             f"MISSING: {name}" for name in sorted(expected_names - actual_names)
