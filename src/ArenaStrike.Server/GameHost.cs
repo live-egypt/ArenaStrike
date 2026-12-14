@@ -25,7 +25,10 @@ namespace ArenaStrike.Server
         private readonly Channel<InputEnvelope> _inputs;
         private readonly Channel<JoinCommand> _joins;
         private readonly Channel<LeaveCommand> _leaves;
-        private readonly Dictionary<int, InputCommand> _latestInputs = new Dictionary<int, InputCommand>();
+        // Slot arrays indexed by PlayerId (1..MaxPlayers). Deterministic
+        // collection order replaces Dictionary iteration in the tick path.
+        private readonly InputCommand[] _latestInputs = new InputCommand[GameConfig.MaxPlayers + 1];
+        private readonly bool[] _hasInput = new bool[GameConfig.MaxPlayers + 1];
         private readonly List<int> _botPlayerIds = new List<int>();
         private readonly InputCommand[] _inputArray = new InputCommand[GameConfig.MaxPlayers];
         private readonly int[] _inputPlayerIds = new int[GameConfig.MaxPlayers];
@@ -191,7 +194,9 @@ namespace ArenaStrike.Server
                 if (envelope.PlayerId <= 0) continue;
                 if (_state.FindPlayer(envelope.PlayerId) < 0) continue;
                 if (!Validation.IsTickPlausible(envelope.Input.Tick, _state.Tick)) continue;
+                if (envelope.PlayerId >= _latestInputs.Length) continue;
                 _latestInputs[envelope.PlayerId] = envelope.Input;
+                _hasInput[envelope.PlayerId] = true;
             }
         }
 
@@ -200,21 +205,23 @@ namespace ArenaStrike.Server
             for (int i = 0; i < _botPlayerIds.Count; i++)
             {
                 int botId = _botPlayerIds[i];
+                if (botId <= 0 || botId >= _latestInputs.Length) continue;
                 _latestInputs[botId] = BotBrain.Decide(_state, botId);
+                _hasInput[botId] = true;
             }
         }
 
         private void StepAndBroadcast()
         {
             int count = 0;
-            foreach (KeyValuePair<int, InputCommand> kvp in _latestInputs)
+            for (int playerId = 1; playerId < _latestInputs.Length && count < GameConfig.MaxPlayers; playerId++)
             {
-                if (count >= GameConfig.MaxPlayers) break;
-                _inputArray[count] = kvp.Value;
-                _inputPlayerIds[count] = kvp.Key;
+                if (!_hasInput[playerId]) continue;
+                _inputArray[count] = _latestInputs[playerId];
+                _inputPlayerIds[count] = playerId;
+                _hasInput[playerId] = false;
                 count++;
             }
-            _latestInputs.Clear();
             Simulation.Step(_state, _inputArray, _inputPlayerIds, count);
             Volatile.Write(ref _tickCache, (int)_state.Tick);
             Volatile.Write(ref _playerCountCache, _state.PlayerCount);
