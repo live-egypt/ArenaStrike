@@ -37,6 +37,7 @@ CHECKS = [
     ("ArenaStrike primary text on plum surface", "#FFFFFF", "#26212F", 4.5),
     ("ArenaStrike amber A on plum surface", "#E39A1B", "#26212F", 4.5),
     ("ArenaStrike critical text", "#E25555", "#131313", 4.5),
+    ("ArenaStrike text on critical surface", "#131313", "#E25555", 4.5),
     ("CostOfStaying primary text", "#F1EBDD", "#171717", 4.5),
     ("CostOfStaying secondary text", "#B9A58A", "#171717", 4.5),
     ("CostOfStaying amber A text", "#E39A1B", "#171717", 4.5),
