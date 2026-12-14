@@ -44,6 +44,7 @@ The supplied profile lists two amber values without assigning separate semantic 
 - Contrast checker: `python tools/brand/check_brand_contrast.py`.
 - 17 selected source-aligned baseline pairs pass 4.5:1 normal-text contrast.
 - Do not use CostOfStaying critical color `#8A4650` as text on `#171717`; its measured contrast is 2.62:1. Use it as a surface with white or paper text.
+- For ArenaStrike critical surface `#E25555`, use near-black `#131313` text (5.01:1); white text on that red surface does not meet AA normal-text contrast.
 - Do not use white text on amber fill; use charcoal text.
 - Color is never the sole signal for status, team, selection or consequence.
 - Verify all actual component states, icon contrast, focus indicators, grayscale, color-vision conditions, reduced motion and Arabic RTL.
