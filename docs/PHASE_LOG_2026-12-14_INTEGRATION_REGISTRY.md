@@ -43,7 +43,7 @@ Consolidate tool capabilities, provider evidence, installed specialist skills, a
 | PR #40 exact-head runs retrieved | PASS | Head b31b3c2103d4250979847db681050779d182befd; mixed outcomes |
 | New documentation writes | PASS | Seven GitHub contents commits on isolated branch; latest phase-log update records final SHA |
 | Markdown/link lint | NOT RUN | No local repository shell in this connector task; GitHub PR CI will be used where configured |
-| Exact-head CI/Policy Gate | NOT RUN | Requires PR workflow run |
+| Exact-head CI/Policy Gate | NOT RUN | PR #41 created; no exact-head workflow runs returned at immediate post-creation check |
 | Specialist review | NOT RUN | No independent review record yet |
 
 ## Risks and open items
@@ -61,5 +61,11 @@ Consolidate tool capabilities, provider evidence, installed specialist skills, a
 4. Exact-head CI/Policy Gate passes before documentation phase is marked accepted.
 5. No merge occurs without human approval.
 
+## PR handoff
+- Draft PR #41: https://github.com/live-egypt/ArenaStrike/pull/41
+- Head SHA: a7cba4087f7fa24f003282646f9326b67bf63867
+- PR state: OPEN / DRAFT / unmerged. GitHub compare: 9 commits ahead, 0 behind; 8 changed files (7 added, 1 modified).
+- Immediate exact-head workflow query returned zero runs. This is NOT RUN / NOT RETURNED, not PASS.
+
 ## Next step
-Open a draft PR, inspect its exact-head workflow runs and request appropriate review. Keep PR unmerged until evidence is complete.
+Inspect PR #41 exact-head Actions when triggered, run Markdown/link validation, and request independent review. Keep PR unmerged until evidence is complete.
