@@ -452,3 +452,6 @@ The immutable references were checked against the upstream Git reference/tag API
 - zizmor **FAIL** (run `49625462169`): 138 findings, including 24 high and 25 medium. Remaining findings span other workflows and include cache-poisoning, insecure workflow_run trigger, excessive permissions, unpinned actions and persisted checkout credentials.
 - Microsoft Defender run `49625462345` was still in progress at the evidence snapshot.
 - These results apply only to the tested head `b0dee468f384dac7519a2615781df1a0c7e8d8ad`; the documentation follow-up commit needs its own exact-head checks. PR #50 remains draft and not merge-ready.
+
+
+- **Follow-up:** PR #50 candidate also changes the three Unity mobile workflow cache operations to pinned `actions/cache/restore` only (no runtime cache saves), removes restore-prefix fallback, and disables persisted checkout credentials. This addresses the three reproduced Unity cache-poisoning findings, pending exact-head verification. Other repository-wide zizmor findings remain open.
