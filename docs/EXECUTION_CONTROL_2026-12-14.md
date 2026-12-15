@@ -360,3 +360,44 @@ The current GitHub branch endpoint reports `protected: true`, while its embedded
 3. Re-run OSV after the reusable-workflow version is corrected, and rerun zizmor after pinning the remaining actions and tightening checkout permissions.
 4. Verify final Microsoft Defender result and exact-head PR #25 workflow state before selecting the CI remediation candidate.
 5. Obtain qualified human review before any merge. No merge, branch deletion, force-push, secret change or deployment was performed in this revalidation.
+
+
+## 14. CI rerun after section 13 — 2026-12-15 18:35 UTC
+
+The new documentation commit `4c0aaccd06d2c7821cdf282837bd7abf401cec4d` triggered a fresh workflow set. This section records those exact-head results.
+
+| Workflow | Run | Result |
+|---|---:|---|
+| PR #32 aggregate | 49616516458 | PASS |
+| CI | 49616524276 | PASS |
+| Gitleaks (Security run) | 49616524172 | PASS |
+| zizmor (Security run) | 49616524172 | FAIL |
+| OSV-Scanner | 49616524818 | FAIL before scan |
+| OSSAR | 49616524262 | PASS |
+| DevSkim | 49616524253 | PASS |
+| Bandit | 49616524206 | PASS |
+| Bearer | 49616524309 | PASS |
+| MobSF | 49616524291 | PASS |
+| Syft SBOM | 49616524286 | PASS |
+| Hadolint | 49616524166 | PASS |
+| Codacy Security Scan | 49616524145 | PASS |
+| PSScriptAnalyzer | 49616524334 | PASS |
+| Microsoft Defender for DevOps | 49616524322 | PASS |
+
+Security job IDs: zizmor `152799872429`, Gitleaks `152799873248`. OSV job ID: `152799874532`.
+
+The new zizmor log reproduces 149 findings (29 medium, 32 high, 88 suppressed). Specific live examples include unpinned `actions/checkout@v4`, `microsoft/setup-msbuild@v1.0.2`, and `github/codeql-action/upload-sarif@v3` in `.github/workflows/securitycodescan.yml`; and unpinned checkout, setup-dotnet and Buildalon actions in `.github/workflows/unity-license.yml`. It also reports `artipacked` because the Unity workflow checkout does not set `persist-credentials: false`. These findings remain unresolved on this PR head.
+
+OSV again failed before scanning because the resolved reusable workflow attempts to use deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. The failure is reproducible on this exact head; do not label it a clean vulnerability scan.
+
+### Main protection enforcement — verified limitation
+
+The live branch endpoint response contains both `protected: true` and a legacy protection object with `enabled: false`, `enforcement_level: off`, and empty required-check contexts. This API response does not demonstrate active required-check enforcement. Until an administrator verifies the effective rules in repository Settings, record required-review and required-check enforcement as **NOT VERIFIED**, not PASS.
+
+### PR #25 and PR #49 exact-head status rechecked
+
+- PR #25 remains OPEN / DRAFT at `6b3b8e34536bb030eb6c54631a6e7a20e9d1acc6`. Its retrieved checks remain Security PASS, OSV PASS and .NET CI PASS, but Unity Mobile Build FAIL (run `49351919522`). The Unity job fails during secret-name validation before Editor tests; Unity EditMode/PlayMode and platform builds were skipped. No newer run was present for that exact SHA.
+- PR #49 remains OPEN / DRAFT at `f0c1a0ff560716c25fdb577640f6493f3f98f930`. Its Security and OSV runs remain FAIL; .NET CI and the retrieved static/security tools pass. No newer run was present for that exact SHA.
+- Both PRs still modify `.github/workflows/unity-license.yml`; this overlap must be reconciled in a dedicated code PR, not by mixing runtime changes into this documentation PR.
+
+No merge, branch deletion, force-push, secret change or deployment was performed. PR #32 remains a documentation/control draft and is not merge-ready while its security and OSV checks fail.
