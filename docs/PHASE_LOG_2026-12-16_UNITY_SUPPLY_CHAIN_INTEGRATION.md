@@ -86,3 +86,21 @@ The first PR-triggered checks for head `bead4af304336574565d5846f77f184092ee705d
 - Android APK / iOS export remain intentionally skipped unless manually requested.
 
 The phase is still **OPEN**. No finding was suppressed or waived by this integration. The new OSV trigger change requires another exact-head Policy Gate, OSV, CI, and Security run.
+
+
+## Security follow-up — Appknox trigger hardening
+
+- Commit: `7194fe975f351f72672e32f7e8d19d1991d55667`.
+- Replaced the privileged `workflow_run` trigger with explicit `workflow_dispatch`.
+- The operator supplies the successful Unity workflow run ID; the workflow downloads only the named `ArenaStrike-Android12-APK` artifact from that run, verifies the APK is non-empty, then invokes the pinned Appknox action.
+- Removed the source checkout entirely: this artifact-only scan does not need repository source, so it no longer creates a checkout credential-persistence path.
+- Kept explicit read permissions and the minimum `security-events: write` permission for SARIF upload. No Appknox secret value was read or changed.
+- Trade-off: Appknox no longer starts automatically after a Unity build. This is intentional until a safer artifact-provenance handoff can be designed and tested. Manual scan requires a successful APK-producing Unity workflow run and configured `APPKNOX_ACCESS_TOKEN`.
+
+### Evidence from the prior exact-head security run
+
+- Security run `49670087600` — **FAIL**; zizmor job `152991557823`.
+- The inspected log reports 120 findings: 22 medium, 21 high, 77 suppressed, 21 unsafe fixes.
+- Confirmed actionable classes include `dangerous-triggers` in Appknox, `artipacked` on multiple checkout steps, `unpinned-uses` in several scanner workflows, and `excessive-permissions` in Defender for DevOps.
+- The Appknox trigger finding and its associated checkout credential finding are specifically addressed by this follow-up. All other findings remain open pending per-file review; no global suppression or broad automated rewriting was used.
+- The exact-head checks for this new commit have not yet completed at the time this addendum was written.
