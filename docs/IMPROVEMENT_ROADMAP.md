@@ -455,3 +455,11 @@ The immutable references were checked against the upstream Git reference/tag API
 
 
 - **Follow-up:** PR #50 candidate also changes the three Unity mobile workflow cache operations to pinned `actions/cache/restore` only (no runtime cache saves), removes restore-prefix fallback, and disables persisted checkout credentials. This addresses the three reproduced Unity cache-poisoning findings, pending exact-head verification. Other repository-wide zizmor findings remain open.
+
+
+### Workflow supply-chain follow-up — 2026-12-16
+
+- **Completed in PR #50 branch:** Defender for DevOps job now has explicit least-privilege permissions, checkout credential persistence disabled, and a fixed `windows-2025` runner (commit `0ec5d87688aacf23ae012a34a6c05fb3e85224de`).
+- **Verified on prior PR head `7f99ec97ffbf0489d164f96598fc89aa818860a1`:** .NET CI and OSV-Scanner PASS; zizmor FAIL with 132 findings; Unity Mobile Build BLOCKED at secret validation (`UNITY_LICENSE` and `UNITY_EMAIL` absent by presence checks; no values read). These results do not validate the subsequent Defender follow-up commit.
+- **Next gates:** run exact-head CI after the Defender change; pin remaining action references by verified upstream commit; remove checkout credential persistence where unnecessary; design a safe replacement for Appknox's `workflow_run` artifact handoff without weakening source/artifact provenance; inspect DevSkim alert evidence; rerun zizmor and OSV. Unity Editor tests and mobile exports remain blocked until owner configures the required repository secret names.
+- No finding was suppressed, and no main merge, branch deletion, secret change, or deployment was performed.
