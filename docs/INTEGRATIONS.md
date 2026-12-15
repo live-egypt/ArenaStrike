@@ -30,7 +30,7 @@ ChatGPT-connected apps/tools are developer-side capabilities used from an author
 | Operations | Render, Vercel, WebsitePublisher, Wix | Evaluate hosting/admin/documentation sites where appropriate | NOT ADMITTED to production game infrastructure; deployment requires a separate approved ADR and explicit human approval |
 | Work management | Todoist, Automations | Reminders and scheduled review prompts | Optional; never an autonomous merge/deploy authority |
 | Security/review | CodeQL, OSV, secret scanning, workflow lint, SAST/SCA, SBOM, mobile scans | CI gates and supply-chain evidence | Use existing pinned workflows where valid; consolidate duplicate/noisy scans only after coverage comparison |
-| Unity packages/plugins | Unity Package Manager, native Android/iOS plugins, asset packages | Client-only features after compatibility and license checks | Current manifest has no package dependencies; add individually after evidence and ADR |
+| Unity packages/plugins | Unity Package Manager, native Android/iOS plugins, asset packages | Client-only features after compatibility and license checks | Four built-in Unity modules only; no external package or scoped registry. Add external packages individually after evidence, license review and ADR |
 
 The catalogue is an inventory of integration classes and tools exposed to this ChatGPT environment, not proof that the user's external accounts are connected or that every provider is enabled for this repository.
 
@@ -61,7 +61,7 @@ For each proposed integration, record:
 
 ## Current baseline (2026-12-10)
 
-- Unity Package Manager manifest: empty dependencies and empty scoped registries.
+- Unity Package Manager manifest: four Unity built-in modules; no external packages or scoped registries. The resolved package lockfile is not yet present; see `docs/DEPENDENCIES_AND_LICENSES.md`.
 - `UnityClient/Assets/Plugins` documents only the generated `ArenaStrike.Core.dll`; it is not committed as a binary.
 - Existing architecture explicitly rejects a second multiplayer networking stack, serializer, simulation authority, and runtime persistence.
 - The repository already contains a large set of GitHub Actions security and quality workflows. Their presence is not proof of successful coverage: latest inspected runs include startup failures and failures; inspect exact run logs before consolidation.
