@@ -401,3 +401,53 @@ The live branch endpoint response contains both `protected: true` and a legacy p
 - Both PRs still modify `.github/workflows/unity-license.yml`; this overlap must be reconciled in a dedicated code PR, not by mixing runtime changes into this documentation PR.
 
 No merge, branch deletion, force-push, secret change or deployment was performed. PR #32 remains a documentation/control draft and is not merge-ready while its security and OSV checks fail.
+
+
+## 15. Exact-head revalidation and active main ruleset — 2026-12-15 19:08 UTC
+
+This section supersedes earlier branch-protection interpretations where they conflict with the live ruleset response. The legacy branch-protection endpoint still reports an inconsistent disabled/empty object, but the repository Rulesets API now returns an active ruleset that explicitly targets `refs/heads/main`.
+
+### Effective ruleset evidence
+
+Ruleset **Protect main** (ID `29515733`) reports `enforcement: active` and includes:
+- Pull requests required, at least **1 approving review**, stale approvals dismissed, CODEOWNERS review required, last-push approval required, and review-thread resolution required.
+- Required status checks with strict policy: `Codacy Security Scan`, `DevSkim`, `Policy Gate`, `Run hadolint scanning`, `bandit`, `build-test-verify-smoke`, `gitleaks`, and `scan-pr / osv-scan`.
+- Branch deletion and non-fast-forward updates prohibited.
+- No bypass actors listed.
+
+This is positive API evidence of an active main ruleset. The legacy branch-protection endpoint's `enabled: false` field is not the effective ruleset representation and must not be used alone to claim that protection is absent. A repository administrator should still verify the GitHub UI's effective policy and CODEOWNERS coverage.
+
+### PR #32 exact-head CI — `c6956e9dc84f7705b9ed9ed877fe48b626c48b98`
+
+| Workflow / job | Run | Result |
+|---|---:|---|
+| CI | 49623515974 | PASS |
+| Bandit | 49623515907 | PASS |
+| Bearer | 49623515893 | PASS |
+| Hadolint | 49623515969 | PASS |
+| PSScriptAnalyzer | 49623515847 | PASS |
+| Codacy Security Scan | 49623515857 | PASS |
+| MobSF | 49623516036 | PASS |
+| Syft SBOM | 49623515812 | PASS |
+| DevSkim | 49623515992 | PASS |
+| OSSAR | 49623515831 | PASS |
+| Microsoft Defender for DevOps | 49623515864 | PASS |
+| Security / Gitleaks | 49623516134 | PASS |
+| Security / zizmor | 49623516134 | FAIL |
+| OSV-Scanner | 49623516887 | FAIL before scan |
+
+The exact-head zizmor job (job `152824963898`) reports **149 findings: 29 medium, 32 high, 88 suppressed**. The actionable examples include unpinned actions in `.github/workflows/securitycodescan.yml` and `.github/workflows/unity-license.yml`, plus checkout steps without `persist-credentials: false`. Do not suppress these findings or weaken the audit policy.
+
+The OSV job (job `152824966353`) fails during action preparation because the resolved reusable workflow references deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. The scanner never starts; this is **BLOCKED/FAIL at workflow setup**, not a clean vulnerability result.
+
+### PR #25 / PR #49 recheck
+
+- PR #25 remains OPEN / DRAFT at `6b3b8e34536bb030eb6c54631a6e7a20e9d1acc6`. Exact-head Security, OSV and .NET CI runs remain PASS (runs `49351919368`, `49351920201`, `49351919467`); Unity Mobile Build remains FAIL (run `49351919522`). Its Unity secret preflight fails before Editor tests because `UNITY_LICENSE` and `UNITY_EMAIL` are absent while `UNITY_PASSWORD` exists. EditMode/PlayMode, Android and iOS jobs are skipped. Do not request or expose secret values; the owner must verify the exact secret names and valid license payload in repository settings.
+- PR #49 remains OPEN / DRAFT at `f0c1a0ff560716c25fdb577640f6493f3f98f930`. Security and OSV remain FAIL (runs `49557767864`, `49557768323`); CI run `49557767738` and the retrieved static/security scans pass. It overlaps PR #25 in `.github/workflows/unity-license.yml` and is not merge-ready.
+
+### Decision and next gate
+
+1. Keep PR #32 draft: the documentation accurately records the current evidence, but zizmor and OSV still fail on its exact head.
+2. Do not merge PR #25 or #49 until the Unity workflow overlap is reconciled, Unity tests/platform jobs actually execute, and qualified review is obtained.
+3. Remediate workflow pins/checkout permissions and the upstream OSV reusable-workflow compatibility in a dedicated, narrowly scoped branch; verify upstream action commit SHAs before editing.
+4. No main changes, merges, branch deletion, force-push, secret changes, releases or deployments were performed in this revalidation.
