@@ -20,7 +20,8 @@ This file is the repository's canonical register and admission policy for extern
 | Unity package declarations | `UnityClient/Packages/manifest.json` | Explicit package declarations only. Current entries are Unity built-in modules, not external third-party packages. |
 | Unity package resolution | `UnityClient/Packages/packages-lock.json` | A lockfile is currently absent. Generate it with the selected Unity Editor/Package Manager and commit the real output; do not hand-author or invent resolved package versions. |
 | GitHub Actions dependencies | `.github/workflows/*.yml` | Every external action must use a full 40-character commit SHA and a matching version comment. Keep permissions minimal and runners pinned. |
-| Unity CI/license execution | `.github/workflows/arenastrike-unity-mobile.yml` | The only supported repository workflow for Unity tests and mobile exports. Do not add a second license activation workflow. |
+| Unity license verification | `.github/workflows/unity-license.yml` | Buildalon account-based Personal activation and Editor initialization check; manually dispatched or trusted-main changes only, SHA-pinned. |
+| Unity tests/mobile exports | `.github/workflows/arenastrike-unity-mobile.yml` | GameCI test/build pipeline; uses the canonical `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` secrets and skips fork PRs. |
 
 ## Current observed dependency inventory
 
@@ -42,7 +43,7 @@ The canonical Unity CI secret names are:
 
 These values must never appear in commits, artifacts, issue/PR text, workflow output, ChatGPT messages or Unity client assets. Fork-originated pull requests must not receive these secrets. Do not print, echo, upload or expose secret values in diagnostics.
 
-The only workflow allowed to consume these secrets is `.github/workflows/arenastrike-unity-mobile.yml`. The redundant `.github/workflows/unity-license.yml` path is removed because it used a conflicting `UNITY_USERNAME` name, an alternate Buildalon activation mechanism, mutable action tags and `ubuntu-latest`, while duplicating Unity initialization already covered by the canonical GameCI workflow. Do not recreate it.
+The Buildalon verification workflow `.github/workflows/unity-license.yml` uses `UNITY_EMAIL` (the email accepted by Buildalon's `username` input) and `UNITY_PASSWORD` to verify account-based Personal activation and initialize the Editor. The GameCI workflow `.github/workflows/arenastrike-unity-mobile.yml` uses all three canonical secrets for EditMode/PlayMode tests and Android/iOS exports. These workflows have distinct jobs; neither may run on untrusted fork code. All Buildalon actions must be SHA-pinned and the runner must be `ubuntu-24.04`. Do not reintroduce a second set of secret names such as `UNITY_USERNAME`.
 
 The secret names being configured does not prove that a valid license is present or that Unity tests/builds pass. Require actual successful Unity EditMode/PlayMode results and Android/iOS export artifacts before marking the Unity pipeline complete. Keep secret setup and license activation outside source control.
 
