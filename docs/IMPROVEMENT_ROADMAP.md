@@ -449,3 +449,5 @@ This is a content-production workstream. It does not bypass the current reposito
 - Exact-head validation for this integration is **PENDING / NOT RUN** at the time of the phase log. Parent-branch PASS results are historical evidence only.
 - Remaining zizmor findings are not waived. The broader workflow audit and qualified security review remain open.
 - Evidence: `docs/PHASE_LOG_2026-12-16_UNITY_SUPPLY_CHAIN_INTEGRATION.md`.
+
+- Exact-head integration check: .NET CI and Policy Gate **PASS** (run [49669875203](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875203)); Gitleaks **PASS** and zizmor **FAIL** with 120 findings (run [49669875153](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875153)). OSV did not trigger because the stacked PR base was not in its branch filter; the filter has now been expanded and requires a fresh run. See the phase-log addendum.
