@@ -165,3 +165,81 @@ Connected ChatGPT tools are developer-side helpers, not game-runtime dependencie
 ## 9. Change log
 
 - 2026-12-14: Created this execution-control plan from live GitHub repository, PR, branch and Actions evidence. The pre-plan inventory contained 24 open PRs and 29 remote branches. Snapshot SHAs and run IDs are recorded above. No source/runtime code or `main` branch was changed by this document.
+
+
+## 10. Live revalidation — 2026-12-15
+
+This section supersedes conflicting point-in-time counts and protection statements above. It does not silently rewrite the historical 2026-12-14 snapshot.
+
+| Item | Live observation |
+|---|---|
+| Default branch | `main` |
+| Main HEAD | `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` |
+| Main branch protection | GitHub branch object now reports `protected: true`. This confirms a protection object exists; it does not by itself prove the exact required-review/check configuration. |
+| Remote branches | 46, including `main` |
+| Open pull requests | 38 |
+| Repository permission | Connected GitHub identity reports admin/maintain/push |
+| Latest PR #49 head | `f0c1a0ff560716c25fdb577640f6493f3f98f930`; OPEN / DRAFT / mergeable |
+| PR #49 review | CodeRabbit explicitly reports draft not reviewed; no qualified human approval is recorded in the retrieved PR comments. |
+
+### Current CI evidence
+
+For main HEAD `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`, the retrieved push-event run set contains 17 completed runs: 12 SUCCESS and 5 FAILURE.
+
+Failures:
+- CI: run `49111351638`
+- Security: run `49111351619`
+- Frogbot Scan and Fix: run `49111351634`
+- Unity Mobile Build: run `49111351718`
+- Unity Cloud License Activation: run `49111351650`
+
+For PR #49 head `f0c1a0ff560716c25fdb577640f6493f3f98f930`:
+- PASS: Bandit `49557767912`, Codacy `49557767820`, MobSF `49557767803`, OSSAR `49557767793`, Bearer `49557767778`, Hadolint `49557767759`, DevSkim `49557767755`.
+- FAIL: Security/zizmor `49557767864` and OSV-Scanner `49557768323`.
+- PASS: mainline .NET/Policy CI for the PR head, run `49557767738`, as recorded in the PR description.
+- NOT EVIDENCED: Unity Editor EditMode/PlayMode, Android IL2CPP artifact, iOS export, physical-device validation and specialist sign-off on this exact PR head.
+
+### Consolidation decisions
+
+1. Do not merge all 38 open PRs as a batch. The live set contains stacked PRs, overlapping source edits, duplicate ADR numbers, Dependabot updates, drafts and PRs with failed checks.
+2. Preserve Git commit history. A branch is a movable reference; deleting it does not erase commits reachable from `main`, other refs, PR records or GitHub retention. Never rewrite `main` history to make the repository appear to contain one commit.
+3. The intended clean end state is one permanent protected branch (`main`) plus temporary topic branches only while their PRs are active. Delete a topic branch only after its unique work is merged or explicitly rejected and all evidence is retained.
+4. Keep PR #49 as the dependency/license consolidation candidate, but it is not merge-ready: Security and OSV are failing, it is draft, and no qualified human review is recorded.
+5. Resolve the security workflow findings and OSV reusable-workflow startup failure on a single current head before treating security CI as a reliable merge gate. Do not suppress findings merely to turn checks green.
+6. Reconcile the Unity chain (#29 then #30) with workflow-security fixes before any integration. Do not merge the child first; APK generation remains opt-in and requires separate authorization.
+7. Resolve the duplicated ADR-016 proposals (#42/#48) and the unrelated commercial licensing proposal (#27) by assigning unique ADR numbers and preserving proposal status until the architecture owner approves.
+8. Reconcile shared append-only `docs/AI_USAGE_LOG.md` changes in chronological order. Never overwrite or drop another PR's evidence.
+9. For every PR, record base/head SHA, changed paths, unique commits, overlap/dependency edges, exact-head checks, unresolved review threads, specialist role and actual review evidence before choosing merge/split/rebase/close.
+10. Only after all accepted PRs are integrated and post-merge checks pass should merged topic branches be deleted. Closed/superseded PR records and commit history remain as audit evidence.
+
+### Updated execution workflow
+
+```mermaid
+flowchart TD
+  A[Freeze new duplicate work] --> B[Snapshot main, 46 branches, 38 PRs, issues and CI]
+  B --> C[Build PR dependency and file-overlap graph]
+  C --> D[Classify each PR: retain, rebase, split, supersede, reject]
+  D --> E[Repair security/OSV CI on one exact head]
+  E --> F[Revalidate required .NET and security checks]
+  F --> G[Integrate foundational changes through reviewed PRs]
+  G --> H[Integrate server/Core changes in dependency order]
+  H --> I[Integrate Unity chain parent before child]
+  I --> J[Run post-merge CI and platform validation]
+  J --> K[Specialist review and release-gate evidence]
+  K --> L[Delete only merged or explicitly rejected topic refs]
+  L --> M[Verify one permanent protected main branch]
+```
+
+### Current gate status
+
+| Gate | Status | Reason |
+|---|---|---|
+| Live repository inventory | PASS | Main SHA, branch list, open PR list and recent run set retrieved from GitHub |
+| Main branch protected flag | PASS | GitHub branch object reports `protected: true`; exact required-rule configuration still needs verification |
+| Main CI | FAIL | 5 of 17 retrieved push runs failed, including CI, Security and Unity workflows |
+| PR #49 CI/security | FAIL | Security and OSV failed on exact head |
+| PR #49 specialist review | BLOCKED | Draft PR; no qualified human review record found |
+| Cross-platform Unity/device evidence | NOT RUN / NOT EVIDENCED | No exact-head Android/iOS/device proof in the current evidence set |
+| Bulk merge/delete | BLOCKED | Conflicting/stacked work and failed gates; no safe basis for batch integration or branch deletion |
+
+**Next action:** create the complete PR dependency matrix and resolve the security/OSV failures first. No merge, branch deletion, commit-history rewrite, release or deployment is part of this update.
