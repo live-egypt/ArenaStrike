@@ -49,3 +49,18 @@ Create a draft PR, inspect its diff, run exact-head CI, inspect zizmor/OSV logs 
 
 ## Explicitly not performed
 No merge, main update, branch deletion, force-push, history rewrite, secret read/write/rotation, dependency addition, infrastructure change, release, publication or deployment.
+
+
+## Exact-head CI recheck — PR #50 — 2026-12-15 19:19 UTC
+
+Tested head: `b0dee468f384dac7519a2615781df1a0c7e8d8ad`.
+
+- **PASS:** CI run `49625462530` — Policy Gate and build-test-verify-smoke both completed successfully.
+- **PASS:** OSV-Scanner run `49625463173` — `scan-pr / osv-scan` completed successfully; scheduled job correctly skipped for a pull request. This confirms the deprecated artifact-v3 setup failure is resolved on this tested head. Vulnerability findings, if any, still require normal triage; a green workflow is not a zero-risk claim.
+- **PASS:** Codacy `49625462272`, Hadolint `49625462147`, Bandit `49625462214`, DevSkim `49625462480`, PSScriptAnalyzer `49625462063`, OSSAR `49625462860`, Bearer `49625462014`, Anchore Syft `49625462270`, MobSF `49625462238`.
+- **PASS:** Gitleaks job in Security run `49625462169`.
+- **FAIL:** zizmor job `152831896723` in Security run `49625462169`: 138 findings (89 suppressed, 27 unsafe fixes, 25 medium, 24 high). The three files changed by this PR no longer appear in the reproduced unpinned-action/artipacked findings. Remaining findings include unpinned actions and checkout credential persistence in other workflows, three Unity Library cache-poisoning findings, an insecure `workflow_run` trigger in `appknox.yml`, and excessive permissions in `defender-for-devops.yml`. Do not suppress or waive these findings.
+- **IN PROGRESS at snapshot:** Microsoft Defender for DevOps run `49625462345`; no final result claimed.
+
+### Interpretation
+The OSV remediation is verified on this tested head. The targeted action pins and checkout change are applied, but repository-wide zizmor remains failing because findings exist in other workflows and include security design issues beyond simple pinning. PR #50 remains DRAFT / not merge-ready. The above results apply only to `b0dee468f384dc...`; any later commit requires fresh exact-head CI.
