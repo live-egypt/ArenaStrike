@@ -64,3 +64,15 @@ Tested head: `b0dee468f384dac7519a2615781df1a0c7e8d8ad`.
 
 ### Interpretation
 The OSV remediation is verified on this tested head. The targeted action pins and checkout change are applied, but repository-wide zizmor remains failing because findings exist in other workflows and include security design issues beyond simple pinning. PR #50 remains DRAFT / not merge-ready. The above results apply only to `b0dee468f384dc...`; any later commit requires fresh exact-head CI.
+
+
+## Follow-up — Unity cache poisoning and checkout credentials — 2026-12-15
+
+The first zizmor run on PR #50 exposed three additional `cache-poisoning` findings in `.github/workflows/arenastrike-unity-mobile.yml`, plus `artipacked` findings on its three checkout steps. This is a security issue, not a style warning.
+
+- Replaced all three `actions/cache@...` invocations with the matching pinned `actions/cache/restore@...` action. This workflow now restores the Unity Library cache but does not save runtime-generated cache contents from a pull request or build job.
+- Removed restore-prefix fallback keys to keep cache selection deterministic.
+- Set `persist-credentials: false` on all three checkout steps.
+- This follows the already-inspected PR #25 candidate implementation pattern, but the new PR #50 exact-head CI must independently validate it.
+
+Validation for this follow-up commit: file update PASS; exact-head CI NOT YET VERIFIED. It does not resolve remaining unpinned actions, dangerous `workflow_run`, or excessive permissions in other workflows.
