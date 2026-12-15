@@ -70,3 +70,19 @@ Historical parent-branch results are reference evidence only and do not validate
 ## Next step
 
 Run exact-head CI and scanner workflows on this stacked branch, inspect every failure, then address the highest-severity remaining workflow findings in a separate bounded change. Keep all PRs draft and unmerged until the required reviews and gates pass.
+
+
+## Exact-head revalidation addendum
+
+The first PR-triggered checks for head `bead4af304336574565d5846f77f184092ee705d` completed:
+
+- **PASS** Policy Gate — run [49669875203](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875203).
+- **PASS** .NET Release build, NUnit tests, repository verification, asset catalog validation, and real Kestrel/WebSocket smoke — run [49669875203](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875203).
+- **PASS** Gitleaks — run [49669875153](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875153).
+- **FAIL** zizmor — run [49669875153](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875153): 120 findings (22 medium, 21 high, 77 suppressed, 21 unsafe fixes). Findings remain in other workflows, including dangerous `workflow_run` use in Appknox, unpinned actions, and checkout credential persistence. This is not a clean security result.
+- **NOT RUN** OSV on that head: the stacked PR targets PR #30's branch rather than `main`, and the original trigger only selected `main`. The OSV pull-request branch filter was then expanded to include this exact parent branch in commit `1bd72ab12043f7864bdf64cbc25e78a40ec86355`; a fresh run is required.
+- **NOT RUN** SecurityCodeScan: it is deliberately `workflow_dispatch` only; no manual dispatch was issued.
+- **NOT RUN** Unity tests on this integration head: this branch does not change Unity source or the Unity workflow. The unchanged parent PR #30 Unity run remains reference evidence, not an exact-head rerun.
+- Android APK / iOS export remain intentionally skipped unless manually requested.
+
+The phase is still **OPEN**. No finding was suppressed or waived by this integration. The new OSV trigger change requires another exact-head Policy Gate, OSV, CI, and Security run.
