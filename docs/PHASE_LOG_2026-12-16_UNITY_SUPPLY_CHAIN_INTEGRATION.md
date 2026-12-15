@@ -1,0 +1,72 @@
+# Phase log — Unity launcher and scanner workflow integration — 2026-12-16
+
+## Objective
+
+Stack a narrowly scoped supply-chain workflow update on the existing Unity launcher follow-up without replacing its verified Buildalon Personal activation, Unity EditMode/PlayMode pipeline, Android GameActivity configuration, or manual-only binary build policy.
+
+## Baseline
+
+- `main`: `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- Parent PR #29 head: `ee73957ee4a959f1dc448df98991b1c2e6bf3f38`.
+- Parent PR #30 head: `bb8918103efa135cbb90e3c1dfa97d513c532531`.
+- This branch is based directly on PR #30, not on `main`.
+- PR #30 exact-head evidence before this integration: .NET CI PASS and Unity workflow PASS on run `49175155294` and `49175155271`; Security/zizmor FAIL on run `49175155336`.
+- The Unity workflow in the parent branch uses Buildalon runner-time Personal activation with `UNITY_USERNAME` and `UNITY_PASSWORD`. It does not require `UNITY_LICENSE` or `UNITY_EMAIL`.
+- Android APK and iOS export jobs are gated behind explicit `workflow_dispatch` inputs. The PR path runs Unity tests only.
+
+## Scope and changes
+
+Copied only two independently scoped scanner workflow hardenings from PR #50 into this stacked branch:
+
+1. `.github/workflows/osv-scanner.yml`
+   - Reusable OSV workflows pinned to verified upstream v2.7.1 commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`.
+   - Explicit job-level `actions: read`, `contents: read`, and `security-events: write` permissions.
+   - Explicit `ubuntu-24.04` runner.
+   - Removed obsolete `--skip-git` argument.
+
+2. `.github/workflows/securitycodescan.yml`
+   - Explicit `windows-2025` runner and job-level least-privilege permissions.
+   - Checkout pinned to `11bd71901bbe5b1630ceea73d27597364c9af683` with `persist-credentials: false`.
+   - Setup MSBuild and CodeQL SARIF upload pinned to immutable commits.
+
+## Deliberately preserved
+
+- `.github/workflows/arenastrike-unity-mobile.yml` from PR #30 is unchanged. In particular, Buildalon activation and manual-only APK/iOS gates remain intact.
+- No changes to Unity source, game simulation, runtime dependencies, package manifests, secrets, infrastructure, or deployment.
+- No changes to PR #29 or PR #30 branches.
+- `docs/AI_USAGE_LOG.md` was not edited because it has concurrent open-PR ownership/overlap; this phase log preserves this branch's evidence independently.
+
+## Verification
+
+At the time of this commit, no GitHub Actions run has yet been observed for the new branch head. Therefore:
+
+- Workflow syntax / policy: **NOT RUN** on this branch head.
+- OSV-Scanner: **NOT RUN** on this branch head.
+- Security/zizmor: **NOT RUN** on this branch head.
+- .NET CI: **NOT RUN** on this branch head.
+- Unity EditMode/PlayMode: **NOT RUN** on this branch head.
+- Android APK and iOS export: intentionally **NOT RUN**; they require explicit manual dispatch.
+
+Historical parent-branch results are reference evidence only and do not validate this new head.
+
+## Risks and open issues
+
+- Security/zizmor has outstanding findings across other workflows; this two-file change is not represented as a complete supply-chain remediation.
+- The parent PR #30 security run failed with 125 zizmor findings (25 medium, 24 high, 76 suppressed). Each finding still requires contextual triage.
+- Parent PR #29 OSV failed before scanning because its reusable workflow referenced deprecated `actions/upload-artifact@v3`; this branch updates the reusable workflow reference but must prove exact-head execution.
+- No qualified security or Unity/mobile specialist review is recorded.
+- No physical Android device installation/launch test or iOS export/device test is recorded.
+
+## Acceptance criteria
+
+1. Exact-head OSV reusable workflow completes successfully.
+2. SecurityCodeScan workflow lint and execution pass without broad permissions or mutable action references.
+3. Full exact-head .NET CI passes.
+4. Unity EditMode and PlayMode pass with non-empty results and zero failures/skips.
+5. Android APK and iOS export remain manual-only in ordinary PR/push runs.
+6. Remaining zizmor findings are separately triaged and remediated without suppressing meaningful findings.
+7. Relevant human security and Unity/mobile reviews are recorded before readiness/merge.
+
+## Next step
+
+Run exact-head CI and scanner workflows on this stacked branch, inspect every failure, then address the highest-severity remaining workflow findings in a separate bounded change. Keep all PRs draft and unmerged until the required reviews and gates pass.
