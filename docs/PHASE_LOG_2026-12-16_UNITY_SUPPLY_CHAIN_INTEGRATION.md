@@ -104,3 +104,24 @@ The phase is still **OPEN**. No finding was suppressed or waived by this integra
 - Confirmed actionable classes include `dangerous-triggers` in Appknox, `artipacked` on multiple checkout steps, `unpinned-uses` in several scanner workflows, and `excessive-permissions` in Defender for DevOps.
 - The Appknox trigger finding and its associated checkout credential finding are specifically addressed by this follow-up. All other findings remain open pending per-file review; no global suppression or broad automated rewriting was used.
 - The exact-head checks for this new commit have not yet completed at the time this addendum was written.
+
+
+## Exact-head validation — commit `22f5f66a6c871525693886289e45af8ad6d84bc3`
+
+- **PASS** Policy Gate — CI run `49672055445`.
+- **PASS** .NET Release build — 0 warnings / 0 errors; NUnit **44/44**; repository invariant verifier; asset catalog validator; live Kestrel/WebSocket smoke — CI run `49672055445`.
+- **PASS** Gitleaks — Security run `49672055559`.
+- **FAIL** zizmor — Security run `49672055559`: **118 findings** (21 medium, 20 high, 77 suppressed, 20 unsafe fixes). Compared with 120 on the previous tested head, the Appknox follow-up removed the `dangerous-triggers` finding and two Appknox checkout-related findings. Remaining findings are concentrated in other workflow files: unpinned action refs, checkout credential persistence, and broad Defender permissions. They remain unresolved.
+- **PASS (execution only; coverage incomplete)** OSV-Scanner — run `49672056036`. The reusable workflow now executes, but logs show no `packages.lock.json` / Unity `packages-lock.json` lockfiles; OSV reported zero packages in the scanned project files and no package sources. Therefore this run does **not** establish complete dependency vulnerability coverage. No claim of a clean dependency audit is made.
+- **NOT RUN** Unity EditMode/PlayMode on this integration head: no Unity source or Unity test workflow was changed in this phase. Parent PR #30's Unity test result is historical evidence only.
+- **NOT RUN** Android APK / iOS export; these remain explicit manual-only jobs. No physical Android or iOS device validation is evidenced.
+- **NOT RUN** SecurityCodeScan manual dispatch.
+- No human security, Unity/mobile or QA approval is recorded.
+
+### Follow-up required
+
+1. Resolve remaining zizmor findings file-by-file, pinning verified immutable action SHAs and disabling checkout credential persistence only where no authenticated Git operations are required.
+2. Fix dependency inventory coverage by generating and committing NuGet and Unity lockfiles through their actual package managers, then rerun OSV against those lockfiles. Do not synthesize lockfile contents.
+3. Run Unity EditMode/PlayMode against the final integration head after any Unity or workflow changes.
+4. Keep Android APK/iOS export opt-in; perform Android install/launch on a physical device and iOS export/device validation before release.
+5. Obtain qualified human security and Unity/mobile review. PR #51 remains draft and stacked on PR #30/#29.
