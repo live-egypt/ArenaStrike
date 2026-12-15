@@ -432,3 +432,14 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Repository control and CI revalidation — 2026-12-15
+
+- Main remains at `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`; no runtime changes or merges were made in this maintenance pass.
+- The live repository Rulesets API now confirms active ruleset `Protect main` (ID `29515733`), targeting `refs/heads/main`: one approving review, CODEOWNERS review, last-push approval, review-thread resolution, strict required checks, deletion protection and non-fast-forward protection. Required check contexts are recorded in `docs/EXECUTION_CONTROL_2026-12-14.md`.
+- PR #32 exact head `c6956e9dc84f7705b9ed9ed877fe48b626c48b98`: .NET CI and most scans PASS; zizmor FAIL (149 findings: 29 medium, 32 high, 88 suppressed); OSV-Scanner FAILS during action setup because the resolved upstream workflow still references deprecated upload-artifact v3. This is not a clean security result.
+- PR #25 exact head `6b3b8e34536bb030eb6c54631a6e7a20e9d1acc6`: Security, OSV and .NET CI PASS; Unity secret preflight FAILS before Editor tests because `UNITY_LICENSE` and `UNITY_EMAIL` are absent. Android/iOS jobs are skipped.
+- PR #49 exact head `f0c1a0ff560716c25fdb577640f6493f3f98f930`: .NET CI and several scanners PASS; Security and OSV FAIL. Its Unity workflow overlap with PR #25 remains unresolved.
+- **Phase state:** repository governance is improved but CI supply-chain remediation remains PARTIAL; Unity Editor/mobile validation remains BLOCKED; real-device, deterministic cross-runtime replay, adversarial WebSocket, load/soak and specialist-review gates remain NOT RUN / NOT EVIDENCED. Release remains BLOCKED.
+- Next bounded work: remediate verified action-pin/checkout findings and OSV reusable-workflow compatibility in a dedicated PR after confirming upstream immutable SHAs; reconcile the Unity workflow overlap separately. Never suppress findings, bypass required checks, or expose secret values.
