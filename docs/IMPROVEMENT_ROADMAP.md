@@ -432,3 +432,14 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Workflow supply-chain remediation candidate — 2026-12-15
+
+A dedicated review branch `security/workflow-supply-chain-hardening-20261215` contains a bounded remediation candidate for the exact-head failures seen in PR #32:
+
+- `.github/workflows/securitycodescan.yml`: pin checkout, Microsoft setup-msbuild and CodeQL SARIF upload actions to verified immutable commits; disable checkout credential persistence; declare least-privilege job permissions; use the explicit `windows-2025` runner.
+- `.github/workflows/unity-license.yml`: pin checkout, setup-dotnet and all Buildalon actions to commits resolved from their upstream version tags; set `persist-credentials: false`; use `ubuntu-24.04`; align account input with canonical `UNITY_EMAIL` and `UNITY_PASSWORD` secret names.
+- `.github/workflows/osv-scanner.yml`: move the reusable workflow from v1.7.1 to the verified v2.7.1 commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, use per-job least-privilege permissions and explicit `ubuntu-24.04`, and remove the obsolete `--skip-git` argument.
+
+The immutable references were checked against the upstream Git reference/tag API before use. This is a candidate only: YAML/policy validation and exact-head CI are pending. It does not resolve every zizmor finding across all workflows, and it does not prove OSV scans are clean. Unity editor/mobile jobs remain dependent on valid owner-configured secrets and actual execution.
