@@ -44,8 +44,8 @@
    a token, or a connection string. The server logs player id + validated
    name only.
 6. **Scoped `secrets.*` policy:** Only `GITHUB_TOKEN` (for `gitleaks` / test reporting) and
-   Unity build-activation secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`) inside
-   `unity-mobile.yml` (guarded against fork PRs) are permitted.
+   Unity build-activation secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`) only inside
+   `.github/workflows/arenastrike-unity-mobile.yml` (guarded against fork PRs) are permitted.
 
 ## Reporting
 
