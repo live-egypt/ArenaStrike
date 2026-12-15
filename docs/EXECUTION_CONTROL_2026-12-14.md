@@ -243,3 +243,43 @@ flowchart TD
 | Bulk merge/delete | BLOCKED | Conflicting/stacked work and failed gates; no safe basis for batch integration or branch deletion |
 
 **Next action:** create the complete PR dependency matrix and resolve the security/OSV failures first. No merge, branch deletion, commit-history rewrite, release or deployment is part of this update.
+
+
+## 11. Exact-head CI diagnosis and integration candidate — 2026-12-15
+
+### Current control PR #32 head
+
+- Head: `af32504ffb6e038202af1f290784388da1287522`.
+- CI: PASS, run `49592025229`.
+- Security: FAIL, run `49592025267`.
+- OSV-Scanner: FAIL, run `49592026355`.
+- Other retrieved security checks: Bandit, DevSkim, Defender, OSSAR, Codacy, Bearer, MobSF, Hadolint and Syft passed in this run set.
+- zizmor job `152711765261`: Gitleaks job passed; zizmor failed with 149 findings (29 medium, 32 high, 88 suppressed). Examples include unpinned actions in `ossar.yml`, `scorecard.yml`, `securitycodescan.yml`, and `unity-license.yml`; broad workflow-level `security-events: write` in `osv-scanner.yml`; and checkout credential persistence warnings in `powershell.yml`, `securitycodescan.yml` and `unity-license.yml`. Do not suppress these findings to force green.
+- OSV job `152711751865` failed during runner setup, before the scan. The log confirms the upstream reusable workflow resolved deprecated `actions/upload-artifact@v3` (commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`). This is a toolchain startup failure, not a vulnerability finding in ArenaStrike.
+
+### PR #25 candidate — verified current head
+
+- Branch: `ci/pin-actions-fix-recurring-20261212`.
+- Head SHA: `6b3b8e34536bb030eb6c54631a6e7a20e9d1acc6`.
+- PR state: OPEN / DRAFT; base `main`; mergeable flag returned true.
+- Exact-head checks retrieved for this SHA:
+  - PASS Security: run `49351919368`.
+  - PASS OSV-Scanner: run `49351920201`.
+  - PASS CI: run `49351919467`.
+  - PASS OSSAR: run `49351919570`.
+  - PASS PSScriptAnalyzer: run `49351919387`.
+  - PASS Syft, Codacy, Hadolint, Bearer, DevSkim, MobSF and Defender: runs `49351919485`, `49351919917`, `49351919689`, `49351919541`, `49351919413`, `49351919570` and `49351919591` respectively (workflow list includes the named checks; verify individual job details before merge).
+  - FAIL Unity Mobile Build: run `49351919522`; must be diagnosed separately and cannot be represented as a green overall PR.
+- PR #25 updates the OSV reusable workflow from v1.7.1 to the verified candidate v2.7.1 commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, and its own exact-head OSV run passes. It also addresses multiple workflow security findings.
+- PR #25 and PR #49 both change `.github/workflows/unity-license.yml`. This is a confirmed file overlap. PR #49 additionally changes dependency/license governance files. Do not merge either blindly or overwrite one branch with the other.
+
+### Integration decision
+
+PR #25 is the strongest currently evidenced candidate for the first security/CI remediation wave because its exact head passes Security, OSV and .NET CI, while the current control PR head reproduces both failures. It remains draft and Unity Mobile Build fails. Before any merge:
+1. Inspect the complete Unity failure log on run `49351919522`.
+2. Reconcile the shared `unity-license.yml` change with PR #49, preserving the verified action pins and license activation behavior.
+3. Obtain actual human maintainer/security review and resolve review threads.
+4. Re-run the complete required suite on the final exact head after any reconciliation.
+5. Only then consider human-controlled merge into protected `main`.
+
+No merge, branch deletion or force-push was performed by this update.
