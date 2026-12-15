@@ -3,7 +3,7 @@ name: OSV-Scanner
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "fix/android-launcher-entry-pr29-20261214"]
   merge_group:
     branches: ["main"]
   schedule:
