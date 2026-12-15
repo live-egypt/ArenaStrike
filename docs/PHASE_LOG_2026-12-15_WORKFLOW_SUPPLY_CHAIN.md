@@ -76,3 +76,22 @@ The first zizmor run on PR #50 exposed three additional `cache-poisoning` findin
 - This follows the already-inspected PR #25 candidate implementation pattern, but the new PR #50 exact-head CI must independently validate it.
 
 Validation for this follow-up commit: file update PASS; exact-head CI NOT YET VERIFIED. It does not resolve remaining unpinned actions, dangerous `workflow_run`, or excessive permissions in other workflows.
+
+
+## Exact-head revalidation and bounded Defender hardening — 2026-12-16
+
+Latest tested PR head before this follow-up: `7f99ec97ffbf0489d164f96598fc89aa818860a1`.
+
+- **PASS:** .NET CI run `49625833552`.
+- **PASS:** OSV-Scanner `49625833488`; PSScriptAnalyzer `49625833082`; MobSF `49625833548`; Bearer `49625832932`; Microsoft Defender `49625832883`; DevSkim `49625832857`; OSSAR `49625832908`; Syft `49625832771`; Bandit `49625832850`; Hadolint `49625832885`; Codacy `49625832839`.
+- **FAIL:** Security run `49625832787`, zizmor job `152833242606`: 132 findings (89 suppressed, 21 unsafe fixes, 22 medium, 21 high). Confirmed findings include an insecure `workflow_run` trigger in `.github/workflows/appknox.yml`, broad job permissions and an unpinned checkout in `.github/workflows/defender-for-devops.yml`, plus unpinned actions and persisted checkout credentials in other workflows. No finding was suppressed or waived.
+- **FAIL / BLOCKED:** Unity Mobile Build run `49625833534`: `tools/build-core-dll.sh` PASS (0 warnings/errors), but activation-secret validation failed before Unity Editor tests. Presence checks reported `UNITY_LICENSE=false`, `UNITY_EMAIL=false`, `UNITY_PASSWORD=true`. EditMode/PlayMode tests were skipped; Android and iOS jobs were skipped. Secret values were not read or logged.
+- **PASS:** DevSkim scanner run `49625832857` despite a code-scanning review annotation on the GitHub Actions secret reference `secrets.UNITY_PASSWORD`; the alert's detailed evidence still needs independent review. No secret value appears in the workflow source.
+
+### Change made after that tested head
+
+- Updated `.github/workflows/defender-for-devops.yml` on this PR branch: explicitly scoped job permissions to `contents: read`, `security-events: write`, and `actions: read`; disabled checkout credential persistence; replaced the floating `windows-latest` runner with `windows-2025`.
+- Commit: `0ec5d87688aacf23ae012a34a6c05fb3e85224de`.
+- This is a narrow remediation only. The remaining third-party action references in that workflow still require immutable SHA verification, and exact-head CI for this new commit has not run yet.
+
+PR #50 remains DRAFT / OPEN. Do not merge. The Appknox `workflow_run` design is not changed because replacing it safely requires preserving artifact provenance and a trusted trigger design; do not merely swap triggers and break the scan. No merge, main update, secret modification, release or deployment was performed.
