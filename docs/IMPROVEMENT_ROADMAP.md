@@ -443,3 +443,12 @@ A dedicated review branch `security/workflow-supply-chain-hardening-20261215` co
 - `.github/workflows/osv-scanner.yml`: move the reusable workflow from v1.7.1 to the verified v2.7.1 commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, use per-job least-privilege permissions and explicit `ubuntu-24.04`, and remove the obsolete `--skip-git` argument.
 
 The immutable references were checked against the upstream Git reference/tag API before use. This is a candidate only: YAML/policy validation and exact-head CI are pending. It does not resolve every zizmor finding across all workflows, and it does not prove OSV scans are clean. Unity editor/mobile jobs remain dependent on valid owner-configured secrets and actual execution.
+
+
+### Exact-head result — PR #50 candidate — 2026-12-15
+
+- OSV-Scanner **PASS** on tested head `b0dee468f384dc...` (run `49625463173`); the old reusable-workflow artifact-v3 startup failure is resolved on that head.
+- .NET CI / Policy Gate **PASS** (run `49625462530`). Codacy, Hadolint, Bandit, DevSkim, PSScriptAnalyzer, OSSAR, Bearer, Syft, MobSF and Gitleaks also **PASS** on that head.
+- zizmor **FAIL** (run `49625462169`): 138 findings, including 24 high and 25 medium. Remaining findings span other workflows and include cache-poisoning, insecure workflow_run trigger, excessive permissions, unpinned actions and persisted checkout credentials.
+- Microsoft Defender run `49625462345` was still in progress at the evidence snapshot.
+- These results apply only to the tested head `b0dee468f384dac7519a2615781df1a0c7e8d8ad`; the documentation follow-up commit needs its own exact-head checks. PR #50 remains draft and not merge-ready.
