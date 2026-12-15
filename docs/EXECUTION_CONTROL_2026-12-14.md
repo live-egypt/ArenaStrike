@@ -311,3 +311,52 @@ The run only confirms that `UNITY_PASSWORD` is present. It does not confirm the 
 After confirming secret names, rerun PR #25 checks on the same code head. Unity Editor test execution must complete and XML reports must be inspected before the Unity gate can be marked PASS. APK/iOS jobs remain skipped unless their explicit build inputs are enabled and authorized.
 
 **No secret values were read, changed, printed or requested.**
+
+
+## 13. Revalidation of this control PR — 2026-12-15 18:32 UTC
+
+This is an append-only correction to the earlier snapshots. The PR head was re-read from GitHub immediately before this entry.
+
+- PR: #32, OPEN / DRAFT.
+- Exact head: `685dc52859d8416e86ce7c31c205a0b83c93520c`.
+- Base: `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- GitHub mergeability: `mergeable=true`; merge state remains `blocked`. This is not merge approval.
+- Changed files: 2; additions: 314; deletions: 0.
+- Human review: CodeRabbit posted that the draft PR was not reviewed; no qualified human approval was found in the retrieved discussion.
+
+### Exact-head workflow results
+
+For head `685dc52859d8416e86ce7c31c205a0b83c93520c`:
+
+| Workflow | Run | Result | Evidence |
+|---|---:|---|---|
+| CI | 49616000599 | PASS | Completed successfully |
+| Gitleaks | 49616000613 | PASS | Security run's Gitleaks job succeeded |
+| zizmor | 49616000613 | FAIL | Job `152797986236`; 149 findings: 29 medium, 32 high, 88 suppressed |
+| OSV-Scanner | 49616001880 | FAIL | Job `152797988929` failed during setup before scan |
+| OSSAR | 49616000923 | PASS | Completed successfully |
+| DevSkim | 49616000909 | PASS | Completed successfully |
+| Bandit | 49616000783 | PASS | Completed successfully |
+| Bearer | 49616000590 | PASS | Completed successfully |
+| Codacy Security Scan | 49616000585 | PASS | Completed successfully |
+| Hadolint | 49616000672 | PASS | Completed successfully |
+| MobSF | 49616000636 | PASS | Completed successfully |
+| PSScriptAnalyzer | 49616000581 | PASS | Completed successfully |
+| Syft SBOM | 49616000704 | PASS | Completed successfully |
+| Microsoft Defender for DevOps | 49616000638 | IN PROGRESS at retrieval | No final result claimed |
+
+The zizmor findings are not a generic failure: the exact log identifies unpinned action references in `.github/workflows/securitycodescan.yml` and `.github/workflows/unity-license.yml`, plus a checkout credential-persistence warning and additional findings in the same repository-wide workflow audit. These require source-level remediation and exact-head reruns; do not add blanket suppressions.
+
+The OSV job failed before the scanner executed. Its setup log explicitly rejects deprecated `actions/upload-artifact` commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32` from the resolved reusable workflow. This is an upstream reusable-workflow/toolchain failure, not an ArenaStrike vulnerability result.
+
+### Branch-protection interpretation correction
+
+The current GitHub branch endpoint reports `protected: true`, while its embedded legacy `protection.enabled` field reports `false` and exposes no required status-check contexts. The repository rulesets query previously returned an empty list. Therefore the defensible conclusion is: a protected flag/object is present, but the exact enforcement of required PR reviews and required checks is NOT VERIFIED from the available read responses. The earlier sentence claiming simply `protected: false` is superseded by this more precise observation. An administrator must inspect Settings → Branches / Rulesets and confirm the effective rules; do not infer enforcement from the flag alone.
+
+### Next actions
+
+1. Keep PR #32 draft; its documentation is useful but the exact-head security and OSV checks fail.
+2. Do not fold PR #25 or PR #49 into this documentation PR. Reconcile their overlapping Unity workflow changes in a dedicated security/CI branch.
+3. Re-run OSV after the reusable-workflow version is corrected, and rerun zizmor after pinning the remaining actions and tightening checkout permissions.
+4. Verify final Microsoft Defender result and exact-head PR #25 workflow state before selecting the CI remediation candidate.
+5. Obtain qualified human review before any merge. No merge, branch deletion, force-push, secret change or deployment was performed in this revalidation.
