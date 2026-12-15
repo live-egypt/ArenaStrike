@@ -439,3 +439,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Status: PENDING exact-head Unity Editor run.** This change is not accepted until clean import, non-empty EditMode/PlayMode results, and exact-head CI are green. Android/iOS builds and physical-device checks remain separate gates.
 - Unity activation and Unity Editor compilation are now tracked as separate outcomes. Do not label the Unity toolchain as activated-and-working merely because the license activation action succeeds.
 - Evidence log: `docs/PHASE_LOG_2026-12-13_UNITY_EDITOR_COMPILE.md`.
+
+
+## 2026-12-16 — Unity launcher / scanner workflow integration
+
+- A new stacked integration branch is based on PR #30's Android launcher and manual-only artifact policy; it preserves the verified Buildalon runner-time Personal activation route (`UNITY_USERNAME` + `UNITY_PASSWORD`).
+- Applied the pinned OSV Scanner v2.7.1 reusable workflows and the hardened SecurityCodeScan workflow from the supply-chain remediation workstream.
+- Unity workflow, GameActivity selection, EditMode regression tests, and manual-only Android/iOS artifact gates were intentionally left unchanged.
+- Exact-head validation for this integration is **PENDING / NOT RUN** at the time of the phase log. Parent-branch PASS results are historical evidence only.
+- Remaining zizmor findings are not waived. The broader workflow audit and qualified security review remain open.
+- Evidence: `docs/PHASE_LOG_2026-12-16_UNITY_SUPPLY_CHAIN_INTEGRATION.md`.
