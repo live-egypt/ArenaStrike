@@ -451,3 +451,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - Evidence: `docs/PHASE_LOG_2026-12-16_UNITY_SUPPLY_CHAIN_INTEGRATION.md`.
 
 - Exact-head integration check: .NET CI and Policy Gate **PASS** (run [49669875203](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875203)); Gitleaks **PASS** and zizmor **FAIL** with 120 findings (run [49669875153](https://github.com/live-egypt/ArenaStrike/actions/runs/49669875153)). OSV did not trigger because the stacked PR base was not in its branch filter; the filter has now been expanded and requires a fresh run. See the phase-log addendum.
+
+
+### 2026-12-16 — Appknox artifact-scan trigger hardening
+
+- Replaced the privileged `workflow_run` trigger with a manually dispatched workflow requiring an explicit successful Unity workflow run ID.
+- Removed source checkout from the artifact-only scan and retained bounded permissions.
+- Automatic Appknox post-build triggering is intentionally disabled until artifact provenance can be passed safely.
+- See `docs/PHASE_LOG_2026-12-16_UNITY_SUPPLY_CHAIN_INTEGRATION.md` for the exact commit, rationale, prior zizmor evidence and pending exact-head validation.
