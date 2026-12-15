@@ -283,3 +283,31 @@ PR #25 is the strongest currently evidenced candidate for the first security/CI 
 5. Only then consider human-controlled merge into protected `main`.
 
 No merge, branch deletion or force-push was performed by this update.
+
+
+## 12. Unity CI root cause — PR #25 exact-head run
+
+The Unity failure on PR #25 is now diagnosed from job logs, not inferred:
+
+- Workflow run: `49351919522`.
+- Job: `Unity EditMode and PlayMode tests`, job ID `151875212751`.
+- `tools/build-core-dll.sh`: PASS; Unity Core DLL built with 0 warnings and 0 errors.
+- Secret-name validation: FAIL before Unity Editor tests started.
+- Runner reported `HAS_UNITY_LICENSE=false`, `HAS_UNITY_EMAIL=false`, `HAS_UNITY_PASSWORD=true`. Secret values were not printed or accessed.
+- EditMode/PlayMode tests: SKIPPED.
+- Android APK and iOS Xcode jobs: SKIPPED.
+
+This is a repository Actions secret configuration blocker, not a C# compilation failure and not evidence of a Unity license rejection by the Editor.
+
+### Owner action required
+
+In GitHub repository Settings → Secrets and variables → Actions, verify that the repository-level secret names expected by the selected workflow exist:
+- `UNITY_LICENSE`
+- `UNITY_EMAIL`
+- `UNITY_PASSWORD`
+
+The run only confirms that `UNITY_PASSWORD` is present. It does not confirm the values are correct. Never paste secret values into chat, issues, PRs or logs. If the account's sign-in identifier is stored under `UNITY_USERNAME`, the workflow currently does not treat that name as an alias for `UNITY_EMAIL`; update the secret name in GitHub or make a separately reviewed workflow compatibility change. The workflow requires a Unity license payload as well; successful activation in a separate workflow does not prove that `UNITY_LICENSE` is available to this workflow.
+
+After confirming secret names, rerun PR #25 checks on the same code head. Unity Editor test execution must complete and XML reports must be inspected before the Unity gate can be marked PASS. APK/iOS jobs remain skipped unless their explicit build inputs are enabled and authorized.
+
+**No secret values were read, changed, printed or requested.**
