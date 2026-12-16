@@ -277,14 +277,14 @@ namespace ArenaStrike.Tests
             };
         }
 
-        private static void PlaceEightPlayersOnHashedCandidates(GameState state, int playerId, uint tick)
+        private static void PlaceEightPlayersOnHashedCandidates(GameState state, int playerId, uint candidateTick, uint stateTick)
         {
             state.PlayerCount = 8;
             state.NextPlayerId = playerId;
-            state.Tick = tick;
+            state.Tick = stateTick;
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                Vec2 candidate = Simulation.SpawnPosition(playerId, tick, attempt);
+                Vec2 candidate = Simulation.SpawnPosition(playerId, candidateTick, attempt);
                 Assert.That(GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm), Is.False);
                 state.Players[attempt] = PlayerAt(attempt + 1, candidate, true);
             }
@@ -297,7 +297,7 @@ namespace ArenaStrike.Tests
             Simulation.Reset(state);
             const int joiningPlayerId = 9;
             uint tick = FindTickWithEightUnobstructedCandidates(joiningPlayerId);
-            PlaceEightPlayersOnHashedCandidates(state, joiningPlayerId, tick);
+            PlaceEightPlayersOnHashedCandidates(state, joiningPlayerId, tick, tick);
 
             Assert.That(Simulation.TryAddPlayer(state, out int actualId), Is.True);
             Assert.That(actualId, Is.EqualTo(joiningPlayerId));
@@ -308,13 +308,44 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void MatchReset_WhenArenaHasRoom_RepositionsEveryPlayerWithRequiredSeparation()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+                Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
+
+            PlayerState winner = state.Players[0];
+            winner.Kills = GameConfig.MatchScoreLimit;
+            state.Players[0] = winner;
+
+            Simulation.Step(state, new InputCommand[0], new int[0], 0);
+
+            Assert.That(state.ProjectileCount, Is.EqualTo(0));
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                PlayerState player = state.Players[i];
+                Assert.That(player.Alive, Is.True, $"player {player.Id} was not reset alive");
+                Assert.That(player.Kills, Is.EqualTo(0));
+                Assert.That(GameConfig.PointHitsObstacle(player.X, player.Y, GameConfig.PlayerRadiusCm), Is.False);
+                for (int j = i + 1; j < state.PlayerCount; j++)
+                {
+                    Assert.That(
+                        Vec2.DistanceSquared(player.Position(), state.Players[j].Position()),
+                        Is.GreaterThanOrEqualTo((long)300 * 300),
+                        $"players {player.Id} and {state.Players[j].Id} reset too close");
+                }
+            }
+        }
+
+        [Test]
         public void Respawn_WhenAllHashedCandidatesAreCrowded_UsesSeparatedFallback()
         {
             var state = new GameState();
             Simulation.Reset(state);
             const int respawningPlayerId = 9;
             uint spawnTick = FindTickWithEightUnobstructedCandidates(respawningPlayerId);
-            PlaceEightPlayersOnHashedCandidates(state, respawningPlayerId, spawnTick - 1);
+            PlaceEightPlayersOnHashedCandidates(state, respawningPlayerId, spawnTick, spawnTick - 1);
             state.PlayerCount = 9;
             state.NextPlayerId = 10;
             state.Players[8] = PlayerAt(respawningPlayerId, new Vec2(100, 100), false);
