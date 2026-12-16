@@ -29,28 +29,31 @@ namespace ArenaStrike.Core
             playerId = 0;
             if (state.PlayerCount >= GameConfig.MaxPlayers) return false;
             playerId = state.NextPlayerId;
-            state.NextPlayerId++;
-            int idx = state.PlayerCount;
-            state.PlayerCount++;
-            Vec2 spawn = SpawnPosition(playerId, state.Tick, 0);
-            // Try a few deterministic offsets if the first spot is crowded.
+            Vec2 spawn = default(Vec2);
+            bool hasSafeCandidate = false;
+            // Keep the last unobstructed candidate if all candidates are crowded.
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 Vec2 candidate = SpawnPosition(playerId, state.Tick, attempt);
-                bool crowded = false;
                 if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm)) continue;
-                for (int i = 0; i < state.PlayerCount - 1; i++)
+                bool crowded = false;
+                for (int i = 0; i < state.PlayerCount; i++)
                 {
                     long d2 = Vec2.DistanceSquared(candidate, state.Players[i].Position());
                     if (d2 < (long)300 * 300) { crowded = true; break; }
                 }
                 spawn = candidate;
+                hasSafeCandidate = true;
                 if (!crowded) break;
             }
-            if (GameConfig.PointHitsObstacle(spawn.X, spawn.Y, GameConfig.PlayerRadiusCm))
+            if (!hasSafeCandidate && !TryFindFirstUnobstructedArenaPoint(out spawn))
             {
-                spawn = FirstUnobstructedArenaPoint();
+                playerId = 0;
+                return false;
             }
+            int idx = state.PlayerCount;
+            state.NextPlayerId++;
+            state.PlayerCount++;
             state.Players[idx] = new PlayerState
             {
                 Id = playerId,
@@ -116,7 +119,8 @@ namespace ArenaStrike.Core
                 {
                     if (state.Tick >= p.RespawnTick)
                     {
-                        Vec2 spawn = SpawnPosition(p.Id, state.Tick, 0);
+                        Vec2 spawn = default(Vec2);
+                        bool hasSafeCandidate = false;
                         for (int attempt = 0; attempt < 8; attempt++)
                         {
                             Vec2 candidate = SpawnPosition(p.Id, state.Tick, attempt);
@@ -132,11 +136,13 @@ namespace ArenaStrike.Core
                                 }
                             }
                             spawn = candidate;
+                            hasSafeCandidate = true;
                             if (!crowded) break;
                         }
-                        if (GameConfig.PointHitsObstacle(spawn.X, spawn.Y, GameConfig.PlayerRadiusCm))
+                        if (!hasSafeCandidate && !TryFindFirstUnobstructedArenaPoint(out spawn))
                         {
-                            spawn = FirstUnobstructedArenaPoint();
+                            state.Players[i] = p;
+                            continue;
                         }
                         p.X = spawn.X;
                         p.Y = spawn.Y;
@@ -316,6 +322,7 @@ namespace ArenaStrike.Core
             }
             if (roundWon)
             {
+                if (!TryFindFirstUnobstructedArenaPoint(out Vec2 fallbackSpawn)) return;
                 state.ProjectileCount = 0;
                 for (int i = 0; i < state.PlayerCount; i++)
                 {
@@ -332,7 +339,7 @@ namespace ArenaStrike.Core
                     }
                     if (GameConfig.PointHitsObstacle(resetPos.X, resetPos.Y, GameConfig.PlayerRadiusCm))
                     {
-                        resetPos = FirstUnobstructedArenaPoint();
+                        resetPos = fallbackSpawn;
                     }
                     p.X = resetPos.X;
                     p.Y = resetPos.Y;
@@ -352,19 +359,22 @@ namespace ArenaStrike.Core
             }
         }
 
-        public static Vec2 FirstUnobstructedArenaPoint()
+        public static bool TryFindFirstUnobstructedArenaPoint(out Vec2 point)
         {
-            for (int y = 200; y < GameConfig.ArenaHeightCm; y += 250)
+            const int searchStepCm = 10;
+            point = default(Vec2);
+            for (int y = GameConfig.PlayerRadiusCm; y < GameConfig.ArenaHeightCm - GameConfig.PlayerRadiusCm; y += searchStepCm)
             {
-                for (int x = 200; x < GameConfig.ArenaWidthCm; x += 250)
+                for (int x = GameConfig.PlayerRadiusCm; x < GameConfig.ArenaWidthCm - GameConfig.PlayerRadiusCm; x += searchStepCm)
                 {
                     if (!GameConfig.PointHitsObstacle(x, y, GameConfig.PlayerRadiusCm))
                     {
-                        return new Vec2(x, y);
+                        point = new Vec2(x, y);
+                        return true;
                     }
                 }
             }
-            return new Vec2(200, 200);
+            return false;
         }
 
         public static Vec2 SpawnPosition(int playerId, uint tick, int attempt)
