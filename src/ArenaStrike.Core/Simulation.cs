@@ -30,23 +30,16 @@ namespace ArenaStrike.Core
             if (state.PlayerCount >= GameConfig.MaxPlayers) return false;
             playerId = state.NextPlayerId;
             Vec2 spawn = default(Vec2);
-            bool hasSafeCandidate = false;
-            // Keep the last unobstructed candidate if all candidates are crowded.
+            bool hasSafeSpawn = false;
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 Vec2 candidate = SpawnPosition(playerId, state.Tick, attempt);
-                if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm)) continue;
-                bool crowded = false;
-                for (int i = 0; i < state.PlayerCount; i++)
-                {
-                    long d2 = Vec2.DistanceSquared(candidate, state.Players[i].Position());
-                    if (d2 < (long)300 * 300) { crowded = true; break; }
-                }
+                if (!IsSafeSpawnCandidate(state, candidate, -1)) continue;
                 spawn = candidate;
-                hasSafeCandidate = true;
-                if (!crowded) break;
+                hasSafeSpawn = true;
+                break;
             }
-            if (!hasSafeCandidate && !TryFindFirstUnobstructedArenaPoint(out spawn))
+            if (!hasSafeSpawn && !TryFindSafeSpawn(state, -1, out spawn))
             {
                 playerId = 0;
                 return false;
@@ -120,26 +113,16 @@ namespace ArenaStrike.Core
                     if (state.Tick >= p.RespawnTick)
                     {
                         Vec2 spawn = default(Vec2);
-                        bool hasSafeCandidate = false;
+                        bool hasSafeSpawn = false;
                         for (int attempt = 0; attempt < 8; attempt++)
                         {
                             Vec2 candidate = SpawnPosition(p.Id, state.Tick, attempt);
-                            if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm)) continue;
-                            bool crowded = false;
-                            for (int qi = 0; qi < state.PlayerCount; qi++)
-                            {
-                                if (qi == i || !state.Players[qi].Alive) continue;
-                                if (Vec2.DistanceSquared(candidate, state.Players[qi].Position()) < (long)300 * 300)
-                                {
-                                    crowded = true;
-                                    break;
-                                }
-                            }
+                            if (!IsSafeSpawnCandidate(state, candidate, i)) continue;
                             spawn = candidate;
-                            hasSafeCandidate = true;
-                            if (!crowded) break;
+                            hasSafeSpawn = true;
+                            break;
                         }
-                        if (!hasSafeCandidate && !TryFindFirstUnobstructedArenaPoint(out spawn))
+                        if (!hasSafeSpawn && !TryFindSafeSpawn(state, i, out spawn))
                         {
                             state.Players[i] = p;
                             continue;
@@ -207,8 +190,7 @@ namespace ArenaStrike.Core
                 {
                     p.ReloadTicks--;
                     if (p.ReloadTicks == 0)
-                    {
-                        p.Ammo = GameConfig.MagazineSize;
+                    {                        p.Ammo = GameConfig.MagazineSize;
                     }
                 }
                 else if ((input.Reload && p.Ammo < GameConfig.MagazineSize) || (input.Fire && p.Ammo <= 0))
@@ -359,6 +341,38 @@ namespace ArenaStrike.Core
             }
         }
 
+        private static bool IsSafeSpawnCandidate(GameState state, Vec2 candidate, int excludedPlayerIndex)
+        {
+            if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
+                return false;
+
+            const long minimumDistanceSquared = (long)300 * 300;
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                if (i == excludedPlayerIndex || !state.Players[i].Alive) continue;
+                if (Vec2.DistanceSquared(candidate, state.Players[i].Position()) < minimumDistanceSquared)
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool TryFindSafeSpawn(GameState state, int excludedPlayerIndex, out Vec2 point)
+        {
+            const int searchStepCm = 10;
+            point = default(Vec2);
+            for (int y = GameConfig.PlayerRadiusCm; y < GameConfig.ArenaHeightCm - GameConfig.PlayerRadiusCm; y += searchStepCm)
+            {
+                for (int x = GameConfig.PlayerRadiusCm; x < GameConfig.ArenaWidthCm - GameConfig.PlayerRadiusCm; x += searchStepCm)
+                {
+                    Vec2 candidate = new Vec2(x, y);
+                    if (!IsSafeSpawnCandidate(state, candidate, excludedPlayerIndex)) continue;
+                    point = candidate;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public static bool TryFindFirstUnobstructedArenaPoint(out Vec2 point)
         {
             const int searchStepCm = 10;
@@ -427,8 +441,7 @@ namespace ArenaStrike.Core
         private static int GetStepSpeed(int stance, bool sprinting, bool diagonal)
         {
             if (sprinting) return diagonal ? 20 : GameConfig.SprintSpeedCmPerTick;
-            if (stance == GameConfig.StanceCrouch) return diagonal ? 9 : GameConfig.CrouchSpeedCmPerTick;
-            if (stance == GameConfig.StanceProne) return diagonal ? 5 : GameConfig.ProneSpeedCmPerTick;
+            if (stance == GameConfig.StanceCrouch) return diagonal ? 9 : GameConfig.CrouchSpeedCmPerTick;            if (stance == GameConfig.StanceProne) return diagonal ? 5 : GameConfig.ProneSpeedCmPerTick;
             return diagonal ? 14 : GameConfig.PlayerSpeedCmPerTick;
         }
 
