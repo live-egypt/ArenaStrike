@@ -58,3 +58,31 @@ The first fail-closed revision marked any unobstructed hashed candidate as usabl
 - Deterministic replay / cross-runtime state hashes: **NOT RUN**.
 - Core/gameplay specialist review: **NOT RECORDED**.
 - No merge, release, deployment, or main-branch modification.
+
+
+## Match-reset separation correction — 2026-12-16
+
+### Finding
+The round-reset path still selected positions using obstacle clearance only. It could place multiple players on the same fallback point or within the 300 cm separation boundary. The crowded-respawn regression test also seeded players at tick N-1 while calculating their candidate positions at N-1, although respawn executes after the simulation increments to N.
+
+### Corrective change
+- Round reset now preflights a complete placement set in stable player-array order.
+- Each planned position must pass obstacle clearance and remain at least 300 cm from every previously planned reset position.
+- The deterministic fallback grid uses the same predicate.
+- If any player cannot be assigned a legal separated point, the reset returns before clearing projectiles or mutating player positions, scores, or life state.
+- The reset scratch array is allocated only on the round-won path, not on ordinary simulation ticks.
+- Corrected the respawn test fixture so its eight crowded candidates are calculated for the exact tick on which respawn is evaluated.
+
+### Regression coverage
+- Added a full-capacity round-reset test asserting every player is alive, outside obstacles, has its score reset, and is at least 300 cm from every other player.
+- Retained the fully obstructed round-reset test to assert fail-closed behavior without teleporting players or clearing the score-limit condition.
+- Retained join/respawn crowding tests and aligned the respawn fixture's candidate tick with the Step tick.
+
+### Validation status at implementation
+- Source and tests were written to PR #53 branch only.
+- Exact-head .NET Release build/tests: PENDING.
+- Repository verifier and real protocol smoke: PENDING.
+- Deterministic replay / .NET-to-Unity IL2CPP state-hash parity: NOT RUN.
+- Unity EditMode/PlayMode and Android/iOS device validation: BLOCKED / NOT RUN as applicable.
+- Qualified Core/gameplay specialist review: NOT RECORDED.
+- PR #53 remains Draft; no merge, main change, release, or deployment.
