@@ -152,7 +152,7 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 - Inspected PR #30's inherited Buildalon-based Unity workflow. It activates Personal, runs separate EditMode and PlayMode tests, validates non-empty XML results, and gates Android APK / iOS Xcode export behind explicit manual inputs.
 - Updated the three Buildalon credential references in `.github/workflows/arenastrike-unity-mobile.yml` from `secrets.UNITY_USERNAME` to `secrets.UNITY_EMAIL`, retaining `secrets.UNITY_PASSWORD`. Buildalon's documented `username` input expects the Unity account email; the secret name is a repository convention.
 - Commit: `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`, on PR #30 branch `fix/android-launcher-entry-pr29-20261214`. PR #51 is stacked on this branch and inherits the updated base when GitHub refreshes the comparison.
-- No exact-head PR workflow run was returned yet for commit `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`; this change is **NOT YET VALIDATED**. Do not claim Unity tests or mobile exports passed from this edit.
+- Exact-head Unity workflow run `49853581947` completed **PASS** on commit `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`. Artifact `17024783526` (`arenastrike-unity-test-evidence`, SHA-256 `9c5c27368bb0e83ce7a9aa4e66ca12023ecc7ebc6efd15176256e2a24022f3e6`) was downloaded and both XML reports inspected: EditMode **13/13 passed**, 0 failed/skipped; PlayMode **1/1 passed**, 0 failed/skipped. Personal activation, Editor installation, result verification and artifact upload all passed. Android APK and iOS Xcode export jobs were intentionally **skipped** because their manual dispatch inputs were not enabled; no mobile artifact or device test is claimed.
 - The separate PR #49 Buildalon verification workflow already references `UNITY_EMAIL`; its GameCI mobile lane still requires `UNITY_LICENSE`. Do not conflate the two implementations or claim that PR #49 has migrated its GameCI lane.
 
 ### Review and merge safety correction
@@ -162,5 +162,33 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 
 ### Actions and limitations
 
-- Updated only the existing PR #30 workflow file and this PR #55 phase log. No source/runtime code, secrets, main branch, deployment or release changed.
-- No Unity Editor, Android APK, iOS Xcode export, or physical-device validation was executed by this follow-up.
+- Updated PR #30 workflow file and documentation on PR #30/#51/#49/#55 branches. No source/runtime code, secrets, main branch, deployment or release changed.
+- Unity Editor Personal activation and EditMode/PlayMode tests **were executed and passed** as recorded above. Android APK, iOS Xcode export and physical-device validation were not executed.
+
+
+## Live follow-up — Unity results and cross-PR security gates — 2026-12-16
+
+### Unity Personal activation: exact artifact evidence
+
+- PR #30 head: `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`; Unity run `49853581947` completed PASS.
+- Job `153619210813`: Editor installation, Personal activation, EditMode, PlayMode, non-empty XML verification and artifact upload all completed PASS.
+- Downloaded artifact `17024783526` (`arenastrike-unity-test-evidence`), SHA-256 `9c5c27368bb0e83ce7a9aa4e66ca12023ecc7ebc6efd15176256e2a24022f3e6`.
+- Parsed `editmode-results.xml`: **13 passed / 0 failed / 0 skipped**.
+- Parsed `playmode-results.xml`: **1 passed / 0 failed / 0 skipped**.
+- Android APK and iOS Xcode export jobs were skipped because manual inputs were not requested. This is not a mobile build or device validation.
+
+### Exact-head security / OSV results
+
+- PR #30 head `7492a8a...`: CI PASS; Unity PASS; Security FAIL. zizmor reports 125 findings (25 medium, 24 high, 76 suppressed; 22 unsafe fixes). Gitleaks PASS.
+- PR #51 head `9d8384f...`: CI PASS; OSV PASS; Security FAIL. zizmor reports 82 findings (5 high; 77 suppressed), including unpinned actions in `.github/workflows/crda.yml` and `.github/workflows/debricked.yml`. These legacy workflows are removed in PR #54's consolidation tree; their clean result must be revalidated after #54 is integrated. Do not dismiss the current failure as a pass.
+- PR #49 head `545cef5...`: CI, SBOM, MobSF, PSScriptAnalyzer, DevSkim, Bearer, Hadolint, Bandit, OSSAR, Codacy and Microsoft Defender PASS; OSV fails at setup due deprecated `actions/upload-artifact` v3; Security fails (27 high, 29 medium in zizmor; Gitleaks PASS).
+- PR #55 head `7395c15...`: CI and listed static scanners pass; OSV fails at setup for the same deprecated v3 artifact action; Security fails (27 high, 29 medium; Gitleaks PASS).
+- GitHub's official notice states that upload-artifact/download-artifact v3 was disabled on GitHub.com from 2025-01-30; upgrade to v4+ is required. Source: https://github.blog/changelog/2024-04-16-deprecation-notice-v3-of-the-artifact-actions/.
+- PR #54 exact head `b8e5c6c...` remains the known security/OSV consolidation candidate: CI, Security and OSV PASS. Its Unity GameCI lane fails separately due missing `UNITY_LICENSE`; do not confuse it with the now-passing Buildalon route in PR #30.
+
+### Merge-order and review gates
+
+- PR #30 is stacked on PR #29 (base `fix/unity-editor-compilation-20261213`); PR #51 is stacked on PR #30. Keep the dependency order intact.
+- PR #49 is still based on `main`; it is not yet proven clean against the PR #54 security consolidation tree.
+- PR #54 must receive independent eligible review and satisfy the active `Protect main` ruleset before integration. Do not bypass review or merge controls.
+- No source/runtime changes, secrets access or changes, merge, main-branch mutation, branch deletion, deployment or release occurred in this follow-up.
