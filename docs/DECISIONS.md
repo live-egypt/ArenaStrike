@@ -190,7 +190,7 @@ A decision without "what would change it" is a guess, not a decision.
 - **Consequences:** The team can use connected ChatGPT capabilities for repository inspection, research, design, documentation, and bounded PR work without coupling the game binary or server to those providers. Provider access remains conditional on the user's actual account connection and granted scopes. Existing integrations must be audited for coverage, permissions, action pinning, license, and real CI results; mere workflow presence is not a passing check.
 - **What would change it:** A concrete shipped-game requirement that cannot be met by the existing platform/runtime, with a documented threat model, data-flow/privacy assessment, supported-platform evidence, measured performance impact, cost/availability plan, specialist review, and maintainer approval. Any proposed in-game AI or external service must be server-side and must never gain authority over deterministic gameplay outcomes.
 
- 
+
 ## ADR-016: Unity built-in module packages in the client manifest
 
 - **Context:** Commit `4625e41` added `com.unity.modules.imgui`, `com.unity.modules.physics`, and `com.unity.modules.particlesystem` (all `1.0.0`) to `UnityClient/Packages/manifest.json`, next to the existing `com.unity.modules.audio`. These are Unity built-in (bundled) module packages, not external registry assets. The Policy Gate requires any dependency-manifest change to be accompanied by a `docs/DECISIONS.md` entry; this commit merged without one, leaving main's Policy Gate red.
