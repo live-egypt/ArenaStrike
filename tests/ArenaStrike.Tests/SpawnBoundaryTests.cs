@@ -238,5 +238,101 @@ namespace ArenaStrike.Tests
                 Array.Copy(backup, GameConfig.Obstacles, backup.Length);
             }
         }
+
+        private static uint FindTickWithEightUnobstructedCandidates(int playerId)
+        {
+            for (uint tick = 1; tick < 20000; tick++)
+            {
+                bool allUnobstructed = true;
+                for (int attempt = 0; attempt < 8; attempt++)
+                {
+                    Vec2 candidate = Simulation.SpawnPosition(playerId, tick, attempt);
+                    if (GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm))
+                    {
+                        allUnobstructed = false;
+                        break;
+                    }
+                }
+                if (allUnobstructed) return tick;
+            }
+            Assert.Fail("no deterministic tick found with eight unobstructed spawn candidates");
+            return 0;
+        }
+
+        private static PlayerState PlayerAt(int id, Vec2 position, bool alive)
+        {
+            return new PlayerState
+            {
+                Id = id,
+                X = position.X,
+                Y = position.Y,
+                Health = alive ? GameConfig.PlayerMaxHealth : 0,
+                Alive = alive,
+                RespawnTick = 1,
+                FacingX = 1,
+                Stance = GameConfig.StanceStand,
+                Stamina = GameConfig.MaxStamina,
+                Ammo = GameConfig.MagazineSize,
+                Weapon = GameConfig.WeaponRifle,
+            };
+        }
+
+        private static void PlaceEightPlayersOnHashedCandidates(GameState state, int playerId, uint tick)
+        {
+            state.PlayerCount = 8;
+            state.NextPlayerId = playerId;
+            state.Tick = tick;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                Vec2 candidate = Simulation.SpawnPosition(playerId, tick, attempt);
+                Assert.That(GameConfig.PointHitsObstacle(candidate.X, candidate.Y, GameConfig.PlayerRadiusCm), Is.False);
+                state.Players[attempt] = PlayerAt(attempt + 1, candidate, true);
+            }
+        }
+
+        [Test]
+        public void TryAddPlayer_WhenAllHashedCandidatesAreCrowded_UsesSeparatedFallback()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            const int joiningPlayerId = 9;
+            uint tick = FindTickWithEightUnobstructedCandidates(joiningPlayerId);
+            PlaceEightPlayersOnHashedCandidates(state, joiningPlayerId, tick);
+
+            Assert.That(Simulation.TryAddPlayer(state, out int actualId), Is.True);
+            Assert.That(actualId, Is.EqualTo(joiningPlayerId));
+            Vec2 spawn = state.Players[state.FindPlayer(actualId)].Position();
+            Assert.That(GameConfig.PointHitsObstacle(spawn.X, spawn.Y, GameConfig.PlayerRadiusCm), Is.False);
+            for (int i = 0; i < state.PlayerCount - 1; i++)
+                Assert.That(Vec2.DistanceSquared(spawn, state.Players[i].Position()), Is.GreaterThanOrEqualTo((long)300 * 300));
+        }
+
+        [Test]
+        public void Respawn_WhenAllHashedCandidatesAreCrowded_UsesSeparatedFallback()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            const int respawningPlayerId = 9;
+            uint spawnTick = FindTickWithEightUnobstructedCandidates(respawningPlayerId);
+            PlaceEightPlayersOnHashedCandidates(state, respawningPlayerId, spawnTick - 1);
+            state.PlayerCount = 9;
+            state.NextPlayerId = 10;
+            state.Players[8] = PlayerAt(respawningPlayerId, new Vec2(100, 100), false);
+            state.Players[8].RespawnTick = spawnTick;
+
+            Simulation.Step(state, new InputCommand[0], new int[0], 0);
+
+            int respawnedIndex = state.FindPlayer(respawningPlayerId);
+            Assert.That(respawnedIndex, Is.EqualTo(8));
+            PlayerState respawned = state.Players[respawnedIndex];
+            Assert.That(respawned.Alive, Is.True);
+            Assert.That(GameConfig.PointHitsObstacle(respawned.X, respawned.Y, GameConfig.PlayerRadiusCm), Is.False);
+            Assert.That(state.EventCount, Is.EqualTo(1));
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                if (i == respawnedIndex || !state.Players[i].Alive) continue;
+                Assert.That(Vec2.DistanceSquared(respawned.Position(), state.Players[i].Position()), Is.GreaterThanOrEqualTo((long)300 * 300));
+            }
+        }
     }
 }
