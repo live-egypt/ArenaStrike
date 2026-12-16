@@ -432,3 +432,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+### 2026-12-16 — Fail-closed spawn behavior
+
+- Found and corrected the unsafe fallback that could return an obstructed hard-coded point when no legal spawn exists.
+- Player addition is now transactional with respect to PlayerId/PlayerCount; respawn defers; match reset defers if the arena has no legal spawn point.
+- Added fully-obstructed-arena tests for player addition, respawn, and match reset.
+- Exact-head CI and deterministic replay: **PENDING**. Specialist Core/gameplay review: **NOT RECORDED**.
+- Follow-up is stacked on PR #47 as PR #53; no merge or main change.
+- Evidence: `docs/PHASE_LOG_2026-12-16_SPAWN_FAIL_CLOSED.md`.
