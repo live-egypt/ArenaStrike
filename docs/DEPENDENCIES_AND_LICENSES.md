@@ -33,17 +33,17 @@ This file is the repository's canonical register and admission policy for extern
 - Unity Core bridge: `ArenaStrike.Core.dll` is generated from the single source at `src/ArenaStrike.Core`; it must not be committed or duplicated under Unity Assets.
 - Third-party asset files: the current Unity Assets tree is primarily authored C# / assembly definitions / project configuration and concept-only catalog data. The catalog's external-source entries are research candidates, not evidence that any candidate asset has been downloaded or approved.
 
-## Unity Personal licensing — one route only
+## Unity Personal licensing — current workflow split and migration target
 
-The canonical Unity CI secret names are:
+The canonical secret names are `UNITY_EMAIL` and `UNITY_PASSWORD` for account-based Personal activation. `UNITY_LICENSE` is a legacy GameCI-only input while the existing GameCI mobile workflow remains in place; it is not required by Buildalon's runner-time Personal activation path.
 
-- `UNITY_LICENSE` — Unity Personal license file contents, stored only as a GitHub Actions secret.
 - `UNITY_EMAIL` — Unity account email, stored only as a GitHub Actions secret.
 - `UNITY_PASSWORD` — Unity account password, stored only as a GitHub Actions secret.
+- `UNITY_LICENSE` — legacy GameCI license-file contents, stored only as a GitHub Actions secret if that workflow is still enabled.
 
 These values must never appear in commits, artifacts, issue/PR text, workflow output, ChatGPT messages or Unity client assets. Fork-originated pull requests must not receive these secrets. Do not print, echo, upload or expose secret values in diagnostics.
 
-The Buildalon verification workflow `.github/workflows/unity-license.yml` uses `UNITY_EMAIL` (the email accepted by Buildalon's `username` input) and `UNITY_PASSWORD` to verify account-based Personal activation and initialize the Editor. The GameCI workflow `.github/workflows/arenastrike-unity-mobile.yml` uses all three canonical secrets for EditMode/PlayMode tests and Android/iOS exports. These workflows have distinct jobs; neither may run on untrusted fork code. All Buildalon actions must be SHA-pinned and the runner must be `ubuntu-24.04`. Do not reintroduce a second set of secret names such as `UNITY_USERNAME`.
+The Buildalon workflow `.github/workflows/unity-license.yml` uses `UNITY_EMAIL` (the email accepted by Buildalon's `username` input) and `UNITY_PASSWORD` for runner-time Personal activation and Editor initialization; it does not need a manually supplied `.ulf`. The current GameCI workflow `.github/workflows/arenastrike-unity-mobile.yml` still consumes `UNITY_LICENSE` plus the account credentials. These are two different activation implementations, not one unified pipeline. The preferred migration target is the already-tested Buildalon-based Unity workflow stack in PRs #30/#51, which uses account-based activation for Editor tests and manual Android/iOS exports. Keep GameCI's `UNITY_LICENSE` requirement documented as legacy until the Buildalon stack is integrated and exact-head validated; do not remove or weaken either lane prematurely. Fork-originated PRs must not receive Unity credentials. All Buildalon actions must be SHA-pinned and the runner must be `ubuntu-24.04`. Use `UNITY_EMAIL` consistently; do not reintroduce `UNITY_USERNAME` as a second secret name.
 
 The secret names being configured does not prove that a valid license is present or that Unity tests/builds pass. Require actual successful Unity EditMode/PlayMode results and Android/iOS export artifacts before marking the Unity pipeline complete. Keep secret setup and license activation outside source control.
 
