@@ -443,7 +443,7 @@ This is a content-production workstream. It does not bypass the current reposito
 
 ## 2026-12-16 — Unity launcher / scanner workflow integration
 
-- A new stacked integration branch is based on PR #30's Android launcher and manual-only artifact policy; it preserves the verified Buildalon runner-time Personal activation route (`UNITY_USERNAME` + `UNITY_PASSWORD`).
+- A new stacked integration branch is based on PR #30's Android launcher and manual-only artifact policy; it preserves the verified Buildalon runner-time Personal activation route (`UNITY_EMAIL` + `UNITY_PASSWORD`). The parent PR #30 workflow was standardized in commit `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`; exact-head Unity results remain required.
 - Applied the pinned OSV Scanner v2.7.1 reusable workflows and the hardened SecurityCodeScan workflow from the supply-chain remediation workstream.
 - Unity workflow, GameActivity selection, EditMode regression tests, and manual-only Android/iOS artifact gates were intentionally left unchanged.
 - Exact-head validation for this integration is **PENDING / NOT RUN** at the time of the phase log. Parent-branch PASS results are historical evidence only.
