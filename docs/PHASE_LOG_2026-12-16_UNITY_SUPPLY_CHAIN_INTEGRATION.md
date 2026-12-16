@@ -125,3 +125,30 @@ The phase is still **OPEN**. No finding was suppressed or waived by this integra
 3. Run Unity EditMode/PlayMode against the final integration head after any Unity or workflow changes.
 4. Keep Android APK/iOS export opt-in; perform Android install/launch on a physical device and iOS export/device validation before release.
 5. Obtain qualified human security and Unity/mobile review. PR #51 remains draft and stacked on PR #30/#29.
+
+
+## Security follow-up — Microsoft Defender workflow hardening
+
+- Commit: `b6b90eb62a7f20a89ef081ebba8b67a5e0e91b09`.
+- Updated `.github/workflows/defender-for-devops.yml` only.
+- Replaced mutable action tags with immutable, verified commits:
+  - `actions/checkout` v7.0.1: `3d3c42e5aac5ba805825da76410c181273ba90b1`.
+  - `actions/setup-dotnet` v4.3.1: `67a3573c9a986a3f9c594539f4ab511d57bb3ce9`.
+  - `microsoft/security-devops-action` v1.12.0: `08976cb623803b1b36d7112d4ff9f59eae704de0`.
+  - `github/codeql-action/upload-sarif` v4: `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`.
+- Set runner to `windows-2025`; scoped job permissions to `contents: read` and `security-events: write`; set checkout `persist-credentials: false`.
+- The Microsoft action was upgraded from v1.6.0 to v1.12.0 to use the current supported action release rather than pinning the older Node 16 implementation. The exact workflow run must validate the compatibility of this upgrade.
+- No runtime code, game logic, dependencies, package manifests, secrets, infrastructure, or deployment settings changed.
+
+### Baseline evidence before this follow-up
+
+- PR #51 head before this commit: `ae4230ea0c0d4d64a13b755842d1c5419920c82a`.
+- CI / Policy Gate: **PASS**, run [49672247529](https://github.com/live-egypt/ArenaStrike/actions/runs/49672247529).
+- Gitleaks: **PASS**, Security run [49672247473](https://github.com/live-egypt/ArenaStrike/actions/runs/49672247473).
+- zizmor: **FAIL**, same Security run. Inspected job `152999204968`; visible output contained 20 `unpinned-uses` errors and 21 warning findings, including `excessive-permissions` and `artipacked`. The Defender workflow contributed four unpinned action references and the broad permission finding. This follow-up addresses that file's findings only; other workflows remain open.
+- OSV reusable workflow: **PASS (execution only; dependency coverage incomplete)**, run [49672248041](https://github.com/live-egypt/ArenaStrike/actions/runs/49672248041). The previously documented lockfile/package-inventory gap remains unresolved.
+- Unity Editor tests, Android/iOS builds, physical-device checks, and manual SecurityCodeScan remain **NOT RUN** on the integration branch.
+
+### Validation status for commit b6b90eb
+
+All exact-head checks are **PENDING** until GitHub Actions reports runs for this commit. Do not reuse the previous SHA's results as validation. Keep PR #51 draft and unmerged.
