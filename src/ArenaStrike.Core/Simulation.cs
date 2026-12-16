@@ -190,7 +190,8 @@ namespace ArenaStrike.Core
                 {
                     p.ReloadTicks--;
                     if (p.ReloadTicks == 0)
-                    {                        p.Ammo = GameConfig.MagazineSize;
+                    {
+                        p.Ammo = GameConfig.MagazineSize;
                     }
                 }
                 else if ((input.Reload && p.Ammo < GameConfig.MagazineSize) || (input.Fire && p.Ammo <= 0))
@@ -484,7 +485,8 @@ namespace ArenaStrike.Core
         private static int GetStepSpeed(int stance, bool sprinting, bool diagonal)
         {
             if (sprinting) return diagonal ? 20 : GameConfig.SprintSpeedCmPerTick;
-            if (stance == GameConfig.StanceCrouch) return diagonal ? 9 : GameConfig.CrouchSpeedCmPerTick;            if (stance == GameConfig.StanceProne) return diagonal ? 5 : GameConfig.ProneSpeedCmPerTick;
+            if (stance == GameConfig.StanceCrouch) return diagonal ? 9 : GameConfig.CrouchSpeedCmPerTick;
+            if (stance == GameConfig.StanceProne) return diagonal ? 5 : GameConfig.ProneSpeedCmPerTick;
             return diagonal ? 14 : GameConfig.PlayerSpeedCmPerTick;
         }
 
