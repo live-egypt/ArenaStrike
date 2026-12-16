@@ -175,7 +175,7 @@ namespace ArenaStrike.Tests
         {
             var state = new GameState();
             Simulation.Reset(state);
-            Assert.That(Simulation.TryAddPlayer(state, out int firstId), Is.True);
+            Assert.That(Simulation.TryAddPlayer(state, out _), Is.True);
             Assert.That(Simulation.TryAddPlayer(state, out int secondId), Is.True);
             int secondIndex = state.FindPlayer(secondId);
             PlayerState dead = state.Players[secondIndex];
