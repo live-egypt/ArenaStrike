@@ -80,3 +80,13 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 - GitHub reports the PR as mergeable; this is not an approval or merge authorization.
 - No GitHub Actions runs were returned for the PR #52 exact head at the time of this check. CommitCheck reports success, but .NET build/tests, Policy Gate, repository verification and real WebSocket smoke remain **PENDING / NOT RUN** until Actions runs are observed.
 - PR #52 remains Draft and unmerged.
+
+
+## Live-protocol regression coverage follow-up
+
+- Commit: `3f1059305be4b4cccb2534763a9de17c1e98c167`.
+- Extended `tools/smoke-test.py` to create and disconnect 20 sequential human sessions, waiting for the arena (including automatically populated bots) to return to zero players after each disconnect.
+- The test then joins once more and requires the returned monotonic PlayerId to exceed the concurrent `MaxPlayers = 16` limit, sends a real input frame, and verifies that the authoritative snapshot still contains that player.
+- This complements the focused `PlayerInputSlotsTests`: the NUnit tests validate slot mapping and stale-input behavior; the smoke test exercises the real WebSocket join/input/snapshot path.
+- The smoke scenario is **NOT YET VALIDATED**. It requires the next exact-head CI run. No local execution is claimed.
+- Risks: the smoke test adds sequential connection churn and bot rebalance work to CI; if timing is unstable, fix the test synchronization rather than removing the regression assertion.
