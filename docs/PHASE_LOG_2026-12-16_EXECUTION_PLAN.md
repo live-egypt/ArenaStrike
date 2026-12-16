@@ -192,3 +192,13 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 - PR #49 is still based on `main`; it is not yet proven clean against the PR #54 security consolidation tree.
 - PR #54 must receive independent eligible review and satisfy the active `Protect main` ruleset before integration. Do not bypass review or merge controls.
 - No source/runtime changes, secrets access or changes, merge, main-branch mutation, branch deletion, deployment or release occurred in this follow-up.
+
+
+### PR #55 post-documentation commit verification
+
+- Latest PR #55 head after the Unity evidence update: `8c5a95ae622f5fbb71dc560f6c2919908d3514bc`.
+- CI, Codacy, Bandit, OSSAR, Bearer, Hadolint, DevSkim, MobSF and PSScriptAnalyzer: PASS on this exact head.
+- Anchore Syft and Microsoft Defender were still running at the latest poll; no final result is claimed for those.
+- Security run `49856059314`: Gitleaks PASS; zizmor FAIL with 149 findings (29 medium, 32 high, 88 suppressed; 29 unsafe fixes).
+- OSV run `49856060120`: fails at job setup due the same deprecated upload-artifact v3 reference. GitHub's deprecation notice confirms v3 has been disabled on GitHub.com since 2025-01-30.
+- This latest result supersedes earlier PR #55 head references for current status; earlier exact-head evidence remains historical only.
