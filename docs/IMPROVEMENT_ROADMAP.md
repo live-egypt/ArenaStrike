@@ -442,3 +442,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - Exact-head CI and deterministic replay: **PENDING**. Specialist Core/gameplay review: **NOT RECORDED**.
 - Follow-up is stacked on PR #47 as PR #53; no merge or main change.
 - Evidence: `docs/PHASE_LOG_2026-12-16_SPAWN_FAIL_CLOSED.md`.
+
+
+## Spawn placement invariant correction — 2026-12-16
+
+- **Scope:** PR #53 only; preserve its stack on PR #47.
+- **Invariant:** a join or respawn location must be outside obstacle clearance and at least 300 cm from every other living player. A merely unobstructed point is not sufficient.
+- **Implementation:** apply the same predicate to all eight deterministic hashed candidates and to the deterministic 10 cm fallback scan. If no candidate satisfies both conditions, reject the join without consuming an ID or leave the player dead for a later retry.
+- **Required evidence:** crowded-eight-candidate tests for both join and respawn; exact-head .NET build/tests, repository verifier, live protocol smoke, deterministic replay, and Core/gameplay specialist review.
+- **Status:** implementation prepared on the PR #53 branch; validation pending. No merge, release, or deployment.
