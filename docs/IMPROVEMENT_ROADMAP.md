@@ -451,3 +451,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Implementation:** apply the same predicate to all eight deterministic hashed candidates and to the deterministic 10 cm fallback scan. If no candidate satisfies both conditions, reject the join without consuming an ID or leave the player dead for a later retry.
 - **Required evidence:** crowded-eight-candidate tests for both join and respawn; exact-head .NET build/tests, repository verifier, live protocol smoke, deterministic replay, and Core/gameplay specialist review.
 - **Status:** implementation prepared on the PR #53 branch; validation pending. No merge, release, or deployment.
+
+
+### Match-reset placement invariant correction — 2026-12-16
+
+- Extended the spawn invariant to round reset: every player must be placed outside obstacle clearance and at least 300 cm from every other player.
+- Round reset now plans all positions in deterministic player-array order before mutating player state or clearing projectiles. Planned placements are checked against each other; fallback uses the same predicate.
+- If a complete legal placement set cannot be found, the reset fails closed without applying a partial reset.
+- Corrected the respawn crowding fixture to seed candidate coordinates for the actual Step tick.
+- Added full-capacity round-reset coverage for obstacle clearance, 300 cm pairwise separation, alive state, and score reset.
+- Exact-head CI, verifier, and protocol smoke remain pending; deterministic cross-runtime replay and specialist review are not recorded. PR #53 remains Draft.
