@@ -90,3 +90,17 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 - This complements the focused `PlayerInputSlotsTests`: the NUnit tests validate slot mapping and stale-input behavior; the smoke test exercises the real WebSocket join/input/snapshot path.
 - The smoke scenario is **NOT YET VALIDATED**. It requires the next exact-head CI run. No local execution is claimed.
 - Risks: the smoke test adds sequential connection churn and bot rebalance work to CI; if timing is unstable, fix the test synchronization rather than removing the regression assertion.
+
+
+## Exact-head validation — 2026-12-16
+
+- Validated PR #52 head: `49552ddb4cac8acb69e9fa249c5a33016bf9e915`.
+- **PASS** Policy Gate — CI run [49762591547](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591547).
+- **PASS** Release build and NUnit — same run: **51 tests passed**, no test failures.
+- **PASS** repository invariant verifier and asset catalog validator — same run.
+- **PASS** live Kestrel/WebSocket smoke — same run. The new churn regression executed successfully and reported: `SMOKE: monotonic PlayerId 62 above MaxPlayers remains active after churn`, followed by `SMOKE: all checks passed`.
+- **PASS** Gitleaks — Security run [49762591595](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591595).
+- **FAIL** zizmor — same Security run. The security workflow is still red due to repository-wide workflow findings; no finding was waived by this phase.
+- **NOT RUN** OSV on PR #52: its trigger does not yet include PR #46's stacked base branch. This is a workflow coverage gap, not a clean dependency result.
+- **NOT RUN** Unity Editor/mobile/device/load testing; this phase changes only server-side input-slot handling and the real server smoke harness.
+- No qualified human server/network specialist review is recorded. PR #52 and parent PR #46 remain Draft and unmerged.
