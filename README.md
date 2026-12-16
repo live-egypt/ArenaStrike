@@ -49,3 +49,5 @@ bash tools/build-core-dll.sh
 - Current repository inventory and verified CI evidence: [docs/PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md](docs/PHASE_LOG_2026-12-10_REPOSITORY_INVENTORY.md).
 - GameCI validation and workflow cleanup: [docs/PHASE_LOG_2026-12-10_GAMECI_VALIDATION.md](docs/PHASE_LOG_2026-12-10_GAMECI_VALIDATION.md).
 - Unity Personal license and GameCI setup: [docs/GITHUB_ACTIONS_UNITY_SETUP.md](docs/GITHUB_ACTIONS_UNITY_SETUP.md).
+
+- Workflow supply-chain remediation candidate and verification status: [docs/PHASE_LOG_2026-12-15_WORKFLOW_SUPPLY_CHAIN.md](docs/PHASE_LOG_2026-12-15_WORKFLOW_SUPPLY_CHAIN.md).
