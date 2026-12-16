@@ -25,8 +25,8 @@ namespace ArenaStrike.Server
         private readonly Channel<InputEnvelope> _inputs;
         private readonly Channel<JoinCommand> _joins;
         private readonly Channel<LeaveCommand> _leaves;
-        // Slot arrays indexed by PlayerId (1..MaxPlayers). Deterministic
-        // collection order replaces Dictionary iteration in the tick path.
+        // Bounded active-player slots decouple storage indices from monotonic PlayerIds.
+        // Collection order is explicitly sorted by PlayerId for deterministic ticks.
         private readonly PlayerInputSlots _inputSlots = new PlayerInputSlots();
         private readonly List<int> _botPlayerIds = new List<int>();
         private readonly InputCommand[] _inputArray = new InputCommand[GameConfig.MaxPlayers];
