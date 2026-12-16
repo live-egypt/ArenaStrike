@@ -129,3 +129,11 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 - Read-only GitHub audit plus this documentation correction on the existing PR #55 branch.
 - No changes to `main`, no merge, no branch deletion, no secrets read or changed, no deployment or release.
 - No Unity, Android, iOS, or physical-device build was run by this revalidation.
+
+### PR #55 exact-head CI follow-up
+
+- After the audit documentation push, PR #55 head `fe8b3bed2c565f1a950dfa9258d83a10be81cb06` was rechecked.
+- OSV-Scanner run `49815886587` **FAIL**: job `153484937469` could not start because the inherited main-branch reusable workflow still references deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`.
+- This is consistent with the known main-branch OSV issue addressed in the combined PR #54 tree; it is not evidence of a newly discovered package CVE.
+- At recheck, CI, Security, Hadolint and several scanners were still queued/in progress. No PASS is transferred from the previous PR #55 head.
+
