@@ -442,3 +442,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - Exact-head CI and repository verification: **PENDING**.
 - PR #46 remains open pending review of the parent deterministic input assembly change and this follow-up.
 - Evidence: `docs/PHASE_LOG_2026-12-16_PLAYERID_SLOT_MAPPING.md`.
+
+
+### 2026-12-16 — PlayerId lifetime-boundary integration test
+
+- Extended the real Kestrel/WebSocket smoke test to exercise 20 sequential join/disconnect cycles and then require a live player with a monotonic ID greater than the concurrent 16-player limit.
+- The regression sends a real input frame and verifies the high-ID player remains present in authoritative snapshots.
+- Code/test commit: `3f1059305be4b4cccb2534763a9de17c1e98c167`; evidence update: `4537a94d7c962279c12543cfb41531865f844073`.
+- Exact-head CI and smoke result: **PENDING**. Existing PR #52 CI PASS applies to the prior head only.
+- PR #52 remains stacked on PR #46; neither is approved or merged.
