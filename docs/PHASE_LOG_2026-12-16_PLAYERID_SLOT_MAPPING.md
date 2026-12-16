@@ -1,0 +1,60 @@
+# Phase log — bounded PlayerId-to-slot mapping — 2026-12-16
+
+## Objective
+
+Fix the server input-assembly correctness issue identified in PR #46: lifetime PlayerIds are monotonic and are not bounded by `GameConfig.MaxPlayers`, while the new arrays were indexed directly by PlayerId.
+
+## Baseline and evidence
+
+- Parent PR: #46, branch `vibe/gamehost-determinism-a5d174`.
+- Parent head inspected: `3dacdc7b35b28ed19acc1530f6be9db421920376`.
+- `Simulation.TryAddPlayer` assigns `state.NextPlayerId` and increments it for every successful join.
+- `Simulation.RemovePlayer` removes the active player but does not recycle/decrement `NextPlayerId`.
+- `GameConfig.MaxPlayers = 16` is a concurrent capacity limit, not a lifetime ID bound.
+- The parent PR's `GameHost` arrays were `MaxPlayers + 1` and explicitly dropped IDs greater than or equal to their length. This breaks valid input and bot injection after connection churn.
+
+## Changes
+
+1. Added `src/ArenaStrike.Server/PlayerInputSlots.cs`.
+   - Maps monotonic PlayerIds into a bounded `MaxPlayers` set of active slots.
+   - Assigns and releases slots explicitly.
+   - Rejects stale inputs for IDs without an active slot.
+   - Collects pending inputs in ascending PlayerId order, preserving deterministic tick ordering.
+   - Keeps only the latest input per active player, matching the existing input coalescing behavior.
+2. Updated `src/ArenaStrike.Server/GameHost.cs`.
+   - Assigns/releases slots at human and bot lifecycle boundaries.
+   - Uses the slot map for human and bot inputs.
+   - Removes PlayerId-as-array-index assumptions.
+3. Added `tests/ArenaStrike.Tests/PlayerInputSlotsTests.cs`.
+   - IDs larger than `MaxPlayers`.
+   - Deterministic ascending collection independent of slot assignment order.
+   - Slot release/reuse and rejection of stale old-ID input.
+   - Concurrent slot capacity and latest-input-only behavior.
+4. Updated the test project to reference the server project. No package was added.
+
+## Architectural impact
+
+- No Core simulation rule, protocol, serialization, tick ownership, or Unity behavior changed.
+- The slot mapper is server-owned and is called only from the GameHost simulation thread.
+- No new networking framework, service, dependency, secret, or infrastructure change.
+
+## Validation
+
+- Local .NET build/tests: **NOT RUN** in this environment.
+- Repository verification: **NOT RUN** locally.
+- GitHub Actions exact-head CI: **PENDING**; the branch has not yet been validated by an Actions run.
+- Unity/mobile, physical devices, load/soak: **NOT RUN** and outside this bounded server fix.
+- No human specialist review recorded.
+
+## Acceptance criteria
+
+1. .NET build and NUnit pass on the exact PR head.
+2. New slot tests pass.
+3. Existing repository verification and live Kestrel/WebSocket smoke pass.
+4. Review confirms every human/bot join and leave path assigns/releases exactly one slot.
+5. No stale input can cross a slot reuse boundary.
+6. PR #46 remains unmerged until this follow-up is reviewed and its CI evidence is green.
+
+## Next step
+
+Open a stacked draft PR against PR #46, inspect exact-head CI and code review feedback, then reconcile the parent PR before any merge.
