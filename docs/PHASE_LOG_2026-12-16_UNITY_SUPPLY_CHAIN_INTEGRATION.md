@@ -11,7 +11,7 @@ Stack a narrowly scoped supply-chain workflow update on the existing Unity launc
 - Parent PR #30 head: `bb8918103efa135cbb90e3c1dfa97d513c532531`.
 - This branch is based directly on PR #30, not on `main`.
 - PR #30 exact-head evidence before this integration: .NET CI PASS and Unity workflow PASS on run `49175155294` and `49175155271`; Security/zizmor FAIL on run `49175155336`.
-- The Unity workflow in the parent branch uses Buildalon runner-time Personal activation with `UNITY_USERNAME` and `UNITY_PASSWORD`. It does not require `UNITY_LICENSE` or `UNITY_EMAIL`.
+- The parent PR #30 Buildalon workflow now uses `UNITY_EMAIL` and `UNITY_PASSWORD` for runner-time Personal activation; Buildalon's `username` input receives the account email. It does not require a manually supplied `UNITY_LICENSE`. Parent workflow update: commit `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`.
 - Android APK and iOS export jobs are gated behind explicit `workflow_dispatch` inputs. The PR path runs Unity tests only.
 
 ## Scope and changes
@@ -183,3 +183,12 @@ Applied a second bounded hardening pass across the existing scanner workflows. N
 - Exact-head CI, zizmor, and OSV results are **PENDING** for `15e5752f5124a0f513dba66c234cbf736bef16ec`; results from the intermediate head are not substituted.
 - Remaining known action-pin blockers: `.github/workflows/crda.yml` (CRDA scan action and openshift installer action beyond the verified installer pin) and `.github/workflows/debricked.yml` (Debricked action). The next step is upstream SHA verification, not suppression or deletion.
 - PR #51 remains Draft and unmerged; no specialist review or release approval is recorded.
+
+
+### Secret-name alignment follow-up — 2026-12-16
+
+- PR #30's parent branch was updated to use `UNITY_EMAIL` consistently in all three Buildalon activation steps; `UNITY_PASSWORD` remains unchanged.
+- Buildalon action documentation confirms the `username` input is the Unity account email; `UNITY_EMAIL` is the repository's canonical secret name.
+- Parent commit: `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`.
+- PR #30 Unity workflow run `49853581947` is still in progress at the latest observation: Core DLL build and generated-plugin verification passed; Unity Editor installation was still running. Activation and EditMode/PlayMode results are pending.
+- The PR #51 branch remains stacked on PR #30. Do not claim the inherited secret-name change has passed until the relevant exact-head workflow completes.
