@@ -83,7 +83,7 @@ jobs:
         uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
         with:
           license: "personal"
-          username: ${{ secrets.UNITY_USERNAME }}
+          username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Prepare Unity test results
@@ -187,7 +187,7 @@ jobs:
         uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
         with:
           license: "personal"
-          username: ${{ secrets.UNITY_USERNAME }}
+          username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Build Android 12+ APK (ARM64 / IL2CPP)
@@ -280,7 +280,7 @@ jobs:
         uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e # v3
         with:
           license: "personal"
-          username: ${{ secrets.UNITY_USERNAME }}
+          username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Export iOS Xcode project (unsigned)
