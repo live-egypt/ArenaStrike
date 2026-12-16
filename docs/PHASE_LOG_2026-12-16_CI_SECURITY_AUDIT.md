@@ -62,3 +62,10 @@ PARTIAL — Security root cause fixed in a validated merge-result awaiting human
 
 ## Next Step
 Human: click merge on this PR, then close #25 and #50 as superseded; add the three Unity secrets in Settings → Secrets and variables → Actions; rerun the Unity workflow.
+
+## Follow-up — 2026-12-16 (post-audit actions)
+
+- checkov code-scanning finding on `defender-for-devops.yml` (top-level permissions) **resolved** by commit "ci(defender): declare explicit top-level read-only permissions": explicit `permissions: contents: read` added at workflow top level, job-level least-privilege unchanged. Evidence on head `91fa6fe1e73244b2632f53d2603328a3d270fc7a`: checkov PASS (check run 153454957757), zizmor PASS (run 49806822008), MSDO PASS (run 49806821799), Policy Gate + build-test-verify-smoke PASS (run 49806821987). The only failing check on the head is Unity EditMode/PlayMode — BLOCKED on the missing `UNITY_LICENSE` owner secret (presence checks confirm `UNITY_EMAIL` and `UNITY_PASSWORD` are configured).
+- PR #20 branch reconciled with `main` per its own documented next step: merge commit `482d3a1`, no textual conflicts, strict-UTF-8/binary-rejection logic verified intact, `tools/smoke-test.py` py_compile OK, `tools/verify-repo.py` PASSED on the merged tree. Fresh exact-head CI pending on that push; its zizmor check is expected to fail until this consolidation merges.
+- Documented reviews posted on PRs #49 (consolidation direction correct; needs post-#54 reconciliation) and #51 (scope superseded by this PR; recommend closing as superseded).
+- Unity secret state at run 49806821761: `UNITY_LICENSE` absent, `UNITY_EMAIL` present, `UNITY_PASSWORD` present.
