@@ -55,9 +55,7 @@ flowchart LR
 
 ## Human actions required (cannot be automated)
 
-1. Merge PR #54 with admin override, or temporarily uncheck
-   "Require approval of the most recent reviewable push" in Settings > Branches > main
-   (solo-maintainer mode), merge, then re-enable. See PR #54 comment of 2026-12-16.
+1. Obtain an eligible independent reviewer for the latest reviewable push and required code-owner approval. Do not use an admin override, temporarily weaken the ruleset, or bypass required reviews. If the repository has no eligible independent reviewer, keep the PR blocked and ask a repository owner to establish a compliant review path before any merge.
 2. Do not request a manually supplied `UNITY_LICENSE` while migrating to Buildalon. Standardize the Buildalon workflow to `UNITY_EMAIL` + `UNITY_PASSWORD`; retain the current GameCI failure as BLOCKED until that migration is merged and validated.
 3. Record specialist review for PR #53 (spawn fail-closed), CI green at `dae3fdbd7a4a6ef4018acfe0809cd01981bbba0a`.
 
@@ -137,3 +135,32 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 - This is consistent with the known main-branch OSV issue addressed in the combined PR #54 tree; it is not evidence of a newly discovered package CVE.
 - At recheck, CI, Security, Hadolint and several scanners were still queued/in progress. No PASS is transferred from the previous PR #55 head.
 
+
+
+## Live follow-up — 2026-12-16 19:00 (+02:00)
+
+### PR #55 exact-head workflow diagnosis
+
+- Latest PR #55 head at recheck: `b0e0c92536f9260bdddbba413c4e7ecb5c1ce402`; base `main` remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- CI, SBOM, Hadolint, Bandit, DevSkim, Codacy, Bearer, OSSAR, MobSF, PSScriptAnalyzer and Microsoft Defender completed **PASS** on this head.
+- OSV-Scanner run `49816284707` failed before scanning: runner setup rejected the inherited `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. This is a workflow bootstrap failure, not a package vulnerability finding.
+- Security run `49816283605`: Gitleaks **PASS**; zizmor **FAIL**, exit code 14, reporting 149 findings (29 medium, 32 high, 88 suppressed; 29 unsafe fixes). The log includes actionable unpinned action references, broad permissions and checkout credential-persistence warnings. This is a real workflow-policy failure; it must not be relabelled as a harmless inherited failure or suppressed wholesale.
+- PR #54 exact head `b8e5c6c91f7a6545fd1336a96b172a1738ac2097` still has its previously recorded CI/Security/OSV PASS results. Those results apply only to #54's head and do not transfer to #55 or `main`.
+
+### Unity Personal activation secret-name alignment
+
+- Inspected PR #30's inherited Buildalon-based Unity workflow. It activates Personal, runs separate EditMode and PlayMode tests, validates non-empty XML results, and gates Android APK / iOS Xcode export behind explicit manual inputs.
+- Updated the three Buildalon credential references in `.github/workflows/arenastrike-unity-mobile.yml` from `secrets.UNITY_USERNAME` to `secrets.UNITY_EMAIL`, retaining `secrets.UNITY_PASSWORD`. Buildalon's documented `username` input expects the Unity account email; the secret name is a repository convention.
+- Commit: `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`, on PR #30 branch `fix/android-launcher-entry-pr29-20261214`. PR #51 is stacked on this branch and inherits the updated base when GitHub refreshes the comparison.
+- No exact-head PR workflow run was returned yet for commit `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`; this change is **NOT YET VALIDATED**. Do not claim Unity tests or mobile exports passed from this edit.
+- The separate PR #49 Buildalon verification workflow already references `UNITY_EMAIL`; its GameCI mobile lane still requires `UNITY_LICENSE`. Do not conflate the two implementations or claim that PR #49 has migrated its GameCI lane.
+
+### Review and merge safety correction
+
+- The earlier text suggesting an admin override or temporarily unchecking the most-recent-push approval rule is withdrawn.
+- The active `Protect main` ruleset remains authoritative. No bypass, ruleset weakening, merge, or branch deletion is authorized or performed. Obtain a qualifying independent review; otherwise leave the affected PRs open and blocked.
+
+### Actions and limitations
+
+- Updated only the existing PR #30 workflow file and this PR #55 phase log. No source/runtime code, secrets, main branch, deployment or release changed.
+- No Unity Editor, Android APK, iOS Xcode export, or physical-device validation was executed by this follow-up.
