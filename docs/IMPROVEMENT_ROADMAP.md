@@ -451,3 +451,8 @@ This is a content-production workstream. It does not bypass the current reposito
 - Code/test commit: `3f1059305be4b4cccb2534763a9de17c1e98c167`; evidence update: `4537a94d7c962279c12543cfb41531865f844073`.
 - Exact-head CI and smoke result: **PENDING**. Existing PR #52 CI PASS applies to the prior head only.
 - PR #52 remains stacked on PR #46; neither is approved or merged.
+
+
+- **Exact-head result for `49552ddb4cac8acb69e9fa249c5a33016bf9e915`:** CI / Policy Gate PASS, Release build PASS, NUnit 51/51 PASS, repository verifier PASS, asset catalog PASS, and live WebSocket smoke PASS (run [49762591547](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591547)). The churn regression observed active PlayerId 62, greater than `MaxPlayers=16`.
+- **Security:** Gitleaks PASS, zizmor FAIL (run [49762591595](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591595)); repository-wide workflow remediation remains open.
+- **OSV:** NOT RUN for PR #52 because the stacked PR #46 base branch is not in its trigger filter; extend coverage without creating branch-specific permanent policy.
