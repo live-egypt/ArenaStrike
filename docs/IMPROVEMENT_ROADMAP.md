@@ -432,3 +432,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+### 2026-12-16 — Server PlayerId slot mapping
+
+- **Implemented on a follow-up branch stacked on PR #46:** decoupled monotonic lifetime PlayerIds from the bounded active-player input storage.
+- The server now uses an explicit bounded active-slot map and collects pending inputs in ascending PlayerId order.
+- Added unit tests for IDs beyond `MaxPlayers`, slot reuse, stale-input rejection, bounded concurrent capacity, and latest-input coalescing.
+- Exact-head CI and repository verification: **PENDING**.
+- PR #46 remains open pending review of the parent deterministic input assembly change and this follow-up.
+- Evidence: `docs/PHASE_LOG_2026-12-16_PLAYERID_SLOT_MAPPING.md`.
