@@ -152,3 +152,34 @@ The phase is still **OPEN**. No finding was suppressed or waived by this integra
 ### Validation status for commit b6b90eb
 
 All exact-head checks are **PENDING** until GitHub Actions reports runs for this commit. Do not reuse the previous SHA's results as validation. Keep PR #51 draft and unmerged.
+
+
+## Additional scanner workflow hardening — 2026-12-16
+
+### Scope
+
+Applied a second bounded hardening pass across the existing scanner workflows. No workflow was deleted or disabled.
+
+- Pinned the Bandit, Codacy SARIF upload, DevSkim, OSSAR, and Scorecard SARIF action references to immutable commits already used by the prior PR #25 remediation branch.
+- Pinned checkout in Bandit and Frogbot; set `persist-credentials: false` for checkouts in those workflows.
+- Disabled persisted checkout credentials in the remaining workflows identified by the prior zizmor `artipacked` findings: Anchore Syft, CI, GHCR publish, Security, Bearer, CRDA, Crunch42, Debricked, DXF verifier, Hadolint, MobSF, and PowerShell.
+- Pinned the CRDA installer to verified upstream commit `99744decfe48e62f0304d622c34bce5f1d045858`; the CRDA scanner action and Debricked action remain unpinned because their immutable upstream commit SHAs have not yet been verified. They are not silently removed.
+- No game runtime, Core, Server, Unity source, package manifest, secret value, infrastructure, or deployment changes.
+
+### Transient validation failure and correction
+
+- The first batch introduced incorrect indentation for the new checkout `with:` block in Codacy, DevSkim, and OSSAR.
+- Policy Gate caught the YAML syntax error on the intermediate head; this was not ignored.
+- Corrected the indentation in commits:
+  - `f4bba88729cbf03f3e6b342d4df881a837c642c0`
+  - `cdc1bd8184e06fc7f2a54cb5e6d74527859b7ddb`
+  - `2654c5134661bbda9b59ca407a00f7916e87908b`
+- Policy Gate then passed on head `2654c5134661bbda9b59ca407a00f7916e87908b` in run [49763855804](https://github.com/live-egypt/ArenaStrike/actions/runs/49763855804). The .NET CI and OSV jobs were still running at the time of inspection; no final conclusion is claimed for that head.
+
+### Current checkpoint
+
+- Latest code/workflow head before this documentation update: `15e5752f5124a0f513dba66c234cbf736bef16ec`.
+- This head includes the 18 workflow files listed in the GitHub compare result against `71003fdc862037b5be37679bfe129ff2f582eb29`.
+- Exact-head CI, zizmor, and OSV results are **PENDING** for `15e5752f5124a0f513dba66c234cbf736bef16ec`; results from the intermediate head are not substituted.
+- Remaining known action-pin blockers: `.github/workflows/crda.yml` (CRDA scan action and openshift installer action beyond the verified installer pin) and `.github/workflows/debricked.yml` (Debricked action). The next step is upstream SHA verification, not suppression or deletion.
+- PR #51 remains Draft and unmerged; no specialist review or release approval is recorded.
