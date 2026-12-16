@@ -171,6 +171,61 @@ def main():
             fail("No pong within 5 s")
     finally:
         sock.close()
+    # Exercise monotonic PlayerIds beyond the concurrent-player slot limit.
+    # The server may create bots while a human is present; wait for the arena
+    # to become fully idle after every disconnect so each cycle is deterministic.
+    for churn_index in range(20):
+        churn_sock = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(churn_sock)
+            ws_send(churn_sock, json.dumps({
+                "v": 1, "type": "hello", "name": f"Churn{churn_index}"
+            }))
+            churn_welcome = json.loads(ws_recv(churn_sock))
+            if churn_welcome.get("type") != "welcome":
+                fail(f"Player churn {churn_index}: expected welcome, got {churn_welcome}")
+        finally:
+            churn_sock.close()
+
+        idle_deadline = time.time() + 5
+        while time.time() < idle_deadline:
+            if get_info().get("players", 0) == 0:
+                break
+            time.sleep(0.05)
+        if get_info().get("players", 0) != 0:
+            fail(f"Player churn {churn_index}: server did not return to idle: {get_info()}")
+
+    high_id_sock = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(high_id_sock)
+        ws_send(high_id_sock, json.dumps({
+            "v": 1, "type": "hello", "name": "HighPlayerId"
+        }))
+        high_id_welcome = json.loads(ws_recv(high_id_sock))
+        high_player_id = high_id_welcome.get("id", 0)
+        if high_id_welcome.get("type") != "welcome" or high_player_id <= 16:
+            fail(f"Expected monotonic PlayerId above MaxPlayers after churn, got {high_id_welcome}")
+
+        ws_send(high_id_sock, json.dumps({
+            "v": 1, "type": "input",
+            "t": high_id_welcome.get("t", 0) + 1,
+            "x": 1, "y": 0, "f": 0
+        }))
+        high_id_snapshot = None
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            msg = json.loads(ws_recv(high_id_sock, timeout=5))
+            if msg.get("type") == "snap" and any(
+                player.get("i") == high_player_id for player in msg.get("p", [])
+            ):
+                high_id_snapshot = msg
+                break
+        if high_id_snapshot is None:
+            fail(f"High PlayerId {high_player_id} was not present in authoritative snapshots")
+        print(f"SMOKE: monotonic PlayerId {high_player_id} above MaxPlayers remains active after churn")
+    finally:
+        high_id_sock.close()
+
     # Verify invalid hello name is rejected (connection closed)
     bad_sock = socket.create_connection((HOST, PORT), timeout=5)
     try:
