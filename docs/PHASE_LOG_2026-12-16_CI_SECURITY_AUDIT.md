@@ -1,0 +1,64 @@
+# Phase Log — CI/Security Audit & Workflow Consolidation
+
+## Objective
+Classify the exact-head failures on PR #53 (`dae3fdbd7a4a6ef4018acfe0809cd01981bbba0a`), identify root causes for the Security and Unity Mobile Build failures, and unblock the Security gate without duplicating or discarding existing open work.
+
+## Repository State
+- Repository: live-egypt/ArenaStrike
+- Audited PR head: `fix/core-spawn-no-safe-cell-20261216` @ `dae3fdbd7a4a6ef4018acfe0809cd01981bbba0a` (PR #53, base `vibe/spawn-boundary-a5d174`)
+- Base `main` @ `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`
+- Consolidation branch: `vibe/ci-zizmor-consolidation-0b70ac` (merge-result of `main` + PR #50 head `be6e65c` + PR #25 head `6b3b8e3`)
+
+## Findings (exact-head, PR #53 @ dae3fdb)
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Policy Gate | PASS | Run 49788020071, job 153388074783 |
+| build-test-verify-smoke (build, NUnit, verifier, Kestrel smoke) | PASS | Run 49788020071, job 153388075407 |
+| Repository Verifier (local, same tree) | PASS | `python3 tools/verify-repo.py` → VERIFY PASSED |
+| Local dotnet build/test | BLOCKED | NuGet restore 403 via sandbox proxy; CI evidence above stands |
+| gitleaks | PASS | Run 49788020113, job 153388074976 |
+| zizmor | FAIL | Run 49788020113, job 153388074973, exit 14: 28 `unpinned-uses`, 3 `cache-poisoning` (arenastrike-unity-mobile.yml:34/93/143), 1 `dangerous-triggers` (appknox.yml:4); plus 26 `artipacked` and 3 `excessive-permissions` warnings |
+| Unity EditMode/PlayMode | BLOCKED | Run 49788020028, job 153388074784: secret preflight fails — `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` absent from repository Actions secrets. Core DLL build step itself passed; Android/iOS jobs skipped |
+
+PR #53 changes no workflow files; both failures are repository-wide and pre-existing relative to its scope.
+
+## Root Cause
+- Security: the zizmor policy failure set lives entirely in workflow files owned by open PRs #50 and #25. Neither PR alone yields a clean tree; only their combination does.
+- Unity: owner-configured secret names are missing. This is a human repository-settings action; no code change can close it.
+
+## Merge-Result Validation (this branch)
+- Constructed `main` + PR #50 + PR #25 locally; resolved conflicts:
+  - `docs/IMPROVEMENT_ROADMAP.md`: both doc sections kept, chronological order.
+  - `.github/workflows/unity-license.yml`: kept PR #50's pinned runner (`ubuntu-24.04`), least-privilege permissions and canonical `UNITY_EMAIL` secret name; adopted PR #25's precise version comments and DevSkim DS117838 same-line suppression; removed a duplicated `persist-credentials` line.
+  - `.github/workflows/defender-for-devops.yml`: kept PR #50's `windows-2025` runner and job permissions; adopted PR #25's full action pins (setup-dotnet v4.3.1, security-devops-action v1.12.1, upload-sarif v4.39.6).
+  - Deleted on PR #25: `securitycodescan.yml`, `bandit.yml`, `crda.yml` (broken/duplicate scanners).
+- **zizmor 1.33.1 (`--no-online-audits`) on the combined tree: exit 0, zero findings** (same version as CI).
+- `python3 tools/verify-repo.py` on the combined tree: VERIFY PASSED.
+- PyYAML parse of resolved workflows: OK.
+
+## Scope
+- Included: consolidation merge of PR #50 + PR #25 scopes, conflict resolution, this phase log, AI usage log entry.
+- Excluded: any Core/Server/Unity code change; any secret creation; any PR merge (CLI merge is refused for this session); closing or rewriting PRs #25/#50.
+
+## Security Review
+No secret values were read, created, changed, or printed. Secret names only. No scanner suppression added beyond the pre-existing, documented DevSkim same-line suppression carried from PR #25.
+
+## Specialist Review
+NOT RUN — no human specialist review recorded yet. Required before merge (workflow/security-sensitive area).
+
+## Risks
+- Consolidation PR overlaps PR #25 and #50 by design; maintainers should merge this PR and then close those two as superseded (or merge them and close this one — the trees are equivalent on workflows).
+- `ubuntu-latest` / moving tags remain in non-ArenaStrike-owned template workflows removed or pinned by this branch; any workflow added later must follow the pinning policy enforced by `tools/verify-repo.py` and zizmor.
+
+## Acceptance Criteria
+- [ ] Human merge of the consolidation (or equivalent) into `main`.
+- [ ] Security workflow green on a post-merge exact head.
+- [ ] Owner adds `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` repository secrets; Unity workflow rerun green through EditMode/PlayMode.
+- [ ] PR #53 specialist review recorded.
+
+## Final Status
+PARTIAL — Security root cause fixed in a validated merge-result awaiting human merge; Unity BLOCKED on owner secrets; CI code invariants PASS.
+
+## Next Step
+Human: click merge on this PR, then close #25 and #50 as superseded; add the three Unity secrets in Settings → Secrets and variables → Actions; rerun the Unity workflow.
