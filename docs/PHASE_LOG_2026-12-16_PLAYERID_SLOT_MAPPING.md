@@ -58,3 +58,15 @@ Fix the server input-assembly correctness issue identified in PR #46: lifetime P
 ## Next step
 
 Open a stacked draft PR against PR #46, inspect exact-head CI and code review feedback, then reconcile the parent PR before any merge.
+
+
+## Design-decision addendum
+
+- Updated `docs/DECISIONS.md` to record the focused NUnit project reference to `ArenaStrike.Server`.
+- This is test-only assembly visibility; no NuGet package, production dependency, TestHost, networking library, or Core dependency was added.
+- The policy gate requires `docs/DECISIONS.md` to accompany project-file changes; this addendum closes that documentation requirement.
+
+## Pre-CI source checkpoint
+
+- Latest code/test/docs head before opening the PR was `390d11eba30e3e97f1cd9befe273ebffbf773986`; the ADR and this addendum add documentation commits after that code head.
+- Exact-head CI remains **PENDING**. No local .NET SDK test result is claimed.
