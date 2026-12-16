@@ -70,3 +70,13 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 
 - Latest code/test/docs head before opening the PR was `390d11eba30e3e97f1cd9befe273ebffbf773986`; the ADR and this addendum add documentation commits after that code head.
 - Exact-head CI remains **PENDING**. No local .NET SDK test result is claimed.
+
+
+## PR integration checkpoint
+
+- Draft PR: [#52](https://github.com/live-egypt/ArenaStrike/pull/52), stacked on PR #46.
+- Current PR head at this checkpoint: `cb3062a6db09bf445ba25fcd127e6a68bdbe4247`.
+- PR #46 parent head remains `3dacdc7b35b28ed19acc1530f6be9db421920376`; PR #52 base is that exact head.
+- GitHub reports the PR as mergeable; this is not an approval or merge authorization.
+- No GitHub Actions runs were returned for the PR #52 exact head at the time of this check. CommitCheck reports success, but .NET build/tests, Policy Gate, repository verification and real WebSocket smoke remain **PENDING / NOT RUN** until Actions runs are observed.
+- PR #52 remains Draft and unmerged.
