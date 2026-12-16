@@ -1,0 +1,204 @@
+# PHASE LOG 2026-12-16 — Repository Consolidation and Execution Plan
+
+## Initial status snapshot (captured at plan creation; superseded by live revalidation below)
+
+| Check | Classification | Evidence |
+| --- | --- | --- |
+| Initial backlog inventory (43 PRs at capture time) | HISTORICAL | Recounted at 16:00+02: 44 open PRs and 52 branches; see live revalidation below |
+| PR #54 initial head `91fa6fe` | HISTORICAL | Superseded by current head `b8e5c6c91f7a6545fd1336a96b172a1738ac2097`; exact-head run IDs are recorded below |
+| PR #54 API merge | BLOCKED | 405 "New changes require approval from someone other than the last pusher"; sole collaborator is also sole pusher |
+| Unity GameCI lane on open PRs | BLOCKED | Current GameCI preflight reports `UNITY_LICENSE=false`, while `UNITY_EMAIL` and `UNITY_PASSWORD` are present; Buildalon runner-time Personal activation has separate passing evidence on PR #21 |
+| Main Policy Gate | FAIL (pre-existing) | Run 49111351638: dependency/project-file changes missing docs/DECISIONS.md entry; fixed by PR #48 |
+| .NET build/test on this branch | NOT RUN | Docs-only change; CI runs on push |
+
+## Blocking diagnosis
+
+1. **Review rule deadlock.** `main` protection enables "Require approval of the most recent reviewable push".
+   The repository has one collaborator (`live-egypt`, admin) who is also the pusher of every agent branch,
+   so the rule can never be satisfied in-repo. Documented on PR #54.
+2. **Unity pipeline mismatch.** The current GameCI lane requires `UNITY_LICENSE`, which is absent; `UNITY_EMAIL` and `UNITY_PASSWORD` are present. A Buildalon runner-time Personal activation path passed Unity EditMode/PlayMode on PR #21 without a manually supplied `.ulf`. Prefer consolidating on the Buildalon route in PR #51, then standardize its secret reference to `UNITY_EMAIL`; do not ask the maintainer to create `UNITY_LICENSE` unless the project deliberately retains GameCI.
+3. **Main Policy Gate red.** Commit `4625e41` added Unity built-in modules without an ADR entry; PR #48 (ADR-016) fixes it.
+
+## Merge execution order
+
+```mermaid
+flowchart TD
+    A[main] --> B1[#54 CI consolidation]
+    A --> B2[#48 ADR-016 docs]
+    B1 --> C1[#44 hello-window fix]
+    B1 --> C2[#20 WebSocket frame validation]
+    B1 --> C3[#17 ingress hardening]
+    B1 --> C4[#39 sim-core review fixes]
+    B1 --> C5[#43 determinism soak tests]
+    B1 --> C6[#12 flanker detour]
+    B1 --> C7[#14 bot aim / timer / spawn]
+    B1 --> D1[#46 + #52 combined input-slot correction]
+    B1 --> E1[#47 + #53 combined fail-closed spawn correction]
+    B1 --> F1[#29 Unity test compilation]
+    F1 --> F2[#30 Android launcher]
+    F2 --> F3[#45 mobile identity]
+    F2 --> F4[#51 launcher supply chain]
+    B1 --> G1[docs PRs: #26 #27 #33 #35 #36 #40 #41 #42]
+```
+
+```mermaid
+flowchart LR
+    M[Merge #54] --> N[Merge #48]
+    N --> O[Close #50, #25 superseded]
+    O --> P[Close stale dependabot #3, #5-#11 superseded by pinned CI]
+    P --> Q[Main CI green gate]
+    Q --> R[Wave 2: code fixes #44 #20 #17 #39 #43 #12 #14]
+    R --> S[Wave 3: combine #46+#52 and #47+#53; preserve #29>#30>#45/#51 without unsafe intermediate merges]
+    S --> T[Wave 4: docs PRs]
+    T --> U[Delete merged branches -> single main branch]
+```
+
+## Human actions required (cannot be automated)
+
+1. Obtain an eligible independent reviewer for the latest reviewable push and required code-owner approval. Do not use an admin override, temporarily weaken the ruleset, or bypass required reviews. If the repository has no eligible independent reviewer, keep the PR blocked and ask a repository owner to establish a compliant review path before any merge.
+2. Do not request a manually supplied `UNITY_LICENSE` while migrating to Buildalon. Standardize the Buildalon workflow to `UNITY_EMAIL` + `UNITY_PASSWORD`; retain the current GameCI failure as BLOCKED until that migration is merged and validated.
+3. Record specialist review for PR #53 (spawn fail-closed), CI green at `dae3fdbd7a4a6ef4018acfe0809cd01981bbba0a`.
+
+## Branch hygiene target
+
+After each wave, merged branches are deleted and the surviving stack is re-rooted on the updated
+`main`, converging the repository to a single canonical branch as required by the maintainer directive
+of 2026-12-16 (full delegation recorded in docs/AI_USAGE_LOG.md).
+
+## Checks note
+
+Every status above refers to a recorded run ID or API-verified state on 2026-12-16.
+No test that was not executed is reported as passing.
+
+
+## Live revalidation — 2026-12-16 16:00 (+02:00)
+
+This section supersedes the initial snapshot wherever a newer head or run is listed.
+
+### Repository inventory and protection
+
+- Default branch: `main`; current main SHA remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` (latest commit message: "Enable Unity IMGUI, physics and particle system modules").
+- Current inventory: **52 branches** and **44 open pull requests**. The earlier 43-PR count is no longer current.
+- Active repository ruleset: `Protect main` (ID `29515733`), target `refs/heads/main`.
+- Ruleset requires one approving review, approval of the most recent reviewable push, code-owner review, resolution of review threads, strict required status checks, and prohibits branch deletion / non-fast-forward updates.
+- Required checks include Codacy Security Scan, DevSkim, Policy Gate, Hadolint, Bandit, build-test-verify-smoke, Gitleaks and OSV.
+- The branch-protection endpoint returned 403 to the connected integration; the repository ruleset endpoint was readable and confirms `require_last_push_approval=true`. PR #54 records the 405 merge refusal. Do not weaken or bypass the ruleset automatically.
+
+### Exact-head evidence
+
+| PR / purpose | Head SHA | Evidence and current classification |
+| --- | --- | --- |
+| #54 CI/security consolidation | `b8e5c6c91f7a6545fd1336a96b172a1738ac2097` | CI/Policy Gate PASS, run `49814279873`; Security PASS, `49814279837`; OSV PASS, `49814280651`; Unity lane FAIL, `49814279871` because `UNITY_LICENSE=false`. |
+| #53 fail-closed spawn | `ad2340dfd4ab9e2c417465a40f3d94fd9468757e` | CI PASS, run `49798875383`: 53/53 NUnit tests, verifier PASS, real Kestrel/WebSocket smoke PASS. Security FAIL, `49798875360`, due inherited workflow findings. Unity FAIL, `49798875393`: Core DLL build PASS, license preflight FAIL, Editor tests skipped, Android/iOS skipped. |
+| #52 bounded input slots | `0709995bcf806f7947e32694fb1ed8e127ab4e10` | CI PASS, run `49762873423`; Security FAIL, `49762873283`. Stacked on #46. |
+| #46 deterministic input collection | `3dacdc7b35b28ed19acc1530f6be9db421920376` | CI PASS, run `49420325090`; Security FAIL, `49420325236`; OSV FAIL, `49420325672`. Its PlayerId-indexed array is not safe for lifetime-monotonic IDs without #52. |
+| #47 spawn boundary | `6988034fb4ad6240036d67ebd9584f34891bba13` | CI PASS, run `49419721249`; Security/OSV/Unity FAIL on inherited gates. Its fallback is superseded by #53's fail-closed and separation logic. |
+| #49 dependency/license register | `f0c1a0ff560716c25fdb577640f6493f3f98f930` | CI PASS, `49557767738`; Security FAIL, `49557767864`; OSV FAIL, `49557768323`. One DevSkim review thread remains unresolved on the Unity password-secret expression. |
+| #50 workflow hardening | `be6e65c29167897f0cf2d3bf3d420a0e204112f7` | CI PASS, `49659587101`; OSV PASS, `49659587954`; Security FAIL, `49659587074`. Its workflow scope is consolidated by #54; close as superseded only after #54 is merged and verified. |
+| #51 Unity launcher/supply-chain integration | `a346365ebcf2c8d47c582d15c0489df935831eed` | CI PASS, `49764281230`; OSV PASS, `49764281723`; Security FAIL, `49764281050`. No Unity Mobile exact-head run was returned. Its workflow uses Buildalon but still references `UNITY_USERNAME`; align it with `UNITY_EMAIL`. |
+| #55 execution plan | `594fdfdc6a917042ac86f3214e4e9d802fbc3af0` | CI PASS, `49813104351`; Security FAIL, `49813104363`; OSV FAIL, `49813105274`. The plan's earlier PR count and #54 head are stale and are corrected by this update. |
+
+### Unity Personal route — verified alternative
+
+- PR #21 head `24fd3fb0a69c71925e582849263ace7772569d49` has a successful Buildalon runner-time activation workflow: activation run `49087139410`; Unity EditMode/PlayMode run `49087139393`.
+- The test log confirms successful Personal activation through the Unity Licensing Client fallback, **EditMode 11/11** and **PlayMode 1/1**, zero failures and zero skips.
+- This proves the Buildalon route on PR #21's tested tree; it does **not** prove PR #51 or current main. PR #21 is based on old main SHA `1bdac654...` and is not mergeable as-is. Treat it as implementation evidence, not as a merge candidate.
+- Current main's GameCI workflow still requires `UNITY_LICENSE`; its latest observed preflight had `UNITY_LICENSE=false`, `UNITY_EMAIL=true`, `UNITY_PASSWORD=true`. Core DLL build succeeded, but Editor tests and mobile jobs did not execute.
+- Preferred consolidation: use the Buildalon runner-time activation already present in #51 for Editor tests and manual Android/iOS builds; standardize the GitHub secret reference to `UNITY_EMAIL` and `UNITY_PASSWORD`; revise #49's register so it no longer claims the final pipeline requires a manually supplied `UNITY_LICENSE`. Keep Android APK and iOS Xcode export manual-dispatch only. Do not claim device or store readiness.
+
+### Merge-order correction — do not merge known-incomplete parents alone
+
+- **Do not merge #46 alone:** its fixed array indexes by PlayerId and drops inputs when lifetime-monotonic IDs exceed `MaxPlayers`. Combine #46 + #52 into one main-targeting review unit, or otherwise ensure the corrected #52 behavior is present before the combined change reaches main.
+- **Do not merge #47 alone:** its historical fallback can still fabricate an unsafe point when no unobstructed point exists. Combine #47 + #53 into one main-targeting review unit, preserving fail-closed join/respawn/reset and 300 cm separation.
+- #53's CI verifies 53 NUnit tests, repository invariants and real protocol smoke, but it does not measure the worst-case fallback scan. With a 4000 x 3000 cm arena, 10 cm scan step and 50 cm player-radius margins, the fallback visits up to 390 x 290 = **113,100 candidate points per full scan**. Add a bounded worst-case server/tick performance test for crowded and blocked spawn conditions before closing the performance/fairness gate; the existing 16-player 500/1000-tick stress tests do not exercise repeated full fallback scans.
+- #52's unit tests validate `PlayerInputSlots`; add a real GameHost lifecycle integration test that joins/leaves/rejoins beyond 16 lifetime IDs and verifies that the newest active player's inputs still reach the simulation.
+- #54's current exact-head CI/security/OSV checks pass. Its remaining Unity failure is the separate GameCI secret-path mismatch, not a failure of the CI/security remediation. Human security review and the active main ruleset remain mandatory.
+- #48 remains the ADR-016 documentation correction for the Unity built-in module declarations. #49 must be rebased/reconciled with #54 and the Buildalon choice. #21 is evidence only; #51 is the better mobile integration candidate after secret-name and exact-head CI corrections.
+
+### Current human gates
+
+1. Satisfy the active `Protect main` review requirements through an independent eligible reviewer or a maintainer-approved ruleset decision. No automated bypass, merge, or ruleset mutation was performed.
+2. Record qualified Core/gameplay specialist review for the combined spawn change and qualified server/network review for the PlayerId slot lifecycle.
+3. Integrate and validate the Buildalon Unity path on the current integrated branch. No request to create or share a `.ulf` file is needed for that route.
+4. Android APK validation, iOS Xcode export, physical-device tests, deterministic .NET/Unity/IL2CPP replay, load/soak and release gates remain separate and open.
+
+### Actions performed in this revalidation
+
+- Read-only GitHub audit plus this documentation correction on the existing PR #55 branch.
+- No changes to `main`, no merge, no branch deletion, no secrets read or changed, no deployment or release.
+- No Unity, Android, iOS, or physical-device build was run by this revalidation.
+
+### PR #55 exact-head CI follow-up
+
+- After the audit documentation push, PR #55 head `fe8b3bed2c565f1a950dfa9258d83a10be81cb06` was rechecked.
+- OSV-Scanner run `49815886587` **FAIL**: job `153484937469` could not start because the inherited main-branch reusable workflow still references deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`.
+- This is consistent with the known main-branch OSV issue addressed in the combined PR #54 tree; it is not evidence of a newly discovered package CVE.
+- At recheck, CI, Security, Hadolint and several scanners were still queued/in progress. No PASS is transferred from the previous PR #55 head.
+
+
+
+## Live follow-up — 2026-12-16 19:00 (+02:00)
+
+### PR #55 exact-head workflow diagnosis
+
+- Latest PR #55 head at recheck: `b0e0c92536f9260bdddbba413c4e7ecb5c1ce402`; base `main` remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- CI, SBOM, Hadolint, Bandit, DevSkim, Codacy, Bearer, OSSAR, MobSF, PSScriptAnalyzer and Microsoft Defender completed **PASS** on this head.
+- OSV-Scanner run `49816284707` failed before scanning: runner setup rejected the inherited `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. This is a workflow bootstrap failure, not a package vulnerability finding.
+- Security run `49816283605`: Gitleaks **PASS**; zizmor **FAIL**, exit code 14, reporting 149 findings (29 medium, 32 high, 88 suppressed; 29 unsafe fixes). The log includes actionable unpinned action references, broad permissions and checkout credential-persistence warnings. This is a real workflow-policy failure; it must not be relabelled as a harmless inherited failure or suppressed wholesale.
+- PR #54 exact head `b8e5c6c91f7a6545fd1336a96b172a1738ac2097` still has its previously recorded CI/Security/OSV PASS results. Those results apply only to #54's head and do not transfer to #55 or `main`.
+
+### Unity Personal activation secret-name alignment
+
+- Inspected PR #30's inherited Buildalon-based Unity workflow. It activates Personal, runs separate EditMode and PlayMode tests, validates non-empty XML results, and gates Android APK / iOS Xcode export behind explicit manual inputs.
+- Updated the three Buildalon credential references in `.github/workflows/arenastrike-unity-mobile.yml` from `secrets.UNITY_USERNAME` to `secrets.UNITY_EMAIL`, retaining `secrets.UNITY_PASSWORD`. Buildalon's documented `username` input expects the Unity account email; the secret name is a repository convention.
+- Commit: `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`, on PR #30 branch `fix/android-launcher-entry-pr29-20261214`. PR #51 is stacked on this branch and inherits the updated base when GitHub refreshes the comparison.
+- Exact-head Unity workflow run `49853581947` completed **PASS** on commit `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`. Artifact `17024783526` (`arenastrike-unity-test-evidence`, SHA-256 `9c5c27368bb0e83ce7a9aa4e66ca12023ecc7ebc6efd15176256e2a24022f3e6`) was downloaded and both XML reports inspected: EditMode **13/13 passed**, 0 failed/skipped; PlayMode **1/1 passed**, 0 failed/skipped. Personal activation, Editor installation, result verification and artifact upload all passed. Android APK and iOS Xcode export jobs were intentionally **skipped** because their manual dispatch inputs were not enabled; no mobile artifact or device test is claimed.
+- The separate PR #49 Buildalon verification workflow already references `UNITY_EMAIL`; its GameCI mobile lane still requires `UNITY_LICENSE`. Do not conflate the two implementations or claim that PR #49 has migrated its GameCI lane.
+
+### Review and merge safety correction
+
+- The earlier text suggesting an admin override or temporarily unchecking the most-recent-push approval rule is withdrawn.
+- The active `Protect main` ruleset remains authoritative. No bypass, ruleset weakening, merge, or branch deletion is authorized or performed. Obtain a qualifying independent review; otherwise leave the affected PRs open and blocked.
+
+### Actions and limitations
+
+- Updated PR #30 workflow file and documentation on PR #30/#51/#49/#55 branches. No source/runtime code, secrets, main branch, deployment or release changed.
+- Unity Editor Personal activation and EditMode/PlayMode tests **were executed and passed** as recorded above. Android APK, iOS Xcode export and physical-device validation were not executed.
+
+
+## Live follow-up — Unity results and cross-PR security gates — 2026-12-16
+
+### Unity Personal activation: exact artifact evidence
+
+- PR #30 head: `7492a8a42cfbf2bb0e9a3dd8b3e5598755b95393`; Unity run `49853581947` completed PASS.
+- Job `153619210813`: Editor installation, Personal activation, EditMode, PlayMode, non-empty XML verification and artifact upload all completed PASS.
+- Downloaded artifact `17024783526` (`arenastrike-unity-test-evidence`), SHA-256 `9c5c27368bb0e83ce7a9aa4e66ca12023ecc7ebc6efd15176256e2a24022f3e6`.
+- Parsed `editmode-results.xml`: **13 passed / 0 failed / 0 skipped**.
+- Parsed `playmode-results.xml`: **1 passed / 0 failed / 0 skipped**.
+- Android APK and iOS Xcode export jobs were skipped because manual inputs were not requested. This is not a mobile build or device validation.
+
+### Exact-head security / OSV results
+
+- PR #30 head `7492a8a...`: CI PASS; Unity PASS; Security FAIL. zizmor reports 125 findings (25 medium, 24 high, 76 suppressed; 22 unsafe fixes). Gitleaks PASS.
+- PR #51 head `9d8384f...`: CI PASS; OSV PASS; Security FAIL. zizmor reports 82 findings (5 high; 77 suppressed), including unpinned actions in `.github/workflows/crda.yml` and `.github/workflows/debricked.yml`. These legacy workflows are removed in PR #54's consolidation tree; their clean result must be revalidated after #54 is integrated. Do not dismiss the current failure as a pass.
+- PR #49 head `545cef5...`: CI, SBOM, MobSF, PSScriptAnalyzer, DevSkim, Bearer, Hadolint, Bandit, OSSAR, Codacy and Microsoft Defender PASS; OSV fails at setup due deprecated `actions/upload-artifact` v3; Security fails (27 high, 29 medium in zizmor; Gitleaks PASS).
+- PR #55 head `7395c15...`: CI and listed static scanners pass; OSV fails at setup for the same deprecated v3 artifact action; Security fails (27 high, 29 medium; Gitleaks PASS).
+- GitHub's official notice states that upload-artifact/download-artifact v3 was disabled on GitHub.com from 2025-01-30; upgrade to v4+ is required. Source: https://github.blog/changelog/2024-04-16-deprecation-notice-v3-of-the-artifact-actions/.
+- PR #54 exact head `b8e5c6c...` remains the known security/OSV consolidation candidate: CI, Security and OSV PASS. Its Unity GameCI lane fails separately due missing `UNITY_LICENSE`; do not confuse it with the now-passing Buildalon route in PR #30.
+
+### Merge-order and review gates
+
+- PR #30 is stacked on PR #29 (base `fix/unity-editor-compilation-20261213`); PR #51 is stacked on PR #30. Keep the dependency order intact.
+- PR #49 is still based on `main`; it is not yet proven clean against the PR #54 security consolidation tree.
+- PR #54 must receive independent eligible review and satisfy the active `Protect main` ruleset before integration. Do not bypass review or merge controls.
+- No source/runtime changes, secrets access or changes, merge, main-branch mutation, branch deletion, deployment or release occurred in this follow-up.
+
+
+### PR #55 post-documentation commit verification
+
+- Latest PR #55 head after the Unity evidence update: `8c5a95ae622f5fbb71dc560f6c2919908d3514bc`.
+- CI, Codacy, Bandit, OSSAR, Bearer, Hadolint, DevSkim, MobSF and PSScriptAnalyzer: PASS on this exact head.
+- Anchore Syft and Microsoft Defender were still running at the latest poll; no final result is claimed for those.
+- Security run `49856059314`: Gitleaks PASS; zizmor FAIL with 149 findings (29 medium, 32 high, 88 suppressed; 29 unsafe fixes).
+- OSV run `49856060120`: fails at job setup due the same deprecated upload-artifact v3 reference. GitHub's deprecation notice confirms v3 has been disabled on GitHub.com since 2025-01-30.
+- This latest result supersedes earlier PR #55 head references for current status; earlier exact-head evidence remains historical only.

@@ -432,3 +432,24 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+## Live engineering revalidation — 2026-12-16
+
+### Core simulation and spawn safety
+- Integrate the boundary correction in PR #47 together with the fail-closed and 300 cm player-separation correction in PR #53. Do not merge #47 as a standalone intermediate state.
+- Before closing the spawn/performance gate, measure fallback behavior at 16-player capacity and under queued joins. The deterministic 10 cm scan can inspect up to 113,100 candidate points in one full scan; current 53-test CI does not establish worst-case fallback latency or server tick impact.
+- Keep fallback behavior fail-closed. Any optimization must preserve obstacle clearance, 300 cm separation, deterministic ordering, and transactional join / deferred respawn / all-or-nothing match reset.
+
+### Server input lifecycle
+- Integrate PR #46 deterministic input ordering together with PR #52's bounded active-player slot map. Do not merge #46 alone: lifetime-monotonic PlayerIds can exceed the concurrent-player limit.
+- Add a real GameHost lifecycle integration test that performs more than 16 cumulative joins/leaves and proves that active players with large PlayerIds continue to have their inputs applied in ascending PlayerId order.
+
+### Unity Personal and mobile CI
+- Prefer the Buildalon runner-time Personal activation path, validated on PR #21 (EditMode 11/11, PlayMode 1/1), and carried into the mobile workflow candidate in PR #51.
+- Standardize the Buildalon workflow's account-email secret reference to `UNITY_EMAIL` (the action input remains named `username`) and `UNITY_PASSWORD`. Do not require a manually supplied `UNITY_LICENSE` file if the final workflow uses Buildalon activation.
+- PR #21's passing run is route evidence on its own older branch, not proof for current main or PR #51. Require exact-head Unity tests after the workflow is consolidated, then separate Android APK and iOS Xcode export validation and physical-device tests.
+
+### Repository governance
+- PR #54's current exact head has passing Policy Gate, .NET build/test/smoke, Security and OSV results; Unity GameCI remains blocked by the separate `UNITY_LICENSE` preflight.
+- Keep the active `Protect main` ruleset and independent-review requirement intact. No automated merge or bypass.
+- Continue toward a single surviving `main` branch only after dependent changes are safely integrated, validated and reviewed; do not delete branches that remain PR bases.
+
