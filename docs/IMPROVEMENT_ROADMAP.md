@@ -102,6 +102,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Remove moving `:latest` image tags from all release/publish paths. Use immutable commit/version tags and record the resulting image digest.
 - No automatic container publication on ordinary pushes to `main`; publication requires an explicitly approved release workflow.
 - Pin every third-party workflow action to a verified 40-character commit SHA with a version comment; pin runners to supported explicit images such as `ubuntu-24.04`.
+- Treat Unity Library caches as untrusted runtime artifacts: workflows currently use restore-only cache access (`actions/cache/restore`) and never save PR-generated Library data. Reintroduce cache saving only through a separately audited trusted-push-only path with a proven zizmor-clean guard.
 - Validate workflow permissions, fork behavior, secret exposure, artifact retention, and provenance.
 - Acceptance: workflow lint/security checks pass and a dry-run/release review proves no unintended publishing path exists.
 
@@ -432,6 +433,54 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## CI remediation — exact-head evidence — 2026-12-12
+
+PR #25 exact-head run `48951466845` confirmed the .NET Release build, tests, repository invariants, asset catalog validation, and real Kestrel/WebSocket smoke all passed. Its Policy Gate failed because `.github/workflows/ossar.yml` had a mis-indented `with:` mapping. PR #25 run `48951466837` confirmed Gitleaks passed but zizmor failed on three cache-poisoning findings in the Unity Library cache (shared restore prefix) and one workflow-level `security-events: write` permission in OSV-Scanner. These are corrected on the PR branch: OSSAR checkout YAML indentation fixed; Unity cache keys include `github.ref` and no cross-ref restore prefix is used; OSV write permission is scoped to each reusable-workflow job, with explicit runner selection.
+
+Unity evidence: run `48951466833` successfully built `ArenaStrike.Core.dll` (0 warnings, 0 errors), then stopped at the explicit secret preflight because `UNITY_LICENSE` and `UNITY_EMAIL` were absent; `UNITY_PASSWORD` was present. Unity tests and Android/iOS builds were therefore skipped. This remains BLOCKED; no secrets were read, created, or changed.
+
+OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no job records. PR #22's earlier exact-head run `48950137293` succeeded after the same upstream v2.7.1 migration with explicit `runs-on` and per-job permissions. PR #25 now adopts that working caller contract. Exact-head rerun is required before marking OSV PASS.
+
+
+- Appknox manual dispatch was corrected to require and validate a successful Unity Mobile Build run from this repository's `main` branch before downloading its APK. This prevents the workflow from referencing an absent `workflow_run` event payload and rejects arbitrary PR-originated artifacts. Exact-head validation remains pending.
+
+
+## Merge-result workflow pin correction — 2026-12-12
+
+- Pin the Unity license workflow's .NET SDK setup action to the same immutable v4.3.1 SHA used by the Unity Editor workflow.
+- Keep the Core assembly build before Unity import.
+- Validate the merge-result workflow tree with zizmor; a branch-only source inspection is insufficient when the base branch contributes workflow changes.
+
+
+## Security branch validation trigger — 2026-12-12
+
+- Include the active CI remediation branch in the Security workflow push filter so changes to workflow hardening receive an exact-branch zizmor and Gitleaks run.
+- Keep the pull-request and scheduled security triggers.
+- No scanner suppression or permission expansion was made.
+
+
+## Security workflow remediation evidence — 2026-12-12
+
+- Exact branch Security run 48968165414: Gitleaks PASS and zizmor PASS after pinning setup-dotnet in the merge-result Unity license workflow.
+- Follow-up Security run 48968168358: PASS for both jobs.
+- CodeQL run 48968088140: PASS for C#, Python and GitHub Actions.
+- Zizmor still reports 79 suppressed findings; audit their rationale before treating the entire workflow set as fully clean.
+- OSV dependency coverage remains PARTIAL because centrally managed NUnit references were not resolved by the prior scan; add/validate lockfile-based coverage before claiming a clean dependency audit.
+
+## Scanner removal — Task 3 CI cleanup — 2026-12-14
+
+PR #25 was updated in place (Option 1) to complete the scanner cleanup after merging latest `main` (2026-12-14 Unity-CI changes):
+
+- Merge conflict in `unity-license.yml` resolved by keeping `main`'s buildalon-based Unity Cloud License Activation flow, with all three `buildalon/*` actions newly pinned to full commit SHAs (`unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a` # v3.0.8, `activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e` # v3.0.5, `unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351` # v4.0.4), `actions/setup-dotnet` kept at `67a3573c9a986a3f9c594539f4ab511d57bb3ce9` # v4.3.1, and checkout `persist-credentials: false`. No unpinned `uses:` remains in `.github/workflows/`.
+- Deleted broken / non-C#-Unity scanner workflows: `securitycodescan.yml` (recurring `startup_failure`), `bandit.yml` (Python scanner), `mobsf.yml` (`mobsfscan`; duplicate mobile/Python coverage). `crda.yml`, `debricked.yml`, and `frogbot-scan-and-fix.yml` were already removed on this branch. Duplicate Bandit/Hadolint/Bearer check-run pairs reduce to the Codacy-hosted equivalents once the in-repo Python scanners are gone.
+- Retained C#/Unity-relevant scanners: Bearer, Hadolint, Codacy, DevSkim, OSSAR, Microsoft Defender, Scorecard, OSV-Scanner (reusables at `32d3cd482bdadfb38b186c0ad1b031902d55d932` # v2.7.1, fixing the deprecated `upload-artifact@v3` failure of `scan-pr`), EthicalCheck, APISec, Crunch42, PSScriptAnalyzer.
+- Local verification on the merged branch: `python3 tools/verify-repo.py` PASSED (all invariants); PyYAML parse of all 20 remaining workflow files OK. CI rerun pending on the updated head.
+
+### Addendum — checkov remediation — 2026-12-14
+
+The checkov code-scanning check flagged `appknox.yml:6` (`workflow_dispatch` inputs MUST be empty — build output must not be affected by user parameters). The `unity_run_id` dispatch input was removed: `workflow_dispatch` now takes no inputs and the validation step discovers the latest successful Unity Mobile Build run on `main` via the Actions API, enforcing the same fail-closed invariants (same repository, `main` branch, Unity workflow path, success conclusion, 40-hex head SHA) before any artifact is downloaded. This removes the user-controlled build parameter entirely instead of suppressing the finding.
 
 
 ## Workflow supply-chain remediation candidate — 2026-12-15

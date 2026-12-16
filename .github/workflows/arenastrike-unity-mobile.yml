@@ -37,8 +37,6 @@ jobs:
         with:
           path: UnityClient/Library
           key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-library-
 
       - name: Build ArenaStrike.Core.dll for Unity
         run: bash tools/build-core-dll.sh
@@ -98,8 +96,6 @@ jobs:
         with:
           path: UnityClient/Library
           key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-library-
 
       - name: Build ArenaStrike.Core.dll for Unity
         run: bash tools/build-core-dll.sh
@@ -150,8 +146,6 @@ jobs:
         with:
           path: UnityClient/Library
           key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            unity-library-
 
       - name: Build ArenaStrike.Core.dll for Unity
         run: bash tools/build-core-dll.sh
