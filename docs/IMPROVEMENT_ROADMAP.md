@@ -512,3 +512,11 @@ The immutable references were checked against the upstream Git reference/tag API
 - **Verified on prior PR head `7f99ec97ffbf0489d164f96598fc89aa818860a1`:** .NET CI and OSV-Scanner PASS; zizmor FAIL with 132 findings; Unity Mobile Build BLOCKED at secret validation (`UNITY_LICENSE` and `UNITY_EMAIL` absent by presence checks; no values read). These results do not validate the subsequent Defender follow-up commit.
 - **Next gates:** run exact-head CI after the Defender change; pin remaining action references by verified upstream commit; remove checkout credential persistence where unnecessary; design a safe replacement for Appknox's `workflow_run` artifact handoff without weakening source/artifact provenance; inspect DevSkim alert evidence; rerun zizmor and OSV. Unity Editor tests and mobile exports remain blocked until owner configures the required repository secret names.
 - No finding was suppressed, and no main merge, branch deletion, secret change, or deployment was performed.
+
+## Evidence checkpoint — 2026-12-17 (PR #56)
+
+- Unity Editor validation is now green on implementation head `32fa263e937213e29359bb356a3c9b6c85b5ed12`: EditMode 11/11 and PlayMode 1/1 passed; CI and Security also passed on that exact head.
+- The PlayMode regression now explicitly starts Offline Trial in Editor/CI and asserts the expected four-player state and advancing simulation tick. The artifact logs contain no localhost connection error or AudioListener warning.
+- This closes only the Unity Editor test sub-gate. Android ARM64 IL2CPP and iOS Xcode export jobs were skipped because the PR event did not provide the required manual workflow_dispatch inputs. Physical-device, performance, thermal, battery, and independent Unity/mobile specialist checks remain open.
+- Evidence: workflow runs `50084423452`, `50084423450`, `50084423553`; artifact `17131082970` (SHA-256 `d5762c3196848b8b455e95aeecc27631db027603da40be4030cba71858c092d7`). See `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
+- PR #56 remains draft/unmerged. Do not treat Editor CI success as a mobile release gate or merge approval.
