@@ -1,0 +1,71 @@
+# Phase evidence — 2026-12-17 — Unity Editor validation (PR #56)
+
+## Status
+**Editor test gate: PASS. Overall Unity/mobile phase: OPEN.**
+
+This record covers the exact PR head below. It does not authorize merge, release, or production deployment.
+
+## Repository checkpoint
+- Repository: `live-egypt/ArenaStrike`
+- Branch: `fix/unity-personal-mobile-pipeline-20261216`
+- PR: #56 (draft)
+- Validated head: `32fa263e937213e29359bb356a3c9b6c85b5ed12`
+- PR base: `vibe/ci-zizmor-consolidation-0b70ac`
+
+## Scope
+- Make the offline AI trial explicitly selectable in Editor/CI while preserving the existing mobile localhost fallback.
+- Expose read-only state needed to assert the offline path and simulation progress.
+- Strengthen the PlayMode smoke test to assert four players and advancing simulation ticks.
+- Add an AudioListener to the test camera.
+- Record exact-head validation evidence.
+
+## Files changed in the implementation
+- `UnityClient/Assets/Scripts/Game/ClientBootstrap.cs`
+- `UnityClient/Assets/Tests/PlayMode/RuntimeSmokePlayModeTests.cs`
+- `docs/AI_USAGE_LOG.md`
+
+## Evidence and results
+| Check | Result | Evidence |
+|---|---|---|
+| .NET CI / Policy Gate / real server smoke | PASS | Run 50084423452 |
+| Security: Gitleaks + zizmor | PASS | Run 50084423450 |
+| Unity Editor job | PASS | Run 50084423553 |
+| EditMode | PASS, 11/11 | Artifact 17131082970 |
+| PlayMode | PASS, 1/1 | Artifact 17131082970 |
+| Editor log connection failures | PASS, none found | `unity-playmode.log` |
+| AudioListener warning | PASS, none found | `unity-playmode.log` |
+| C# compiler errors / exceptions / FAIL markers | PASS, none found | EditMode and PlayMode logs |
+| Android ARM64 IL2CPP APK | SKIPPED | Workflow requires workflow_dispatch with build_android=true |
+| iOS IL2CPP Xcode export | SKIPPED | Workflow requires workflow_dispatch with build_ios=true |
+| Physical-device validation | NOT RUN | No device evidence in this workflow |
+| Specialist Unity/mobile review | NOT RUN | No independent review record |
+
+Artifact:
+- ID: `17131082970`
+- SHA-256: `d5762c3196848b8b455e95aeecc27631db027603da40be4030cba71858c092d7`
+
+## Design and safety notes
+- No new runtime dependency or service was added.
+- No networking, authoritative simulation, Core rules, or server code changed in this phase.
+- The test now exercises the actual offline simulation path instead of attempting localhost networking.
+- CI success is necessary but does not establish mobile build readiness or release readiness.
+
+## Open risks and blockers
+1. Android APK and iOS export have not been run on this head.
+2. No Android/iOS physical-device tests, performance, thermal, battery, or network-impairment tests are evidenced.
+3. PR #56 remains draft and unmerged.
+4. PR #54 remains subject to independent human approval; PR #56 is stacked on its branch.
+5. A qualified Unity/mobile specialist review remains outstanding.
+
+## Acceptance criteria
+- [x] EditMode tests pass on the exact head.
+- [x] PlayMode offline smoke test passes on the exact head.
+- [x] CI, Security, and Unity Editor jobs pass on the exact head.
+- [ ] Android ARM64 IL2CPP APK build and structural verification.
+- [ ] iOS IL2CPP Xcode export.
+- [ ] Physical-device smoke and performance validation.
+- [ ] Independent Unity/mobile specialist review.
+- [ ] Human review and merge approval.
+
+## Next action
+Keep PR #56 open. Run Android and iOS jobs explicitly only after checking workflow inputs and available runner/license prerequisites; then inspect the resulting artifacts before marking the mobile phase complete.
