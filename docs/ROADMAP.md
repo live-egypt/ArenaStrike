@@ -20,7 +20,7 @@ Order matters. Each phase unlocks the next. Do not skip phases.
 - [ ] **Client reconnection**: auto-reconnect on disconnect (exponential
   backoff, max 5 attempts), with a visible "Reconnecting..." state.
 - [ ] **Prove the Unity CI pipeline**: EditMode tests, Android APK, and iOS
-  Xcode export are configured in `unity-mobile.yml`; verify the workflow with
+  Xcode export are configured in `arenastrike-unity-mobile.yml`; verify the workflow with
   repository Unity secrets, retain artifacts, and test the outputs on devices.
 
 ## Phase 3 - Accounts + persistence (only after Phase 2)
