@@ -174,7 +174,27 @@ namespace ArenaStrike.Core
 
                 int scoreA = WallClearanceScore(self.X + ax * 100, self.Y + ay * 100);
                 int scoreB = WallClearanceScore(self.X + bx * 100, self.Y + by * 100);
-                if (scoreA >= scoreB)
+
+                // An evade step must not drive the bot into cover: prefer the
+                // perpendicular direction whose next step is obstacle-free,
+                // falling back to the wall-clearance choice when both (or
+                // neither) steps are clear.
+                bool aFree = !GameConfig.PointHitsObstacle(self.X + ax * 30, self.Y + ay * 30, GameConfig.PlayerRadiusCm);
+                bool bFree = !GameConfig.PointHitsObstacle(self.X + bx * 30, self.Y + by * 30, GameConfig.PlayerRadiusCm);
+                if (aFree != bFree)
+                {
+                    if (aFree)
+                    {
+                        moveX = ax;
+                        moveY = ay;
+                    }
+                    else
+                    {
+                        moveX = bx;
+                        moveY = by;
+                    }
+                }
+                else if (scoreA >= scoreB)
                 {
                     moveX = ax;
                     moveY = ay;
