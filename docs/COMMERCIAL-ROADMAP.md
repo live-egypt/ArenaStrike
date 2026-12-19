@@ -12,7 +12,7 @@ This document defines the complete engineering, visual, operational, and store-r
 | **Audio** | Procedural `AudioClip.Create` (`ProceduralAudio.cs`) | Implemented | Zero-latency synthesized SFX; replace/augment with FMOD/Wwise or `.ogg` bank in Phase 5. |
 | **VFX** | Built-in `ParticleSystem` (`VfxManager.cs`) | Implemented | Impact sparks and elimination bursts with zero asset-store dependencies. |
 | **AI & QA Watchdog** | `BotBrain.cs` (3 roles) + `ClientWatchdog.cs` | Implemented | Deterministic tactical bots + live FPS/stall/bounds/divergence detector. |
-| **CI/CD & Security** | GitHub Actions (`ci.yml`, `security.yml`, `unity-mobile.yml`) | Implemented | SHA-pinned actions, `gitleaks`, `zizmor`, `verify-repo.py`. |
+| **CI/CD & Security** | GitHub Actions (`arenastrike-ci.yml`, `arenastrike-security.yml`, `arenastrike-unity-mobile.yml`) | Implemented | SHA-pinned actions, `gitleaks`, `zizmor`, `verify-repo.py`. |
 
 ---
 
@@ -20,7 +20,7 @@ This document defines the complete engineering, visual, operational, and store-r
 
 ### Phase 2 — Production Hardening & Observability
 - **TLS & Reverse Proxy (`wss://`):** Deploy Caddy or Nginx in front of `ArenaStrike.Server` (`:8080`), enforce `Origin` validation on `/ws`, and add connection-per-IP rate limiting.
-- **Metrics Export:** Expose `System.Diagnostics.Metrics` (`costofstaying.tick.duration_ms`) via OpenTelemetry / Prometheus endpoint for alerting on tick > 25 ms.
+- **Metrics Export:** Expose `System.Diagnostics.Metrics` (`arenastrike.tick.duration_ms`) via OpenTelemetry / Prometheus endpoint for alerting on tick > 25 ms.
 - **Auto-Reconnect:** Exponential backoff reconnect in `UnityWebSocketClient` / `ClientBootstrap` with visible banner.
 
 ### Phase 3 — Accounts, Auth & Persistence
