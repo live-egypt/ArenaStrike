@@ -89,5 +89,42 @@ namespace ArenaStrike.Tests
             Assert.That(state.Tick, Is.EqualTo(before));
             Assert.That(Wire.TryDecodeSnapshot(json, state), Is.True);
         }
+        [Test]
+        public void DecodeSnapshot_RejectsOutOfRangeFields_WithoutCorruptingState()
+        {
+            var state = new GameState();
+            Simulation.Reset(state);
+            Simulation.TryAddPlayer(state, out _);
+            string valid = Wire.EncodeSnapshot(state);
+
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"h\":5", "\"h\":999"), new GameState()), Is.False, "health above max rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"h\":5", "\"h\":-1"), new GameState()), Is.False, "negative health rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"a\":1", "\"a\":7"), new GameState()), Is.False, "alive flag must be 0 or 1");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"s\":0", "\"s\":3"), new GameState()), Is.False, "stance out of range rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"l\":0", "\"l\":5"), new GameState()), Is.False, "lean out of range rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"m\":12", "\"m\":99"), new GameState()), Is.False, "ammo out of range rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"w\":0", "\"w\":7"), new GameState()), Is.False, "weapon out of range rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"k\":0", "\"k\":-1"), new GameState()), Is.False, "negative kills rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"i\":1", "\"i\":0"), new GameState()), Is.False, "non-positive player id rejected");
+
+            // A dead player (health 0, alive 0) is a valid state and must pass.
+            string dead = valid.Replace("\"h\":5", "\"h\":0").Replace("\"a\":1", "\"a\":0");
+            Assert.That(Wire.TryDecodeSnapshot(dead, new GameState()), Is.True);
+        }
+
+        [Test]
+        public void DecodeSnapshot_RejectsInvalidProjectileAndEventFields()
+        {
+            const string projValid = "{\"v\":1,\"type\":\"snap\",\"t\":1,\"p\":[],\"j\":[{\"i\":1,\"o\":1,\"x\":100,\"y\":100,\"vx\":50,\"vy\":0}],\"e\":[]}";
+            Assert.That(Wire.TryDecodeSnapshot(projValid, new GameState()), Is.True);
+            Assert.That(Wire.TryDecodeSnapshot(projValid.Replace("\"vx\":50", "\"vx\":99999"), new GameState()), Is.False, "absurd velocity rejected");
+            Assert.That(Wire.TryDecodeSnapshot(projValid.Replace("\"o\":1", "\"o\":0"), new GameState()), Is.False, "non-positive owner id rejected");
+            Assert.That(Wire.TryDecodeSnapshot(projValid.Replace("\"x\":100", "\"x\":-5"), new GameState()), Is.False, "out-of-arena projectile rejected");
+
+            const string eventValid = "{\"v\":1,\"type\":\"snap\",\"t\":1,\"p\":[],\"j\":[],\"e\":[{\"t\":1,\"p\":2,\"o\":1}]}";
+            Assert.That(Wire.TryDecodeSnapshot(eventValid, new GameState()), Is.True);
+            Assert.That(Wire.TryDecodeSnapshot(eventValid.Replace("\"t\":1", "\"t\":99"), new GameState()), Is.False, "unknown event type rejected");
+            Assert.That(Wire.TryDecodeSnapshot(eventValid.Replace("\"p\":2", "\"p\":0"), new GameState()), Is.False, "non-positive event player id rejected");
+        }
     }
 }

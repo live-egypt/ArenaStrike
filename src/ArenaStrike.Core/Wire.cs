@@ -245,6 +245,7 @@ namespace ArenaStrike.Core
                 players[i].FacingX = 1;
                 players[i].FacingY = 0;
                 players[i].RespawnTick = 0;
+                if (!IsValidSnapshotPlayer(players[i], alive)) return false;
             }
             ProjectileState[] projs = new ProjectileState[projObjs.Length];
             for (int i = 0; i < projObjs.Length; i++)
@@ -257,6 +258,7 @@ namespace ArenaStrike.Core
                 if (!TryFindInt(o, "vx", out projs[i].VelX)) return false;
                 if (!TryFindInt(o, "vy", out projs[i].VelY)) return false;
                 projs[i].LifeTicks = GameConfig.ProjectileLifeTicks;
+                if (!IsValidSnapshotProjectile(projs[i])) return false;
             }
             GameEvent[] events = new GameEvent[eventObjs.Length];
             for (int i = 0; i < eventObjs.Length; i++)
@@ -266,6 +268,8 @@ namespace ArenaStrike.Core
                 if (!TryFindInt(o, "p", out events[i].PlayerId)) return false;
                 if (!TryFindInt(o, "o", out events[i].OtherId)) return false;
                 events[i].Tick = (uint)tick;
+                if (events[i].Type != GameEvent.Kill && events[i].Type != GameEvent.Respawn) return false;
+                if (events[i].PlayerId <= 0 || events[i].OtherId < 0) return false;
             }
 
             state.Tick = (uint)tick;
@@ -275,6 +279,37 @@ namespace ArenaStrike.Core
             Array.Copy(players, state.Players, players.Length);
             Array.Copy(projs, state.Projectiles, projs.Length);
             Array.Copy(events, state.Events, events.Length);
+            return true;
+        }
+
+        /// <summary>
+        /// Range validation for snapshot player fields arriving from the
+        /// network. The server is authoritative, but a compromised or buggy
+        /// peer must never inject impossible states into the client.
+        /// </summary>
+        private static bool IsValidSnapshotPlayer(PlayerState p, int alive)
+        {
+            if (p.Id <= 0) return false;
+            if (alive != 0 && alive != 1) return false;
+            if (p.X < 0 || p.X > GameConfig.ArenaWidthCm) return false;
+            if (p.Y < 0 || p.Y > GameConfig.ArenaHeightCm) return false;
+            if (p.Health < 0 || p.Health > GameConfig.PlayerMaxHealth) return false;
+            if (p.Kills < 0 || p.Deaths < 0) return false;
+            if (p.Stance < 0 || p.Stance > GameConfig.StanceProne) return false;
+            if (p.Lean < -1 || p.Lean > 1) return false;
+            if (p.Ammo < 0 || p.Ammo > GameConfig.MagazineSize) return false;
+            if (p.Weapon != GameConfig.WeaponRifle && p.Weapon != GameConfig.WeaponBurst) return false;
+            return true;
+        }
+
+        private static bool IsValidSnapshotProjectile(ProjectileState pr)
+        {
+            if (pr.Id <= 0 || pr.OwnerId <= 0) return false;
+            if (pr.X < 0 || pr.X > GameConfig.ArenaWidthCm) return false;
+            if (pr.Y < 0 || pr.Y > GameConfig.ArenaHeightCm) return false;
+            int speedCap = GameConfig.ProjectileSpeedCmPerTick * 2;
+            if (pr.VelX < -speedCap || pr.VelX > speedCap) return false;
+            if (pr.VelY < -speedCap || pr.VelY > speedCap) return false;
             return true;
         }
 
