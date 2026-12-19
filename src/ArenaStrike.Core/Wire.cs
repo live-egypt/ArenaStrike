@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 
 namespace ArenaStrike.Core
@@ -13,63 +14,98 @@ namespace ArenaStrike.Core
 
         public static string EncodeHello(string name)
         {
-            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + name + "\"}";
+            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + EscapeJsonString(name) + "\"}";
         }
 
         public static string EncodeInput(InputCommand input)
         {
-            return "{\"v\":1,\"type\":\"input\",\"t\":" + input.Tick.ToString() +
-                ",\"x\":" + input.MoveX.ToString() +
-                ",\"y\":" + input.MoveY.ToString() +
+            return "{\"v\":1,\"type\":\"input\",\"t\":" + input.Tick.ToString(CultureInfo.InvariantCulture) +
+                ",\"x\":" + input.MoveX.ToString(CultureInfo.InvariantCulture) +
+                ",\"y\":" + input.MoveY.ToString(CultureInfo.InvariantCulture) +
                 ",\"f\":" + (input.Fire ? "1" : "0") +
-                ",\"s\":" + input.Stance.ToString() +
-                ",\"l\":" + input.Lean.ToString() +
+                ",\"s\":" + input.Stance.ToString(CultureInfo.InvariantCulture) +
+                ",\"l\":" + input.Lean.ToString(CultureInfo.InvariantCulture) +
                 ",\"sp\":" + (input.Sprint ? "1" : "0") +
                 ",\"r\":" + (input.Reload ? "1" : "0") +
-                ",\"w\":" + input.Weapon.ToString() + "}";
+                ",\"w\":" + input.Weapon.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodePing(uint tick)
         {
-            return "{\"v\":1,\"type\":\"ping\",\"t\":" + tick.ToString() + "}";
+            return "{\"v\":1,\"type\":\"ping\",\"t\":" + tick.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodePong(uint tick)
         {
-            return "{\"v\":1,\"type\":\"pong\",\"t\":" + tick.ToString() + "}";
+            return "{\"v\":1,\"type\":\"pong\",\"t\":" + tick.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodeWelcome(int playerId, uint tick)
         {
-            return "{\"v\":1,\"type\":\"welcome\",\"id\":" + playerId.ToString() + ",\"t\":" + tick.ToString() + "}";
+            return "{\"v\":1,\"type\":\"welcome\",\"id\":" + playerId.ToString(CultureInfo.InvariantCulture) + ",\"t\":" + tick.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodeError(string msg)
         {
-            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + msg + "\"}";
+            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + EscapeJsonString(msg) + "\"}";
+        }
+
+        /// <summary>
+        /// Escapes a raw string for safe inclusion in a JSON string literal.
+        /// Encoders must never concatenate untrusted text without escaping.
+        /// </summary>
+        private static string EscapeJsonString(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            StringBuilder sb = new StringBuilder(value.Length + 8);
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\b': sb.Append("\\b"); break;
+                    case '\f': sb.Append("\\f"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < 0x20)
+                        {
+                            sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        }
+                        else
+                        {
+                            sb.Append(c);
+                        }
+                        break;
+                }
+            }
+            return sb.ToString();
         }
 
         public static string EncodeSnapshot(GameState state)
         {
             StringBuilder sb = new StringBuilder(1024);
             sb.Append("{\"v\":1,\"type\":\"snap\",\"t\":");
-            sb.Append(state.Tick.ToString());
+            sb.Append(state.Tick.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"p\":[");
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState p = state.Players[i];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"i\":").Append(p.Id.ToString());
-                sb.Append(",\"x\":").Append(p.X.ToString());
-                sb.Append(",\"y\":").Append(p.Y.ToString());
-                sb.Append(",\"h\":").Append(p.Health.ToString());
+                sb.Append("{\"i\":").Append(p.Id.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"x\":").Append(p.X.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"y\":").Append(p.Y.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"h\":").Append(p.Health.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"a\":").Append(p.Alive ? "1" : "0");
-                sb.Append(",\"k\":").Append(p.Kills.ToString());
-                sb.Append(",\"d\":").Append(p.Deaths.ToString());
-                sb.Append(",\"s\":").Append(p.Stance.ToString());
-                sb.Append(",\"l\":").Append(p.Lean.ToString());
-                sb.Append(",\"m\":").Append(p.Ammo.ToString());
-                sb.Append(",\"w\":").Append(p.Weapon.ToString());
+                sb.Append(",\"k\":").Append(p.Kills.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"d\":").Append(p.Deaths.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"s\":").Append(p.Stance.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"l\":").Append(p.Lean.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"m\":").Append(p.Ammo.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"w\":").Append(p.Weapon.ToString(CultureInfo.InvariantCulture));
                 sb.Append('}');
             }
             sb.Append("],\"j\":[");
@@ -77,12 +113,12 @@ namespace ArenaStrike.Core
             {
                 ProjectileState pr = state.Projectiles[i];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"i\":").Append(pr.Id.ToString());
-                sb.Append(",\"o\":").Append(pr.OwnerId.ToString());
-                sb.Append(",\"x\":").Append(pr.X.ToString());
-                sb.Append(",\"y\":").Append(pr.Y.ToString());
-                sb.Append(",\"vx\":").Append(pr.VelX.ToString());
-                sb.Append(",\"vy\":").Append(pr.VelY.ToString());
+                sb.Append("{\"i\":").Append(pr.Id.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"o\":").Append(pr.OwnerId.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"x\":").Append(pr.X.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"y\":").Append(pr.Y.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"vx\":").Append(pr.VelX.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"vy\":").Append(pr.VelY.ToString(CultureInfo.InvariantCulture));
                 sb.Append('}');
             }
             sb.Append("],\"e\":[");
@@ -90,9 +126,9 @@ namespace ArenaStrike.Core
             {
                 GameEvent ev = state.Events[i];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"t\":").Append(ev.Type.ToString());
-                sb.Append(",\"p\":").Append(ev.PlayerId.ToString());
-                sb.Append(",\"o\":").Append(ev.OtherId.ToString());
+                sb.Append("{\"t\":").Append(ev.Type.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"p\":").Append(ev.PlayerId.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"o\":").Append(ev.OtherId.ToString(CultureInfo.InvariantCulture));
                 sb.Append('}');
             }
             sb.Append("]}");

@@ -136,6 +136,55 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void EncodeHello_EscapesJsonSpecialCharacters()
+        {
+            string json = Wire.EncodeHello("a\"b\\c\n");
+            Assert.That(json, Does.Contain("a\\\"b\\\\c\\n"));
+            Assert.That(Wire.TryGetMessageType(json, out string type), Is.True);
+            Assert.That(type, Is.EqualTo("hello"));
+        }
+
+        [Test]
+        public void EncodeError_EscapesJsonSpecialCharacters()
+        {
+            string json = Wire.EncodeError("bad \"msg\" \\ path");
+            Assert.That(json, Does.Contain("bad \\\"msg\\\" \\\\ path"));
+            Assert.That(Wire.TryGetMessageType(json, out string type), Is.True);
+            Assert.That(type, Is.EqualTo("error"));
+        }
+
+        [Test]
+        public void Encode_UsesInvariantCultureForNumbers()
+        {
+            var previous = System.Threading.Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+                culture.NumberFormat.NegativeSign = "~";
+                System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+
+                string inputJson = Wire.EncodeInput(new InputCommand(7, -1, 0, false));
+                Assert.That(inputJson, Does.Contain("\"x\":-1"));
+                Assert.That(inputJson, Does.Not.Contain("~"));
+
+                var state = new GameState();
+                Simulation.Reset(state);
+                Simulation.TryAddPlayer(state, out int sid);
+                int sIdx = state.FindPlayer(sid);
+                state.Players[sIdx].X = -5;
+                state.Players[sIdx].Y = -7;
+                string snapshotJson = Wire.EncodeSnapshot(state);
+                Assert.That(snapshotJson, Does.Contain("\"x\":-5"));
+                Assert.That(snapshotJson, Does.Contain("\"y\":-7"));
+                Assert.That(snapshotJson, Does.Not.Contain("~"));
+            }
+            finally
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = previous;
+            }
+        }
+
+        [Test]
         public void Welcome_RoundTrip()
         {
             string json = Wire.EncodeWelcome(7, 99);

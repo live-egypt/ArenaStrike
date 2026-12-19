@@ -74,6 +74,50 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void Prediction_Replay_SkipsDuplicateAndOutOfOrderTicks()
+        {
+            var server = new GameState();
+            Simulation.Reset(server);
+            Simulation.TryAddPlayer(server, out int p1);
+            int idx = server.FindPlayer(p1);
+            server.Players[idx].X = 1000;
+            server.Players[idx].Y = 1000;
+            var idle = new InputCommand[0];
+            var noIds = new int[0];
+            for (int i = 0; i < 10; i++) Simulation.Step(server, idle, noIds, 0);
+
+            var prediction = new PredictionBuffer();
+            prediction.Reset(server);
+            var inputs = new[]
+            {
+                new InputCommand(11, 1, 0, false),
+                new InputCommand(11, 1, 0, false),
+                new InputCommand(12, 1, 0, false),
+                new InputCommand(11, -1, 0, false),
+                new InputCommand(13, 1, 0, false),
+            };
+            var ids = new[] { p1, p1, p1, p1, p1 };
+            prediction.Replay(inputs, ids, inputs.Length, p1);
+
+            var direct = new GameState();
+            direct.CopyFrom(server);
+            var one = new InputCommand[1];
+            var oneId = new[] { p1 };
+            one[0] = new InputCommand(11, 1, 0, false);
+            Simulation.Step(direct, one, oneId, 1);
+            one[0] = new InputCommand(12, 1, 0, false);
+            Simulation.Step(direct, one, oneId, 1);
+            one[0] = new InputCommand(13, 1, 0, false);
+            Simulation.Step(direct, one, oneId, 1);
+
+            int pIdx = prediction.Predicted.FindPlayer(p1);
+            int dIdx = direct.FindPlayer(p1);
+            Assert.That(prediction.Predicted.Tick, Is.EqualTo(direct.Tick));
+            Assert.That(prediction.Predicted.Players[pIdx].X, Is.EqualTo(direct.Players[dIdx].X));
+            Assert.That(prediction.Predicted.Players[pIdx].Y, Is.EqualTo(direct.Players[dIdx].Y));
+        }
+
+        [Test]
         public void Prediction_Reconcile_CorrectsDivergence()
         {
             var server = new GameState();
