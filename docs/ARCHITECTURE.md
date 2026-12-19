@@ -57,13 +57,14 @@ readers via snapshots, no locks around the simulation.**
 ### Client (`UnityClient/`) - thin renderer + input
 
 - `UnityWebSocketClient` - `ClientWebSocket` transport only. Background
-  receive/send tasks push complete text frames into `ConcurrentQueue`s.
-  The Unity main thread drains them in `Update`. Never touches Unity
-  objects from a background task.
+  receive/send tasks push complete text frames into bounded lock-protected
+  queues (snapshots and inputs coalesced to the newest; control messages
+  kept in bounded FIFOs). The Unity main thread drains them in `Update`.
+  Never touches Unity objects from a background task.
 - `ClientBootstrap` - drains messages, advances the client tick at 30 Hz
   (accumulator), sends input, applies prediction for the local player,
-  interpolates other players between the last two snapshots (100 ms behind
-  newest, so motion is smooth at 30 Hz updates).
+  interpolates other players between the last two snapshots (up to one tick
+  behind the newest, so motion stays smooth at 30 Hz updates).
 - `InputCollector` - legacy `Input` API (no Input System package).
   W/A/S/D or arrows + Space.
 - `PlayerView` - pure presentation. Centimetres -> metres is the only

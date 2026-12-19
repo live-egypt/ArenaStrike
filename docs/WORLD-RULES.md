@@ -1,6 +1,6 @@
 # World Rules & Laws — ArenaStrike
 
-This document defines the enforceable physical, combat, environmental, and authority laws governing the **ArenaStrike** world. Every rule here is backed by `ArenaStrike.Core` constants and verified by automated tests (`WorldRulesTests.cs`).
+This document defines the enforceable physical, combat, environmental, and authority laws governing the **ArenaStrike** world. Rules are backed by `ArenaStrike.Core` constants. `WorldRulesTests.cs` verifies the config-level laws (obstacle bounds and stance speed/hitbox trade-offs); the spawn/respawn/match-reset placement laws are enforced by `Simulation` and their dedicated regression coverage is tracked in `docs/IMPROVEMENT_ROADMAP.md`.
 
 ---
 
