@@ -8,7 +8,7 @@ repository state. Every claim below was verified against `main` at
 specialist sources cited inline.
 
 **Rule:** nothing here executes before Phase 0 closure (see
-`docs/PHASE_LOG_2026-12-12.md` and `docs/DECISIONS.md` ADR-016).
+`docs/DECISIONS.md` ADR-017 and the backlog consolidation plan in PR #55).
 
 ## Step 0 — Preparation (manual, owner-only)
 
@@ -27,8 +27,8 @@ The repository already owns the full GameCI path:
   `UNITY_PASSWORD` Actions secrets.
 
 Creating additional `unity-activation.yml` / `unity-build.yml` workflows would
-duplicate the existing two and violate the no-duplicates rule while PR #25/#22 are
-actively pruning workflow surface.
+duplicate the existing two and violate the no-duplicates rule while the #54
+workflow consolidation cluster is pruning workflow surface.
 
 **Licensing path (specialist finding, 2026-12):** Unity removed offline/manual
 .alf → .ulf activation for Personal licenses
@@ -122,12 +122,12 @@ with liveness/readiness separation. No ad-hoc `/metrics` text endpoint in Phase 
 
 - Internal: download APK from the `arenastrike-unity-mobile.yml` artifact.
 - Google Play closed testing: 12–20 testers for 14 consecutive days — only after a
-  locally verified APK, and only after the licensing decision (ADR-016) and store
+  locally verified APK, and only after the licensing decision (ADR-017) and store
   compliance file (Commercial Phase 3) are complete.
 
 ## Execution order (binding)
 
-1. Phase 0 closure: merge PRs #26/#27/#25/#22/#17, add Unity secrets (Step 1),
+1. Phase 0 closure: merge PRs #17/#27/#48 and the #54 CI cluster, add Unity secrets (Step 1),
    owner secrets cleanup (Step 0).
 2. Rerun Unity workflows → APK artifact (Step 1 checkpoint).
 3. Edge limits + proxy config (Steps 2/4 deployment parts).
