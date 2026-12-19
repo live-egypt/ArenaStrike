@@ -57,7 +57,9 @@ ws_client = ROOT / 'UnityClient/Assets/Scripts/Net/UnityWebSocketClient.cs'
 ws_text = ws_client.read_text(errors='replace') if ws_client.exists() else ''
 check('MaxIncomingControlMessages' in ws_text and 'MaxOutgoingControlMessages' in ws_text,
       'Unity WebSocket control queues have explicit hard limits')
-check('_latestSnapshot = json' in ws_text and '_latestInput = json' in ws_text,
+# Both slots must still exist; the input slot may be assigned from the
+# decoder/encoder path (event latching) instead of the raw json string.
+check('_latestSnapshot = json' in ws_text and '_latestInput = ' in ws_text,
       'Unity WebSocket coalesces replaceable snapshots and input state')
 check('message.Length + result.Count > GameConfig.MaxSnapshotMessageBytes' in ws_text,
       'Unity WebSocket enforces fragmented-message byte cap before buffering')

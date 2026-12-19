@@ -93,7 +93,16 @@ namespace ArenaStrike.Client
             {
                 if (type == "input")
                 {
-                    _latestInput = json;
+                    if (!Wire.TryDecodeInput(json, out InputCommand incoming)) return false;
+                    if (_latestInput != null && Wire.TryDecodeInput(_latestInput, out InputCommand pending))
+                    {
+                        // Fire and reload are one-shot events, not replaceable
+                        // state: latch them so input coalescing can never drop
+                        // a press that has not been sent yet.
+                        incoming.Fire = incoming.Fire || pending.Fire;
+                        incoming.Reload = incoming.Reload || pending.Reload;
+                    }
+                    _latestInput = Wire.EncodeInput(incoming);
                     return true;
                 }
                 if (_outgoingControl.Count >= MaxOutgoingControlMessages)
