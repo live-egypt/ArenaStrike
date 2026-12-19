@@ -140,7 +140,7 @@ namespace ArenaStrike.Core
         public static bool TryGetMessageType(string json, out string type)
         {
             type = "";
-            if (json == null || json.Length == 0) return false;
+            if (!IsSingleJsonObject(json)) return false;
             return TryFindString(json, "type", out type);
         }
 
@@ -148,6 +148,7 @@ namespace ArenaStrike.Core
         {
             name = "";
             if (json == null || json.Length > GameConfig.MaxHelloMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "hello") return false;
             if (!TryFindString(json, "name", out name)) return false;
@@ -158,6 +159,7 @@ namespace ArenaStrike.Core
         {
             input = default(InputCommand);
             if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "input") return false;
             if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
@@ -185,6 +187,7 @@ namespace ArenaStrike.Core
         {
             tick = 0;
             if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "ping") return false;
             if (!TryFindInt(json, "t", out int v) || v < 0) return false;
@@ -197,6 +200,7 @@ namespace ArenaStrike.Core
             playerId = 0;
             tick = 0;
             if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "welcome") return false;
             if (!TryFindInt(json, "id", out playerId) || playerId <= 0) return false;
@@ -208,6 +212,7 @@ namespace ArenaStrike.Core
         public static bool TryDecodeSnapshot(string json, GameState state)
         {
             if (json == null || json.Length > GameConfig.MaxSnapshotMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "snap") return false;
             if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
@@ -274,6 +279,57 @@ namespace ArenaStrike.Core
         }
 
         // ---------- Small JSON helpers ----------
+
+        /// <summary>
+        /// Strict envelope check: the entire input must be exactly one JSON
+        /// object with optional surrounding whitespace. Rejects leading or
+        /// trailing garbage, a second object, and unbalanced braces, so the
+        /// key-scanning helpers below never accept malformed envelopes.
+        /// Iterative (no recursion) and string/escape aware.
+        /// </summary>
+        private static bool IsSingleJsonObject(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return false;
+            int start = 0;
+            while (start < json.Length && IsJsonWhitespace(json[start])) start++;
+            if (start >= json.Length || json[start] != '{') return false;
+
+            int depth = 0;
+            int bracketDepth = 0;
+            bool inString = false;
+            bool escaped = false;
+            for (int i = start; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (inString)
+                {
+                    if (escaped) escaped = false;
+                    else if (c == '\\') escaped = true;
+                    else if (c == '"') inString = false;
+                    continue;
+                }
+                if (c == '"') { inString = true; continue; }
+                if (c == '{') { depth++; continue; }
+                if (c == '[') { bracketDepth++; continue; }
+                if (c == ']')
+                {
+                    bracketDepth--;
+                    if (bracketDepth < 0) return false;
+                    continue;
+                }
+                if (c != '}') continue;
+                depth--;
+                if (depth < 0) return false;
+                if (depth != 0) continue;
+                if (bracketDepth != 0 || inString || escaped) return false;
+                for (int j = i + 1; j < json.Length; j++)
+                {
+                    if (!IsJsonWhitespace(json[j])) return false;
+                }
+                return true;
+            }
+            return false;
+        }
 
         private static bool TryFindInt(string json, string key, out int value)
         {
