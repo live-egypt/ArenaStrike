@@ -113,6 +113,10 @@ namespace ArenaStrike.Client
 
         private static string _current = DefaultLanguage;
         private static string _pending = DefaultLanguage;
+        // Caches the final (optionally shaped) string per key so OnGUI does not
+        // re-run ArabicText.Fix allocations every frame. Cleared on any
+        // current-language change.
+        private static readonly Dictionary<string, string> ShapedCache = new Dictionary<string, string>();
 
         public static string CurrentLanguage => _current;
         public static string PendingLanguage => _pending;
@@ -138,6 +142,7 @@ namespace ArenaStrike.Client
             {
                 _current = code;
                 _pending = code;
+                ShapedCache.Clear();
                 PlayerPrefs.SetString(PrefLang, _current);
                 PlayerPrefs.Save();
             }
@@ -147,9 +152,9 @@ namespace ArenaStrike.Client
         {
             if (!string.IsNullOrEmpty(code) && Tables.ContainsKey(code))
             {
+                // Pending choice is intentionally NOT persisted here: "later"
+                // must not survive a process restart before the user applies it.
                 _pending = code;
-                PlayerPrefs.SetString(PrefLang, _pending);
-                PlayerPrefs.Save();
             }
         }
 
@@ -163,13 +168,12 @@ namespace ArenaStrike.Client
         public static void CancelPendingLanguage()
         {
             _pending = _current;
-            PlayerPrefs.SetString(PrefLang, _current);
-            PlayerPrefs.Save();
         }
 
         public static void ApplyPendingLanguageForRestart()
         {
             _current = _pending;
+            ShapedCache.Clear();
             PlayerPrefs.SetString(PrefLang, _current);
             PlayerPrefs.Save();
         }
@@ -180,6 +184,7 @@ namespace ArenaStrike.Client
             Tables[code] = entries;
             if (!LanguageOrder.Contains(code)) LanguageOrder.Add(code);
             if (isRtl) RtlLanguages.Add(code);
+            ShapedCache.Clear();
         }
 
         public static string Raw(string key)
@@ -198,8 +203,11 @@ namespace ArenaStrike.Client
 
         public static string T(string key)
         {
+            if (ShapedCache.TryGetValue(key, out string cached)) return cached;
             string val = Raw(key);
-            return IsRtl ? ArabicText.Fix(val) : val;
+            string result = IsRtl ? ArabicText.Fix(val) : val;
+            ShapedCache[key] = result;
+            return result;
         }
     }
 }
