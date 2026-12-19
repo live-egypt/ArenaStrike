@@ -2,8 +2,11 @@
 
 The v1 feature baseline exists: one arena, in-memory state, no accounts, and no persistence.
 It is not production-approved until the release gates in `INITIAL-AUDIT.md` pass.
-This file is the **only** place future work is planned. Do not create
-a second roadmap, a `TODO.md`, or a `FUTURE.md`.
+This file is the **product feature roadmap** (phases and ordering).
+The canonical **operating policy and delivery sequence** live in
+`IMPROVEMENT_ROADMAP.md`; the commercial release plan lives in
+`COMMERCIAL-ROADMAP.md`. Do not create additional roadmap documents
+(`TODO.md`, `FUTURE.md`, or duplicates of the files above).
 
 Order matters. Each phase unlocks the next. Do not skip phases.
 

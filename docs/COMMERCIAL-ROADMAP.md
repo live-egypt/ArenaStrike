@@ -1,5 +1,9 @@
 # Commercial Release Roadmap & Architecture Blueprint
 
+> Role: commercial release plan. The canonical operating policy and delivery
+> sequence live in `IMPROVEMENT_ROADMAP.md`; product phases live in
+> `ROADMAP.md`. This document does not introduce a competing roadmap.
+
 This document defines the complete engineering, visual, operational, and store-release plan to take **ArenaStrike** from the verified v1.1 Mobile/AI Trial to a full commercial release on **Google Play (Android 12+)** and **Apple App Store (iOS 15+)**.
 
 ## 1. Mature Technology & Component Matrix
