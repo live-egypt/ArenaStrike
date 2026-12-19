@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 
 namespace ArenaStrike.Core
@@ -13,63 +14,98 @@ namespace ArenaStrike.Core
 
         public static string EncodeHello(string name)
         {
-            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + name + "\"}";
+            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + EscapeJsonString(name) + "\"}";
         }
 
         public static string EncodeInput(InputCommand input)
         {
-            return "{\"v\":1,\"type\":\"input\",\"t\":" + input.Tick.ToString() +
-                ",\"x\":" + input.MoveX.ToString() +
-                ",\"y\":" + input.MoveY.ToString() +
+            return "{\"v\":1,\"type\":\"input\",\"t\":" + input.Tick.ToString(CultureInfo.InvariantCulture) +
+                ",\"x\":" + input.MoveX.ToString(CultureInfo.InvariantCulture) +
+                ",\"y\":" + input.MoveY.ToString(CultureInfo.InvariantCulture) +
                 ",\"f\":" + (input.Fire ? "1" : "0") +
-                ",\"s\":" + input.Stance.ToString() +
-                ",\"l\":" + input.Lean.ToString() +
+                ",\"s\":" + input.Stance.ToString(CultureInfo.InvariantCulture) +
+                ",\"l\":" + input.Lean.ToString(CultureInfo.InvariantCulture) +
                 ",\"sp\":" + (input.Sprint ? "1" : "0") +
                 ",\"r\":" + (input.Reload ? "1" : "0") +
-                ",\"w\":" + input.Weapon.ToString() + "}";
+                ",\"w\":" + input.Weapon.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodePing(uint tick)
         {
-            return "{\"v\":1,\"type\":\"ping\",\"t\":" + tick.ToString() + "}";
+            return "{\"v\":1,\"type\":\"ping\",\"t\":" + tick.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodePong(uint tick)
         {
-            return "{\"v\":1,\"type\":\"pong\",\"t\":" + tick.ToString() + "}";
+            return "{\"v\":1,\"type\":\"pong\",\"t\":" + tick.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodeWelcome(int playerId, uint tick)
         {
-            return "{\"v\":1,\"type\":\"welcome\",\"id\":" + playerId.ToString() + ",\"t\":" + tick.ToString() + "}";
+            return "{\"v\":1,\"type\":\"welcome\",\"id\":" + playerId.ToString(CultureInfo.InvariantCulture) + ",\"t\":" + tick.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         public static string EncodeError(string msg)
         {
-            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + msg + "\"}";
+            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + EscapeJsonString(msg) + "\"}";
+        }
+
+        /// <summary>
+        /// Escapes a raw string for safe inclusion in a JSON string literal.
+        /// Encoders must never concatenate untrusted text without escaping.
+        /// </summary>
+        private static string EscapeJsonString(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            StringBuilder sb = new StringBuilder(value.Length + 8);
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\b': sb.Append("\\b"); break;
+                    case '\f': sb.Append("\\f"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < 0x20)
+                        {
+                            sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        }
+                        else
+                        {
+                            sb.Append(c);
+                        }
+                        break;
+                }
+            }
+            return sb.ToString();
         }
 
         public static string EncodeSnapshot(GameState state)
         {
             StringBuilder sb = new StringBuilder(1024);
             sb.Append("{\"v\":1,\"type\":\"snap\",\"t\":");
-            sb.Append(state.Tick.ToString());
+            sb.Append(state.Tick.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"p\":[");
             for (int i = 0; i < state.PlayerCount; i++)
             {
                 PlayerState p = state.Players[i];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"i\":").Append(p.Id.ToString());
-                sb.Append(",\"x\":").Append(p.X.ToString());
-                sb.Append(",\"y\":").Append(p.Y.ToString());
-                sb.Append(",\"h\":").Append(p.Health.ToString());
+                sb.Append("{\"i\":").Append(p.Id.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"x\":").Append(p.X.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"y\":").Append(p.Y.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"h\":").Append(p.Health.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"a\":").Append(p.Alive ? "1" : "0");
-                sb.Append(",\"k\":").Append(p.Kills.ToString());
-                sb.Append(",\"d\":").Append(p.Deaths.ToString());
-                sb.Append(",\"s\":").Append(p.Stance.ToString());
-                sb.Append(",\"l\":").Append(p.Lean.ToString());
-                sb.Append(",\"m\":").Append(p.Ammo.ToString());
-                sb.Append(",\"w\":").Append(p.Weapon.ToString());
+                sb.Append(",\"k\":").Append(p.Kills.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"d\":").Append(p.Deaths.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"s\":").Append(p.Stance.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"l\":").Append(p.Lean.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"m\":").Append(p.Ammo.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"w\":").Append(p.Weapon.ToString(CultureInfo.InvariantCulture));
                 sb.Append('}');
             }
             sb.Append("],\"j\":[");
@@ -77,12 +113,12 @@ namespace ArenaStrike.Core
             {
                 ProjectileState pr = state.Projectiles[i];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"i\":").Append(pr.Id.ToString());
-                sb.Append(",\"o\":").Append(pr.OwnerId.ToString());
-                sb.Append(",\"x\":").Append(pr.X.ToString());
-                sb.Append(",\"y\":").Append(pr.Y.ToString());
-                sb.Append(",\"vx\":").Append(pr.VelX.ToString());
-                sb.Append(",\"vy\":").Append(pr.VelY.ToString());
+                sb.Append("{\"i\":").Append(pr.Id.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"o\":").Append(pr.OwnerId.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"x\":").Append(pr.X.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"y\":").Append(pr.Y.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"vx\":").Append(pr.VelX.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"vy\":").Append(pr.VelY.ToString(CultureInfo.InvariantCulture));
                 sb.Append('}');
             }
             sb.Append("],\"e\":[");
@@ -90,9 +126,9 @@ namespace ArenaStrike.Core
             {
                 GameEvent ev = state.Events[i];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"t\":").Append(ev.Type.ToString());
-                sb.Append(",\"p\":").Append(ev.PlayerId.ToString());
-                sb.Append(",\"o\":").Append(ev.OtherId.ToString());
+                sb.Append("{\"t\":").Append(ev.Type.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"p\":").Append(ev.PlayerId.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"o\":").Append(ev.OtherId.ToString(CultureInfo.InvariantCulture));
                 sb.Append('}');
             }
             sb.Append("]}");
@@ -104,7 +140,7 @@ namespace ArenaStrike.Core
         public static bool TryGetMessageType(string json, out string type)
         {
             type = "";
-            if (json == null || json.Length == 0) return false;
+            if (!IsSingleJsonObject(json)) return false;
             return TryFindString(json, "type", out type);
         }
 
@@ -112,6 +148,7 @@ namespace ArenaStrike.Core
         {
             name = "";
             if (json == null || json.Length > GameConfig.MaxHelloMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "hello") return false;
             if (!TryFindString(json, "name", out name)) return false;
@@ -122,6 +159,7 @@ namespace ArenaStrike.Core
         {
             input = default(InputCommand);
             if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "input") return false;
             if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
@@ -149,6 +187,7 @@ namespace ArenaStrike.Core
         {
             tick = 0;
             if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "ping") return false;
             if (!TryFindInt(json, "t", out int v) || v < 0) return false;
@@ -161,6 +200,7 @@ namespace ArenaStrike.Core
             playerId = 0;
             tick = 0;
             if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "welcome") return false;
             if (!TryFindInt(json, "id", out playerId) || playerId <= 0) return false;
@@ -172,6 +212,7 @@ namespace ArenaStrike.Core
         public static bool TryDecodeSnapshot(string json, GameState state)
         {
             if (json == null || json.Length > GameConfig.MaxSnapshotMessageBytes) return false;
+            if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "snap") return false;
             if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
@@ -204,6 +245,7 @@ namespace ArenaStrike.Core
                 players[i].FacingX = 1;
                 players[i].FacingY = 0;
                 players[i].RespawnTick = 0;
+                if (!IsValidSnapshotPlayer(players[i], alive)) return false;
             }
             ProjectileState[] projs = new ProjectileState[projObjs.Length];
             for (int i = 0; i < projObjs.Length; i++)
@@ -216,6 +258,7 @@ namespace ArenaStrike.Core
                 if (!TryFindInt(o, "vx", out projs[i].VelX)) return false;
                 if (!TryFindInt(o, "vy", out projs[i].VelY)) return false;
                 projs[i].LifeTicks = GameConfig.ProjectileLifeTicks;
+                if (!IsValidSnapshotProjectile(projs[i])) return false;
             }
             GameEvent[] events = new GameEvent[eventObjs.Length];
             for (int i = 0; i < eventObjs.Length; i++)
@@ -225,6 +268,8 @@ namespace ArenaStrike.Core
                 if (!TryFindInt(o, "p", out events[i].PlayerId)) return false;
                 if (!TryFindInt(o, "o", out events[i].OtherId)) return false;
                 events[i].Tick = (uint)tick;
+                if (events[i].Type != GameEvent.Kill && events[i].Type != GameEvent.Respawn) return false;
+                if (events[i].PlayerId <= 0 || events[i].OtherId < 0) return false;
             }
 
             state.Tick = (uint)tick;
@@ -237,7 +282,89 @@ namespace ArenaStrike.Core
             return true;
         }
 
+        /// <summary>
+        /// Range validation for snapshot player fields arriving from the
+        /// network. The server is authoritative, but a compromised or buggy
+        /// peer must never inject impossible states into the client.
+        /// </summary>
+        private static bool IsValidSnapshotPlayer(PlayerState p, int alive)
+        {
+            if (p.Id <= 0) return false;
+            if (alive != 0 && alive != 1) return false;
+            if (p.X < 0 || p.X > GameConfig.ArenaWidthCm) return false;
+            if (p.Y < 0 || p.Y > GameConfig.ArenaHeightCm) return false;
+            if (p.Health < 0 || p.Health > GameConfig.PlayerMaxHealth) return false;
+            if (p.Kills < 0 || p.Deaths < 0) return false;
+            if (p.Stance < 0 || p.Stance > GameConfig.StanceProne) return false;
+            if (p.Lean < -1 || p.Lean > 1) return false;
+            if (p.Ammo < 0 || p.Ammo > GameConfig.MagazineSize) return false;
+            if (p.Weapon != GameConfig.WeaponRifle && p.Weapon != GameConfig.WeaponBurst) return false;
+            return true;
+        }
+
+        private static bool IsValidSnapshotProjectile(ProjectileState pr)
+        {
+            if (pr.Id <= 0 || pr.OwnerId <= 0) return false;
+            if (pr.X < 0 || pr.X > GameConfig.ArenaWidthCm) return false;
+            if (pr.Y < 0 || pr.Y > GameConfig.ArenaHeightCm) return false;
+            int speedCap = GameConfig.ProjectileSpeedCmPerTick * 2;
+            if (pr.VelX < -speedCap || pr.VelX > speedCap) return false;
+            if (pr.VelY < -speedCap || pr.VelY > speedCap) return false;
+            return true;
+        }
+
         // ---------- Small JSON helpers ----------
+
+        /// <summary>
+        /// Strict envelope check: the entire input must be exactly one JSON
+        /// object with optional surrounding whitespace. Rejects leading or
+        /// trailing garbage, a second object, and unbalanced braces, so the
+        /// key-scanning helpers below never accept malformed envelopes.
+        /// Iterative (no recursion) and string/escape aware.
+        /// </summary>
+        private static bool IsSingleJsonObject(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return false;
+            int start = 0;
+            while (start < json.Length && IsJsonWhitespace(json[start])) start++;
+            if (start >= json.Length || json[start] != '{') return false;
+
+            int depth = 0;
+            int bracketDepth = 0;
+            bool inString = false;
+            bool escaped = false;
+            for (int i = start; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (inString)
+                {
+                    if (escaped) escaped = false;
+                    else if (c == '\\') escaped = true;
+                    else if (c == '"') inString = false;
+                    continue;
+                }
+                if (c == '"') { inString = true; continue; }
+                if (c == '{') { depth++; continue; }
+                if (c == '[') { bracketDepth++; continue; }
+                if (c == ']')
+                {
+                    bracketDepth--;
+                    if (bracketDepth < 0) return false;
+                    continue;
+                }
+                if (c != '}') continue;
+                depth--;
+                if (depth < 0) return false;
+                if (depth != 0) continue;
+                if (bracketDepth != 0 || inString || escaped) return false;
+                for (int j = i + 1; j < json.Length; j++)
+                {
+                    if (!IsJsonWhitespace(json[j])) return false;
+                }
+                return true;
+            }
+            return false;
+        }
 
         private static bool TryFindInt(string json, string key, out int value)
         {
