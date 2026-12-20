@@ -242,3 +242,74 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 
 - Updated this phase log on PR #55's existing branch only. No source/runtime code, workflow, dependency, secret, `main`, ruleset, merge, PR closure, branch deletion, deployment, or release was changed.
 - Remaining work is still gated on independent specialist approval for security-sensitive and gameplay/networking changes, exact-head CI, and branch-protection requirements.
+
+
+## Convergence addendum — 2026-12-20 (commit ancestry, reviewer model, Unity secrets)
+
+This addendum is based on a fresh GitHub API inspection of PR metadata, branch refs, exact-head workflow runs, review records, workflow source, CODEOWNERS, and commit lists. It supersedes no historical evidence; it adds current decisions and blockers.
+
+### Current repository and governance facts
+
+- `main`: `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- Open PRs: 39. Branch refs: 65, including `main`.
+- Ruleset `Protect main` (ID `29515733`) is active and requires one approval, CODEOWNERS approval, approval of the most recent reviewable push by someone other than that pusher, resolved review threads, and required status checks.
+- `.github/CODEOWNERS` currently assigns `*` and the relevant security/Core/Unity paths to `@live-egypt`. The required independent latest-push approval cannot be supplied by the same account that pushed the latest commit. No bypass or ruleset weakening is recommended.
+- Required human path: add a qualified, independent reviewer with repository write permission and ensure the reviewer is an eligible code owner for the paths under review. Keep the review approval tied to the exact head SHA; any subsequent push requires revalidation.
+
+### Commit ancestry review and merge method ruling
+
+- PR #54: head `b8e5c6c91f7a6545fd1336a96b172a1738ac2097`; base is current `main`; GitHub compare reports 93 commits ahead and 0 behind. The PR diff contains 31 files, all workflow/configuration/documentation paths (no gameplay source files). GitHub's PR commit endpoint returns 93 commits. Exact-head CI/Policy Gate, Security, and OSV passed (runs 49814279873, 49814279837, 49814280651); Unity workflow failed its `UNITY_LICENSE` preflight (run 49814279871), and Editor tests plus Android/iOS jobs were skipped.
+- PR #56: head `0c7ecfc534cf8deba757b5f48b6a13369e71ceff`; base is PR #54's branch; 14 commits and 10 changed files. CI, Security, and Unity Editor passed (runs 50110048593, 50110048702, 50110048706). Exact Unity XML evidence: EditMode 11/11, PlayMode 1/1; artifact 17141882138, SHA-256 `810be26d984ee45e42718548549b56671a09f36cbb8f1a3bfa93b8dbe3edee01`. Android and iOS jobs were skipped, not passed.
+- **Ruling:** preserve #54's commit ancestry with a normal merge commit if and when the independent review and all required checks pass. Do not squash #54 while #56 is stacked on it unless the 14 #56 commits are first reconstructed onto the resulting main commit and revalidated. A squash-only merge would not preserve the #54 head as an ancestor of #56 and would make the existing stack unsuitable as-is.
+- After #54 is merged, keep its source branch until #56 is retargeted to `main`, merge-base and file diff are rechecked, and exact-head CI is green. Then delete the #54 branch only when no open PR references it.
+
+### Unity credential trust-boundary finding
+
+- PR #56's `.github/workflows/arenastrike-unity-mobile.yml` permits the Unity test job for same-repository `pull_request` events and passes `UNITY_EMAIL` and `UNITY_PASSWORD` to the Buildalon Personal activation action. Its fork guard skips fork PRs, but does not exclude same-repository PRs.
+- This is a **potential credential exposure path for future write-capable contributors**, not evidence that a credential was stolen or that the current workflow was exploited. GitHub documentation distinguishes fork PRs (secrets withheld) from same-repository branch PRs (which can access repository secrets).
+- Review comment recorded on PR #56 (comment 7888221055). Before adding write-capable contributors or transferring the repository to an organization, require one of these designs:
+  1. dedicated protected GitHub Environment for Unity credentials, with an eligible independent required reviewer, self-review prevented, and explicit review of PR code before releasing environment secrets; or
+  2. keep PR checks secret-free and run credentialed Unity activation only on a trusted post-merge `push` or an explicitly authorized manual workflow.
+- Do not implement either path in the overlapping workflow file until #54/#56 ownership and base sequencing are coordinated. Verify the account/plan can use the required environment protection rules before selecting option 1.
+
+### Scanner coverage and exact-head review gates
+
+- PR #54 deletes Bandit, CRDA, Debricked, Frogbot, MobSF, and SecurityCodeScan workflow files. Its remaining checks pass on the exact head, but this alone does not establish one-for-one replacement coverage. Security-owner review must accept the scanner-to-control coverage matrix and the reduced Appknox trigger (manual scan of a validated main APK rather than automatic PR artifact scanning).
+- PR #55's own prior Security failure is caused by zizmor findings in the inherited main workflow set, and OSV fails at job setup on the deprecated upload-artifact v3 reusable workflow in the old base. Do not use those old failures as evidence against the consolidated #54 tree; equally, do not call them fixed until the updated PR #55 head reruns the checks after its base is updated.
+- PR #46+#52 and #47+#53 stay as coupled dependency pairs. Review exact head, check-run output, and source diffs together before any retarget or merge.
+
+### Ordered convergence workflow
+
+```mermaid
+flowchart TD
+  A["Independent reviewer and CODEOWNERS path"] --> B["Review PR #54: workflow pins, permissions, scanner coverage"]
+  B --> C{"Independent approval + all required checks?"}
+  C -->|No| D["BLOCKED; preserve PR and branches"]
+  C -->|Yes| E["Merge #54 preserving ancestry"]
+  E --> F["Retarget #56 to main; recheck diff and merge base"]
+  F --> G["Resolve Unity secret trust boundary"]
+  G --> H["Run Editor tests and explicit Android/iOS jobs"]
+  H --> I{"Exact-head checks and specialist reviews pass?"}
+  I -->|No| J["Fix root cause on a focused branch and rerun"]
+  J --> H
+  I -->|Yes| K["Integrate coupled Core/Server and gameplay PR pairs"]
+  K --> L["Revalidate remaining PRs and close only proven superseded work"]
+  L --> M["Delete only branches with no open PR references"]
+  M --> N["Verify one branch: main"]
+  N --> O["Create and verify source archive for local checkout"]
+```
+
+### External specialist references reviewed
+
+- GitHub protected branch rules and most-recent-push / CODEOWNERS review requirements: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+- GitHub Actions secure use and the risk of secrets in same-repository PR contexts: https://docs.github.com/en/actions/reference/security/secure-use and https://docs.github.com/en/actions/concepts/security/compromised-runners
+- GitHub Environments, required reviewers, and environment-scoped secrets: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
+- Unity guidance on committing each asset's `.meta` file because it carries GUID and import settings: https://unity.com/how-to/organizing-your-project and https://unity.com/blog/author-scenes-and-prefabs-with-verson-control
+- Current community evidence: GameCI issue #336 reports Personal-license activation failures under Unity 6.3 / GameCI v4 in October 2026; this supports keeping the already validated Buildalon route under exact-head verification rather than reverting blindly to GameCI: https://github.com/game-ci/unity-test-runner/issues/336
+- Unity Discussions 2026 thread on UI links missing after Git pulls independently reinforces that new Assets entries must be committed with matching `.meta` files: https://discussions.unity.com/t/unity-ui-link-missing-after-github-pull/1711961
+
+### Actions taken in this addendum
+
+- Added a security-review comment to PR #56 (comment 7888221055) describing the Unity secret boundary and safe design alternatives.
+- No application source, workflow file, manifest, secret, ruleset, main ref, PR state, or branch ref was changed.
+- This addendum is documentation-only and must receive a new exact-head CI run after the commit is made. It is not an approval or merge authorization.
