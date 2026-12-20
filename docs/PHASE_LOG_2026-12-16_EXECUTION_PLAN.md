@@ -202,3 +202,43 @@ This section supersedes the initial snapshot wherever a newer head or run is lis
 - Security run `49856059314`: Gitleaks PASS; zizmor FAIL with 149 findings (29 medium, 32 high, 88 suppressed; 29 unsafe fixes).
 - OSV run `49856060120`: fails at job setup due the same deprecated upload-artifact v3 reference. GitHub's deprecation notice confirms v3 has been disabled on GitHub.com since 2025-01-30.
 - This latest result supersedes earlier PR #55 head references for current status; earlier exact-head evidence remains historical only.
+
+
+## Live revalidation — 2026-12-20 (current GitHub state)
+
+### Repository baseline
+
+- Default branch: `main`; current SHA: `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` (commit dated 2026-12-13).
+- Open pull requests: **39** (GitHub API, `state=open`, `per_page=100`).
+- Branch refs: **65**, including `main` (GitHub API, `per_page=100`). The repository has not converged to the one-branch target.
+- Ruleset `Protect main` remains active per the preceding verified snapshot. No bypass, ruleset edit, merge, close, or branch deletion was performed in this revalidation.
+
+### Exact-head PR checks
+
+- PR #54 head `b8e5c6c91f7a6545fd1336a96b172a1738ac2097`, base `main`: 93 commits ahead, 0 behind. CI (`49814279873`), Security (`49814279837`), and OSV (`49814280651`) PASS. Unity Mobile Build (`49814279871`) FAILS at validation of `UNITY_LICENSE`; Android and iOS jobs are skipped. PR has no APPROVED review; the only review state returned is COMMENTED by `github-advanced-security`; one review thread is resolved.
+- PR #56 head `0c7ecfc534cf8deba757b5f48b6a13369e71ceff`, base PR #54: 107 commits ahead of `main`, 0 behind. CI (`50110048593`), Security (`50110048702`), and Unity (`50110048706`) PASS. Unity EditMode/PlayMode pass, but Android and iOS jobs are SKIPPED. No human reviews or review threads were returned. Keep #56 stacked on #54 until a deliberate retarget/rebase and exact-head rerun.
+- PR #54 removes six scanner workflows: Bandit, CRDA, Debricked, Frogbot, MobSF, and Security Code Scan. Other scanners remain, but this revalidation has not established equivalent coverage for every removed scanner. Treat scanner coverage mapping as an open review gate, not as an assumed consolidation success.
+- PR #54 changes Appknox from `workflow_run` to manual `workflow_dispatch`. This avoids a privileged artifact-trigger chain but removes automatic post-build scanning; the manual operating procedure and its owner must be accepted before merge.
+- PR #55 remains a documentation-only convergence plan (3 files; 232 additions at the fetched head). Its historical counts (44 PRs / 52 branches) are superseded by this live inventory. This section is the current snapshot; do not rewrite the historical evidence as if it were current.
+- PR #17, #57, #59, #52, #53, #69 and #70 remain open at their previously fetched heads. They still require exact-head test/security revalidation and dependency-aware review before merge. In particular, #52 is stacked on #46 and #53 is stacked on #47; do not merge the parent changes alone if the child contains the required correctness fix.
+
+### Convergence policy
+
+- Keep `main` as the only long-lived branch. Integrate accepted PRs in dependency order, preferably with **Squash and merge** when each PR is one logical change and its intermediate commits are not individually valuable. This reduces branch-history noise while retaining the PR discussion and a reviewable logical commit.
+- After a PR is merged, delete only its merged head branch when no open PR uses it as a base or head. Never delete an open PR's branch to force convergence.
+- Closing a PR is not equivalent to integrating it. Before closing as superseded, prove every required change is present in the accepted successor diff and record the replacement PR.
+- GitHub retains PR discussion and commit history associated with the PR; branch cleanup does not erase the audit trail. Do not attempt destructive rewriting of `main` history to make the repository appear to have one commit.
+- Final one-branch checkpoint requires: one branch ref (`main`), zero open PRs, all intended changes traceable to merged PRs, green required checks on `main`, reproducible .NET and Unity Editor evidence, explicit Android/iOS build evidence, and a clean clone/build procedure.
+
+### External specialist evidence
+
+- GitHub recommends full-SHA action pins and least-privilege workflow permissions; its workflow dependency lockfile can also lock direct and transitive action dependencies. Review #54 against these controls and confirm scanner coverage before approval: https://docs.github.com/en/actions/reference/security/secure-use and https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles.
+- GitHub's branch guidance says branches should be deleted only after merge/closure and that open PR references constrain deletion; squash merging is appropriate when many small commits represent one logical change: https://docs.github.com/en/pull-requests/reference/pull-request-merges and https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository.
+- Unity documents that `.meta` files hold asset GUIDs and import settings and must remain with their assets; the current Unity project inventory still needs a dedicated asset/GUID audit before adding scenes or art: https://docs.unity.com/en-us/engine/6000.7/manual/assets-and-media/import-assets/asset-metadata.
+- OWASP recommends validating WebSocket Origin against an explicit allowlist, validating every message, setting size limits, rate-limiting, and logging security events without sensitive payloads: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html.
+- Microsoft requires forwarded headers to come from explicitly trusted proxies/networks in current ASP.NET Core versions; deployment-specific proxy values must be verified, never guessed: https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0.
+
+### Actions in this revalidation
+
+- Updated this phase log on PR #55's existing branch only. No source/runtime code, workflow, dependency, secret, `main`, ruleset, merge, PR closure, branch deletion, deployment, or release was changed.
+- Remaining work is still gated on independent specialist approval for security-sensitive and gameplay/networking changes, exact-head CI, and branch-protection requirements.
