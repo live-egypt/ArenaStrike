@@ -313,3 +313,71 @@ flowchart TD
 - Added a security-review comment to PR #56 (comment 7888221055) describing the Unity secret boundary and safe design alternatives.
 - No application source, workflow file, manifest, secret, ruleset, main ref, PR state, or branch ref was changed.
 - This addendum is documentation-only and must receive a new exact-head CI run after the commit is made. It is not an approval or merge authorization.
+
+
+## Audit wave 2 — 2026-12-20 (mobile, brand, Termux and CI helper tooling)
+
+This section records the later PR reviews and the new hygiene PR. It does not convert any review comment into approval or authorize a merge.
+
+### Live inventory
+- `main` remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` (2026-12-13).
+- Open PRs: **40**.
+- Branches: **66** (including `main` and the new PR #71 branch).
+- The active `Protect main` ruleset remains unchanged. No independent code-owner/latest-push approval was recorded on the reviewed PR set.
+
+### Unity generated-output hygiene — PR #71
+- Created branch `chore/ignore-unity-generated-assets-20261220` from current main and opened PR #71.
+- Commit: `191b07f8205929c4f191388bbd4258c3495c98fe`.
+- One-file change: ignore `UnityClient/Assets/Branding/` and `UnityClient/Assets/Generated/`, which the Editor scripts recreate; retain the editable SVG source under `docs/brand/masters/`.
+- Exact-head CI / Policy Gate / Release build / NUnit / verifier / Kestrel-WebSocket smoke: PASS, run `50638784517`.
+- Gitleaks PASS, Security/zizmor FAIL due 149 inherited findings in main workflows, run `50638784409`.
+- OSV FAIL before scanner startup because of inherited deprecated `actions/upload-artifact` v3, run `50638784813`.
+- DevSkim, PSScriptAnalyzer, Hadolint, Bearer, Bandit, Syft, Codacy, MobSF, OSSAR and Microsoft Defender: PASS on the exact head.
+- PR #71 remains open; do not merge until the common CI/security workflow base and independent review are satisfied. This housekeeping change does not create Unity `.meta` files for tracked assets.
+
+### AssetCoroner — PR #28 is not merge-ready
+- Exact PR head: `0101d3224a809210c8ba830c4aa438d1bb3982e5`; 10 files / 266 additions; base is one commit behind current main.
+- Exact workflow log `49238211712` / job `151478105105` shows `GITHUB_PR_NUMBER` empty and logs **“Running push/audit engine”** on the PR merge SHA `d0d619140fef99b4858eac56f11b523dfa7793ba`. The action therefore did not run PR review or Unity GUID scan. The workflow must pass `github.event.pull_request.number` to the action's `pr-number` input and verify the PR engine path.
+- Upstream action revision `8cb7b0bacf19913dc65faed7cf7c2accf6865bed` calls nested `actions/setup-dotnet@v4` by mutable tag and is unsigned/unverified according to GitHub's commit-verification object. The consumer pin alone does not pin nested dependencies.
+- Upstream `AuditEngine` measures Git tree blob sizes and guesses LFS pointers from a 100–200 byte size range; it does not parse the actual LFS pointer's declared object size in the scheduled audit. Large LFS objects are therefore undercounted, and small non-LFS blobs can be misclassified.
+- `ScanConfig.WarnOnOrphanedMeta` is declared and enabled in `.github/assetcoroner.yml`, but the inspected `ScanEngine` does not call the orphan-meta helper; the option has no effect in this revision.
+- The weekly stale workflow marks at 30 days and closes 14 days later. Drafts are exempt; roadmap PRs are not explicitly exempt. Require maintainer acceptance of the policy before enabling it.
+- Review comment with exact findings: PR #28 comment `7888800793`.
+- Exact-head CI pass does not validate the missing PR engines. Security/OSV remain inherited baseline failures (runs `49238211647` and `49238212012`).
+
+### Termux import safety — PR #62
+- Exact head `b439e2f6cecb2f27d288d39eb01ebc3b50eff1d7`, one-file change.
+- The new default `BRANCH=main` conflicts with `git switch -c "$BRANCH" origin/main` because clone already creates local `main`.
+- If fixed without changing the later push logic, the script explicitly invites a direct push to protected `main`; this violates the repository's PR-only policy.
+- Required design: use a temporary import/review branch by default, hard-refuse `BRANCH=main` before commit/push, handle existing local/remote branches, and keep the final PR-to-main flow. Exact-head CI PASS `50428020114`; Security FAIL `50428020103`; OSV bootstrap FAIL `50428020424`.
+- Review comment: PR #62 comment `7888812710`.
+
+### Unity activation runbook — PR #67
+- Exact head `9e8de1d5158e9f0be18683bf80cf095e7075db11`; one documentation file.
+- GameCI's current Personal activation guide still describes a locally activated ULF from Unity Hub; its current troubleshooting guide warns that the old manual Personal ALF portal flow is no longer supported. The `unity-license-activate` CLI repository describing ALF-to-ULF automation does not establish that the legacy portal flow is currently supported.
+- Buildalon documents runner-time Personal activation using the Unity Licensing Client/CLI and Unity credentials. PR #56 proved Editor tests on its own open stacked head (EditMode 11/11, PlayMode 1/1, run `50110048706`), but not Android/iOS.
+- Keep Buildalon as the preferred migration candidate for this phone-only workflow (pending #54/#56 review and merge), not as a feature already on main. Keep GameCI/ULF as a clearly labelled current-main/legacy route until migration is accepted.
+- Review comment: PR #67 comment `7888815511`.
+- External references: https://game.ci/docs/github/activation/ ; https://game.ci/docs/troubleshooting/common-issues/ ; https://www.buildalon.com/docs/actions/activate-unity-license
+
+### Branding and source provenance — PR #33
+- Large Draft PR: 21 files, +1,498 lines, 122 commits; explicit human approval and independent brand/IP/security review required before further integration.
+- DTCG validation passed (27 tokens) and 17/17 contrast pairs passed 4.5:1 in run `49228445890`.
+- The source ZIP `docs/brand/source/QARAR_Full_Brand_Kit.zip` is absent; the workflow emits a notice and skips the source archive validation. The overall workflow's green result does not mean source provenance or original artwork was verified on this PR head.
+- `verify_brand_assets.py` records size/hash mismatch but continues to open the archive and read entries. Harden by failing immediately on mismatch before ZIP processing and applying per-entry/total uncompressed-size limits. It does not extract paths to disk; the current Bearer path alert is not, on its own, evidence of a Zip Slip write.
+- DevSkim hits on long SHA-256 strings and DTCG token names appear likely false-positive classes, but must receive a narrow documented disposition; never suppress the rule globally. Keep Bearer resource-amplification review separate.
+- Rights/ownership for QARAR source and ArenaStrike/CostOfStaying derivatives remain unverified; checksum is integrity evidence, not proof of authorship/licensing.
+- PR #45's C# icon generator and the SVG master are different sources; designate one canonical editable source and obtain brand-owner approval.
+- Review comment: PR #33 comment `7888757835`.
+
+### Unity platform release gates carried forward
+- PR #45 uses `AndroidApiLevelAuto`, which is runner-SDK-dependent. Pin an explicit Google Play compliant target (API 36+ under the August 2026 policy) and keep minimum API 31 separate.
+- PR #45 uses `UNITY_USERNAME` while #54/#56 use `UNITY_EMAIL`; standardize one canonical secret name, without reading or copying secret values.
+- `AppIdentityInitializer.cs` lacks a committed Unity `.meta` file; generate it with the actual Editor.
+- Adaptive icon configuration success is not APK build, install, launcher, signing, or device QA. PR #45's APK and iOS jobs were skipped.
+- Same-repository PR jobs can access repository secrets; the fork guard alone is insufficient before adding more write-capable collaborators. Use an independently reviewed protected Environment or run credentialed Unity jobs only on trusted post-merge/manual workflows.
+
+### Actions in this wave
+- Added review comments to PRs #28, #33, #45, #56, #62 and #67, plus the prior comments recorded in their PR threads.
+- No PR was merged, no branch deleted, no source or workflow file modified in these reviews, and no secrets or rulesets were accessed or changed.
+- This section is a documentation-only update. Its exact-head CI/Security/OSV results must be fetched after commit; no result from the previous PR #55 head may be reused.
