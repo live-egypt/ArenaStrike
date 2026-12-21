@@ -436,3 +436,62 @@ The tracked `UnityClient/Assets/Scenes` path currently contains a README rather 
 
 ### Scope and limitations
 This is a documentation-only audit update. No application code, workflow, dependency, secret, ruleset, production setting, or `main` ref was changed. No PR was merged or closed and no branch was deleted. Android/iOS builds and physical-device testing remain NOT RUN. Independent human specialist approval remains BLOCKED until a qualified reviewer is added and records approval.
+
+
+## Branch convergence audit — 2026-12-21
+
+Live comparison against `main` was performed for all 25 branch refs that had no matching open PR at the time of the inventory. The results below are a cleanup classification, not permission to discard unique commits.
+
+### Safe no-op candidates (verify then delete only after owner confirmation)
+- `docs/agent-capability-matrix-20261213`: **0 ahead / 1 behind**, no unique commits or changed files.
+- `fix/android-launcher-entry-20261214`: **0 ahead / 0 behind**, exactly the current main commit, no unique commits or changed files.
+
+These are the only two unmatched branches proven to contain no commits ahead of main in this comparison. The GitHub connector available for this task did not expose a branch-delete action, so neither was deleted.
+
+### Stale one-commit dependency branches
+- `ci/unity-license-pin-fix-20261212`: 1 ahead / 18 behind; changes only `.github/workflows/unity-license.yml`.
+- `dependabot/github_actions/codacy/codacy-analysis-cli-action-4.4.7`: 1 ahead / 24 behind; changes only `.github/workflows/codacy.yml`.
+- `dependabot/github_actions/microsoft/setup-msbuild-3.0.0`: 1 ahead / 24 behind; changes only `.github/workflows/securitycodescan.yml`.
+- `dependabot/github_actions/nuget/setup-nuget-3.1.0`: 1 ahead / 24 behind; changes only `.github/workflows/securitycodescan.yml`.
+
+These should be closed/deleted only after confirming the dependency updates are obsolete or represented by current workflow versions. The last two both target the same old workflow and require a single coordinated disposition.
+
+### Unique work that must not be deleted without integration or archival
+- `automation/dxf-acis-manifold-verifier`: 2 ahead / 26 behind; unique DXF workflow.
+- `brand/production-system-2026-12`: 7 ahead / 0 behind; brand system, asset manifest, production readiness and verifier.
+- `ci/asset-coroner-20261214`: 67 ahead / 3 behind; broad CI/security and asset-coroner history.
+- `ci/pin-actions-fix-recurring-20261212`: 75 ahead / 0 behind; broad workflow consolidation and CI remediation history.
+- `ci/unity-personal-license-activation`: 63 ahead / 3 behind; Unity license, asmdef, test, package and docs work.
+- `docs/phase-execution-control-20261214`: 15 ahead / 0 behind; execution control and phase docs.
+- `docs/qarar-brand-handoff`: 7 ahead / 0 behind; QARAR/brand handoff docs.
+- `docs/unity-module-admission-adr`: 3 ahead / 0 behind; Unity module admission ADR and decision log.
+- `fix/round-spawn-invariants-20261211`: 24 ahead / 24 behind; Core spawn/world rules/BotBrain/Wire/tests.
+- `fix/unity-editor-compilation-20261213`: 27 ahead / 0 behind; Unity asmdefs, metadata, Editor and test setup.
+- `fix/websocket-frame-validation-20261211`: 18 ahead / 0 behind; server connection manager and smoke test.
+- `integration/unity-launcher-supply-chain-20261216`: 77 ahead / 0 behind; combined Unity build, supply-chain and CI work.
+- `maintenance/remove-unused-workflows-20261212`: 16 ahead / 3 behind; workflow removals and integration docs.
+- `security/unity-release-cache-hardening`: 5 ahead / 0 behind; Unity cache/release hardening.
+- `security/workflow-supply-chain-hardening-20261215`: 14 ahead / 0 behind; workflow supply-chain changes.
+- `vibe/bot-aim-round-timer-46354e`: 53 ahead / 0 behind; bot/gameplay/Core/server changes plus inherited CI history.
+- `vibe/docs-ci-accuracy-56548c`: 1 ahead / 0 behind; CI and Termux documentation.
+- `vibe/docs-workflow-names-56548c`: 1 ahead / 0 behind; roadmap/security documentation.
+- `vibe/phase0-evidence-log-43e2dc`: 1 ahead / 1 behind; evidence log and AI usage log.
+
+Several large ahead counts are inherited branch history, not a count of unique source files. In particular, branches with similar workflow file lists may be ancestors, descendants, or superseded alternatives; compare merge-base, exact PR ancestry, and per-commit diffs before selecting a canonical integration path.
+
+### Integration rules
+1. Do not delete the 19 unique-work branches above based on branch age or naming.
+2. Resolve overlapping CI/Unity work through the #54 → #56 candidate stack and compare it against the orphan branches before closing any of them.
+3. Resolve brand work through the open brand PR and compare both brand branches; preserve unique handoff documents and design-system content.
+4. Integrate Core/server changes only after dependency-aware review of the related open PRs and branch commit graphs.
+5. For each stale Dependabot branch, record whether its proposed version is already present, superseded, or still needed before deletion.
+6. After the final integration, re-run all required checks on the resulting main SHA, then delete only branches whose unique commits are integrated or intentionally archived. Preserve PR and commit records.
+
+### PR #55 current exact-head CI status
+At head `b09708373f32327e91ed81e91c567f98e3ae4bc3`:
+- CI + Policy Gate: **PASS**; NUnit **44/44 PASS**; repo verifier and smoke checks completed successfully (run `50853364068`).
+- Gitleaks and several scanners: PASS.
+- zizmor: **FAIL**, 149 findings (29 medium, 32 high, 88 suppressed; 29 unsafe fixes) (run `50853363368`). One explicit finding is unpinned `buildalon/unity-action@v4` in `.github/workflows/unity-license.yml:55`.
+- OSV-Scanner: **FAIL before scan startup** because the inherited workflow resolves deprecated `actions/upload-artifact` v3 (run `50853364644`). This is not a clean dependency result.
+
+No branch was deleted, no PR was closed, and no history was rewritten during this audit.
