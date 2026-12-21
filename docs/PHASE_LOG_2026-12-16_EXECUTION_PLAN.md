@@ -381,3 +381,58 @@ This section records the later PR reviews and the new hygiene PR. It does not co
 - Added review comments to PRs #28, #33, #45, #56, #62 and #67, plus the prior comments recorded in their PR threads.
 - No PR was merged, no branch deleted, no source or workflow file modified in these reviews, and no secrets or rulesets were accessed or changed.
 - This section is a documentation-only update. Its exact-head CI/Security/OSV results must be fetched after commit; no result from the previous PR #55 head may be reused.
+
+
+## Live revalidation — 2026-12-21
+
+This section supersedes previous inventory counts and head-status snapshots where they differ.
+
+### Repository state
+- Default branch: `main`.
+- Main SHA remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`; the latest main commit remains dated 2026-12-13.
+- Live inventory: **40 open PRs and 66 branch refs**.
+- Active ruleset: `Protect main` (#29515733), with one required approval, CODEOWNERS review, approval of the latest reviewable push by someone other than that pusher, required review-thread resolution, and required status checks.
+- Do not disable these safeguards or use the available bypass path to force convergence.
+
+### New / updated PR exact-head evidence
+
+| PR | Exact head | CI / test evidence | Remaining blockers |
+| --- | --- | --- | --- |
+| #69 bot evade-cover fix | `d3a4b7f1eb15d6d21ca28a71bcb3ccaf89f0d87a` | Policy Gate and build-test-verify-smoke PASS, run `50676378558`; NUnit **47/47 PASS**; repo verifier and real Kestrel/WebSocket smoke PASS. | Security/zizmor FAIL, run `50676378566`; OSV fails before scanner startup, run `50676379034`; Unity license preflight fails, Editor tests skipped, Android/iOS skipped, run `50676378583`. No submitted review recorded. |
+| #71 Unity generated-output ignore | `191b07f8205929c4f191388bbd4258c3495c98fe` | CI + Policy Gate PASS, run `50638784517`; Bandit and the other listed static scanners PASS. | Security/zizmor FAIL, run `50638784409`; OSV fails before scanner startup, run `50638784813`; common main workflow defects. The four-line .gitignore change does not introduce these failures. |
+| #56 Buildalon Unity pipeline | `0c7ecfc534cf8deba757b5f48b6a13369e71ceff` | CI PASS `50110048593`; Security PASS `50110048702`; Unity EditMode/PlayMode PASS `50110048706`. | Android APK and iOS export jobs were SKIPPED; PR remains Draft and stacked on #54. |
+| #54 workflow consolidation | `b8e5c6c91f7a6545fd1336a96b172a1738ac2097` | CI/Policy Gate PASS `49814279873`; Gitleaks/zizmor PASS `49814279837`; OSV PASS `49814280651`. | Unity GameCI license preflight FAIL `49814279871`; no eligible human approval is recorded. Scanner coverage trade-off review remains open. |
+| #55 execution plan | `74e0b17e228b3e415af1d9d584fdcd2615cd2b1a` (before this update) | CI + Policy Gate PASS `50640222410`; Gitleaks PASS in `50640222407`. | zizmor FAIL in `50640222407`; OSV fails at setup in `50640222694` because the inherited workflow references deprecated `actions/upload-artifact` v3. |
+
+### Unity asset identity audit
+
+The current `main` Git tree contains 28 non-`.meta` files under `UnityClient/Assets`, but only 4 sibling `.meta` files are tracked. **24 existing Assets files lack sibling metadata**, including runtime scripts, Editor scripts, test scripts, the Android manifest, and catalog/documentation assets.
+
+This is a pre-existing project-integrity gap; PR #71 does not create it and its new ignore patterns do not ignore `.meta` files. Unity metadata must be generated/imported by the pinned Editor, preserved with the asset, and checked into source control. Do not fabricate GUIDs manually or regenerate identifiers for assets that already have stable references.
+
+The tracked `UnityClient/Assets/Scenes` path currently contains a README rather than a committed `.unity` scene. Confirm with the Unity specialist whether the editor setup script intentionally generates the runtime scene and whether the generated scene must be persisted for deterministic local opening/builds.
+
+### Review notes posted in this wave
+- PR #69: focused code review found no blocking defect in the current evade diff; the 30 cm candidate safety check is conservative relative to maximum 28 cm/tick sprint speed. This is an AI-assisted comment, not a human specialist approval. Comment `7920029109`.
+- PR #71: documented the 24 missing sibling .meta files and the required Unity metadata migration. Comment `7920028224`.
+- These review notes do not satisfy the repository's independent human review or CODEOWNERS requirements.
+
+### Updated integration and convergence sequence
+1. Obtain an eligible independent reviewer and domain reviews for CI/security, server/networking, Core/gameplay, and Unity/mobile. Do not merge through a bypass.
+2. Resolve the PR #54 scanner-to-control coverage matrix and Appknox artifact-scan trigger decision; validate required status contexts on the exact candidate head.
+3. After #54 is approved and merged through the ruleset, rerun all required workflows on the resulting main SHA. Retarget/rebase #56 and #71 onto the accepted main, then rerun their exact-head checks.
+4. Run explicit Android APK and iOS Xcode export jobs on the validated Buildalon path. Device installation, launch, performance, and thermal checks remain separate acceptance gates.
+5. Generate and commit Unity .meta files through the pinned Unity Editor; verify GUID stability, serialized references, and the actual startup scene.
+6. Integrate #46+#52 and #47+#53 as inseparable dependency pairs, with fresh exact-head tests and qualified server/Core review.
+7. For each remaining PR, compare its unique commits and file changes against the newly validated main. Merge, close as superseded, or archive with a documented reason; delete a branch only after its content is confirmed integrated or intentionally retained elsewhere.
+8. Keep `main` as the only surviving branch only after all required work is merged and all non-main branch references are safely disposable. Preserve Git history and PR records; do not rewrite commits or attempt to delete PR records.
+
+### External specialist references rechecked
+- GitHub secure-use guidance: https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub secure `pull_request_target` guidance: https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+- GitHub protected-branch and latest-push approval rules: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+- Unity asset metadata and GUID documentation: https://docs.unity.com/en-us/engine/7000.0/manual/assets-and-media/import-assets/asset-metadata
+- Unity project organization guidance: https://unity.com/how-to/organizing-your-project
+
+### Scope and limitations
+This is a documentation-only audit update. No application code, workflow, dependency, secret, ruleset, production setting, or `main` ref was changed. No PR was merged or closed and no branch was deleted. Android/iOS builds and physical-device testing remain NOT RUN. Independent human specialist approval remains BLOCKED until a qualified reviewer is added and records approval.
