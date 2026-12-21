@@ -495,3 +495,16 @@ At head `b09708373f32327e91ed81e91c567f98e3ae4bc3`:
 - OSV-Scanner: **FAIL before scan startup** because the inherited workflow resolves deprecated `actions/upload-artifact` v3 (run `50853364644`). This is not a clean dependency result.
 
 No branch was deleted, no PR was closed, and no history was rewritten during this audit.
+
+
+### PR #55 exact-head CI closure — 2026-12-22
+
+Revalidated commit `44942793ec8e4bf955dc0037bbeb5dde5b09c5b8` after all queued workflows completed:
+
+- CI: **PASS** (run `50908161641`).
+- Microsoft Defender, Bearer, Hadolint, OSSAR, Codacy, MobSF, DevSkim, Bandit, Anchore Syft SBOM, and PSScriptAnalyzer: **PASS** (runs `50908161524`, `50908161540`, `50908161656`, `50908161721`, `50908161614`, `50908161517`, `50908161558`, `50908161710`, `50908161418`, `50908161519`).
+- Security workflow: Gitleaks **PASS**, zizmor **FAIL** (run `50908161607`). The zizmor job reports 149 findings: 29 medium, 32 high, 88 suppressed, and 29 unsafe fixes. Confirmed examples include unpinned actions in `.github/workflows/securitycodescan.yml` and `.github/workflows/unity-license.yml`, plus checkout credential-persistence warnings. The correct remediation is to pin or retire every affected active workflow and apply least-privilege permissions; do not suppress or weaken the scanner.
+- OSV-Scanner: **FAIL before scanner startup** (run `50908162190`). GitHub rejected the workflow because it resolves deprecated `actions/upload-artifact` v3. This is an infrastructure/workflow failure, not a clean vulnerability scan and not evidence of a vulnerable dependency.
+- No Unity/mobile build result is implied by this documentation PR.
+
+The phase log now records the exact-head results. Remaining blockers are repository-wide workflow supply-chain remediation and restoring OSV execution. Human review and CODEOWNERS approval remain required; no merge, branch deletion, secret change, ruleset change, or main-branch update was performed.
