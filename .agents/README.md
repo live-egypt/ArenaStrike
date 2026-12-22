@@ -4,6 +4,8 @@ This directory contains repository-owned, tool-neutral skills for agents working
 
 ## Start here
 
+0. Follow [the end-to-end execution workflow and engineering gates](../docs/AGENT_EXECUTION_WORKFLOW.md) for phase sequencing, PR dependency management, specialist review, and branch convergence.
+
 1. Read the repository-root `AGENTS.md`.
 2. Read `docs/DECISIONS.md`; it is the sole architecture decision authority.
 3. Read the relevant roadmap and runbook sections.
