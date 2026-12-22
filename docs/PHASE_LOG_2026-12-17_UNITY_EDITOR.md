@@ -128,3 +128,24 @@ Keep PR #56 open. Run Android and iOS jobs explicitly only after checking workfl
 - Corrected the C# character literal on the PR branch in commit `0293a1f6ebf27949a2174e3d8e455878b1945c79`. No test was disabled or assertion weakened.
 - Exact-head rerun after this correction: PENDING. Do not mark the new asset tests PASS until EditMode and PlayMode complete and the XML results are inspected.
 - Android APK and iOS Xcode export remain NOT RUN; both were skipped in run `51013605652` because no manual build input was enabled.
+
+
+## Evidence checkpoint — 2026-12-22 — generated-asset EditMode failures and follow-up repair
+
+- Exact tested head: `5af080727a772abc2ff14b75154aeca49e6d3dae`.
+- CI run `51014859469`: PASS. Security run `51014859549`: PASS (zizmor and Gitleaks).
+- Unity run `51014859481`: FAIL. Unity Editor and Personal activation completed. EditMode XML artifact `17527772553` (SHA-256 `650aba1c43446cdf2f58ead6ca1eee0a038748789bcef54d9fa88514958317cd`) reports 15 tests, 11 passed, 4 failed. All four failures are in `GeneratedAssetStoreTests`; PlayMode did not start because the EditMode command exited non-zero. Android and iOS jobs were skipped.
+- Artifact inspection identified two categories: owned Material/Texture re-use is rejected by the persisted ownership validation; two foreign-asset tests incorrectly assert Unity object reference identity, and the base `ScriptableObject` fixture emitted Unity's 'No script asset' warning and did not preserve the assigned object name as assumed.
+- Follow-up on PR #56: tests now verify persistent GUID/content/labels rather than `Assert.AreSame`, and the foreign-type fixture uses a native `Texture2D` asset with a content sentinel. `GeneratedAssetStore` now attaches ownership metadata to the reloaded main asset and validates both the ownership marker and generated-name label instead of relying on `UnityEngine.Object.name` as persistent identity.
+- Test commit: `570e8e6b237d97856ac31a7d1c57ce36251d53bf`. Source commit: `d8aba433f01fa67411a5a0eac4369c952df58f83`. Follow-up label-key commits: `54bd4354bae204ae8e9382c6e502432e32b4b95d` and `739bbca6fcbf2a3437c0ad26894ab1fde03f31d7`.
+- Exact-head Unity/CI/Security validation for `739bbca6fcbf2a3437c0ad26894ab1fde03f31d7`: NOT RUN; no workflow run was returned for this head at documentation time. Do not infer that the fix passes.
+- No Android/iOS export, physical-device validation, signing, release, merge, or deployment is claimed.
+
+### Updated acceptance status
+- [x] Earlier exact-head .NET/Policy/Security checks at their recorded SHAs.
+- [x] Artifact inspected for Unity run `51014859481`.
+- [ ] Generated asset ownership/reuse EditMode tests on current head.
+- [ ] PlayMode tests on current head.
+- [ ] Android APK and iOS Xcode export.
+- [ ] Physical-device and performance validation.
+- [ ] Independent Unity specialist review and human merge approval.
