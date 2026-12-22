@@ -512,3 +512,10 @@ The immutable references were checked against the upstream Git reference/tag API
 - **Verified on prior PR head `7f99ec97ffbf0489d164f96598fc89aa818860a1`:** .NET CI and OSV-Scanner PASS; zizmor FAIL with 132 findings; Unity Mobile Build BLOCKED at secret validation (`UNITY_LICENSE` and `UNITY_EMAIL` absent by presence checks; no values read). These results do not validate the subsequent Defender follow-up commit.
 - **Next gates:** run exact-head CI after the Defender change; pin remaining action references by verified upstream commit; remove checkout credential persistence where unnecessary; design a safe replacement for Appknox's `workflow_run` artifact handoff without weakening source/artifact provenance; inspect DevSkim alert evidence; rerun zizmor and OSV. Unity Editor tests and mobile exports remain blocked until owner configures the required repository secret names.
 - No finding was suppressed, and no main merge, branch deletion, secret change, or deployment was performed.
+
+
+## Checkpoint — 2026-12-22 — repository-wide workflow verification
+
+- `tools/verify-repo.py` previously scoped workflow policy checks to `arenastrike-*.yml`, while the security documentation and zizmor scanner cover the complete workflow directory.
+- Changed the verifier to inspect every top-level `.yml` and `.yaml` workflow for forbidden `pull_request_target`, floating `ubuntu-latest`, and unpinned/non-annotated action references.
+- Candidate commit `12f7516cd094e87a916e717d30b02c2aadf63921` is on PR #54's branch. Fresh CI/security verification is required before acceptance.
