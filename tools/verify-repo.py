@@ -23,23 +23,28 @@ def code_only(text: str) -> str:
     text = re.sub(r"'(?:\\.|[^'\\])*'", ' ', text, flags=re.S)
     return text
 
-# Workflow policy.
+# Workflow policy applies to every active repository workflow, not only
+# files carrying the ArenaStrike prefix. GitHub Actions loads every workflow
+# in this directory, so every one must satisfy the same repository policy.
 workflow_dir = ROOT / '.github/workflows'
-# Scope project policy checks to ArenaStrike-owned workflows. Existing repository
-# workflows are preserved and audited separately under the repository workflow review.
-project_workflows = sorted(workflow_dir.glob('arenastrike-*.yml'))
-workflow_text = '\n'.join(p.read_text(errors='replace') for p in project_workflows)
-check('pull_request_target' not in workflow_text, 'no pull_request_target in ArenaStrike-owned workflows')
-check('ubuntu-latest' not in workflow_text, 'ArenaStrike-owned runners are explicitly versioned')
+repository_workflows = sorted(
+    path
+    for pattern in ('*.yml', '*.yaml')
+    for path in workflow_dir.glob(pattern)
+    if path.is_file()
+)
+workflow_text = '\n'.join(p.read_text(errors='replace') for p in repository_workflows)
+check('pull_request_target' not in workflow_text, 'no pull_request_target in repository workflows')
+check('ubuntu-latest' not in workflow_text, 'repository workflow runners are explicitly versioned')
 uses = []
-for path in project_workflows:
+for path in repository_workflows:
     for line_no, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
         m = re.match(r'^\s*uses:\s*([^\s#]+)(?:\s+#\s*(.*))?\s*$', line)
         if m:
             uses.append((path.relative_to(ROOT), line_no, m.group(1), m.group(2) or ''))
 unpinned = [(p, n, ref, comment) for p, n, ref, comment in uses
             if not re.search(r'@[0-9a-f]{40}$', ref) or not re.match(r'v\d', comment)]
-check(not unpinned, 'ArenaStrike-owned workflow actions pinned to full SHA with version comments')
+check(not unpinned, 'all repository workflow actions pinned to full SHA with version comments')
 for p, n, ref, comment in unpinned:
     print(f'  -> {p}:{n}: {ref} # {comment}')
 
