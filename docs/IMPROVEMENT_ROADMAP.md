@@ -538,3 +538,11 @@ The immutable references were checked against the upstream Git reference/tag API
 - PR #54's newer Unity run `51062867539` activated Unity Personal successfully but failed compilation because the base branch still lacked NUnit/TestRunner and `ArenaStrike.Core.dll` references in test assembly definitions. The integration branch ports the missing references and adds `com.unity.test-framework` 1.4.6 with ADR-017.
 - Exact-head CI/Unity/Security on this new integration branch: NOT RUN yet. The PR #73 source results are evidence for the source baseline, not a substitute for a fresh run on this branch.
 - Android APK and iOS Xcode exports: NOT RUN; physical devices, signing, performance, battery/thermal and independent specialist review remain open. Codacy on PR #54 also failed with a scanner runtime exception; it is not considered a clean security result.
+
+
+## PR #75 exact-head checkpoint — 2026-12-22
+
+- Head `2da13a11e52060dff37d31a69faea3232676b28a`: CI and Policy Gate PASS (NUnit 44/44, repository verification, real WebSocket smoke); Security PASS; OSV PASS; OSSAR, Anchore, Defender, DevSkim, Bearer, Hadolint and PSScriptAnalyzer PASS.
+- Codacy FAIL: no configured pmd-legacy/ESLint rules followed by a SARIF `MalformedInputException`; no valid result. Scanner configuration/runtime remains unresolved and must not be suppressed.
+- Unity EditMode/PlayMode is still IN PROGRESS at this checkpoint. Android/iOS exports NOT RUN.
+- CODEOWNERS currently names only `@live-egypt`; independent human review is a governance blocker.
