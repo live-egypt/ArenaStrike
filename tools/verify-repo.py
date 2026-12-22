@@ -49,13 +49,16 @@ for path in repository_workflows:
         if m:
             uses.append((path.relative_to(ROOT), line_no, m.group(1), (m.group(2) or '').strip()))
 def has_auditable_version_comment(comment: str) -> bool:
+    # A DevSkim suppression may follow the version comment on the same YAML
+    # line; evaluate only the first comment segment as the version metadata.
+    version_comment = comment.split(' # ', 1)[0].strip()
     # Prefer a full semantic version. Accept shorter upstream tags when that
     # is the release format actually published by the action maintainer.
-    if re.fullmatch(r'v\d+(?:\.\d+){0,2}', comment):
+    if re.fullmatch(r'v\d+(?:\.\d+){0,2}', version_comment):
         return True
     # Some upstream actions publish no semantic release; those pins must be
     # explicitly marked and justified in docs/INTEGRATIONS.md.
-    return comment.startswith('commit-only: ') and len(comment) > len('commit-only: ')
+    return version_comment.startswith('commit-only: ') and len(version_comment) > len('commit-only: ')
 unpinned = [(p, n, ref, comment) for p, n, ref, comment in uses
             if not re.search(r'@[0-9a-f]{40}$', ref) or not has_auditable_version_comment(comment)]
 check(not unpinned, 'all repository workflow actions pinned to full SHA with auditable version comments')
