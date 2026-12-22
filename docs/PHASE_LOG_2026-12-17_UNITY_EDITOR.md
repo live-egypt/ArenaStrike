@@ -69,3 +69,27 @@ Artifact:
 
 ## Next action
 Keep PR #56 open. Run Android and iOS jobs explicitly only after checking workflow inputs and available runner/license prerequisites; then inspect the resulting artifacts before marking the mobile phase complete.
+
+## Evidence checkpoint — 2026-12-22 — iOS runner retirement
+
+### Finding
+- Rechecked PR #56 at head `0c7ecfc534cf8deba757b5f48b6a13369e71ceff`.
+- The iOS export job used `runs-on: macos-14`. GitHub retired macOS 14 hosted images on 2026-11-02; see https://github.blog/changelog/2026-10-01-github-actions-macos-14-runner-image-retirement/.
+- GitHub's hosted-runner reference lists `macos-15` as a supported ARM64 runner; see https://docs.github.com/en/actions/reference/runners/github-hosted-runners.
+- The pinned Buildalon Unity Setup action at `97f4caae8042388e32a2d8978d52d02d7eecd87a` declares an `architecture` input accepting `arm64`; the iOS setup step can therefore request the runner architecture explicitly.
+
+### Change made
+- Updated only the iOS job runner from `macos-14` to `macos-15`.
+- Added `architecture: arm64` to the existing pinned Buildalon Unity Setup action.
+- No Unity version, build target, signing, provisioning, secrets, or application code changed.
+
+### Validation
+- Source-level validation: PASS — exact runner label and Buildalon input were verified against the upstream action definition and current GitHub runner documentation.
+- Workflow execution on the updated head: NOT RUN at the time of this record.
+- iOS Xcode export: NOT RUN; requires manual dispatch with `build_ios=true`.
+- Signed iOS archive, App Store validation, and physical-device testing: NOT RUN.
+
+### Status and next gate
+- The retired runner reference is removed from the PR #56 workflow source.
+- Do not mark iOS export as PASS until the updated workflow runs and the Xcode project artifact is inspected.
+- PR #56 remains draft; human Unity/iOS specialist review and merge approval remain outstanding.
