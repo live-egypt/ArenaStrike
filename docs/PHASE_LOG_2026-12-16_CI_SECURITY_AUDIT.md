@@ -69,3 +69,12 @@ Human: click merge on this PR, then close #25 and #50 as superseded; add the thr
 - PR #20 branch reconciled with `main` per its own documented next step: merge commit `482d3a1`, no textual conflicts, strict-UTF-8/binary-rejection logic verified intact, `tools/smoke-test.py` py_compile OK, `tools/verify-repo.py` PASSED on the merged tree. Fresh exact-head CI pending on that push; its zizmor check is expected to fail until this consolidation merges.
 - Documented reviews posted on PRs #49 (consolidation direction correct; needs post-#54 reconciliation) and #51 (scope superseded by this PR; recommend closing as superseded).
 - Unity secret state at run 49806821761: `UNITY_LICENSE` absent, `UNITY_EMAIL` present, `UNITY_PASSWORD` present.
+
+
+## Follow-up — repository-wide workflow policy coverage — 2026-12-22
+
+- Source audit confirmed `tools/verify-repo.py` checked only `.github/workflows/arenastrike-*.yml`, while `docs/SECURITY.md` defines action pinning and explicit runner requirements for all workflows and the `zizmor` job scans the complete `.github/workflows/` directory.
+- Updated the verifier to enumerate every top-level `.yml` and `.yaml` workflow and apply the same `pull_request_target`, `ubuntu-latest`, and full-40-character SHA + version-comment checks to all of them.
+- Source commit: `12f7516cd094e87a916e717d30b02c2aadf63921` on PR #54 branch. This does not weaken or suppress `zizmor`; it aligns the static policy gate with the documented repository-wide policy.
+- Exact-head CI, Python execution, YAML validation and Security rerun: NOT RUN at the time of this entry. A passing earlier Security scan on `b8e5c6c...` does not validate this new head.
+- PR #54 remains open; no merge or ruleset bypass.
