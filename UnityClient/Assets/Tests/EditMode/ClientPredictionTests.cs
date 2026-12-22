@@ -117,8 +117,13 @@ namespace ArenaStrike.Client.Tests
         {
             const string path = TestFolder + "/Texture.asset";
             const string generatedName = "ArenaStrike_Generated_TestTexture";
+            int factoryCalls = 0;
             Texture2D original = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
-                path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
+                path, generatedName, () =>
+                {
+                    factoryCalls++;
+                    return new Texture2D(4, 4, TextureFormat.RGBA32, false);
+                });
             original.SetPixel(0, 0, Color.green);
             original.Apply();
             EditorUtility.SetDirty(original);
@@ -131,8 +136,13 @@ namespace ArenaStrike.Client.Tests
                 "Unity persists the native asset name from the file name, not the factory object's pre-save name.");
 
             Texture2D reused = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
-                path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
+                path, generatedName, () =>
+                {
+                    factoryCalls++;
+                    return new Texture2D(4, 4, TextureFormat.RGBA32, false);
+                });
 
+            Assert.AreEqual(1, factoryCalls, "An owned texture must be reused without invoking the factory again.");
             CollectionAssert.Contains(AssetDatabase.GetLabels(reused), GeneratedAssetStore.GeneratedNameLabelPrefix + generatedName,
                 "The requested logical generated name must be stored independently from Unity's native asset name.");
             Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
