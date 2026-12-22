@@ -320,7 +320,8 @@ namespace ArenaStrike.Core
         /// object with optional surrounding whitespace. Rejects leading or
         /// trailing garbage, a second object, and unbalanced braces, so the
         /// key-scanning helpers below never accept malformed envelopes.
-        /// Iterative (no recursion) and string/escape aware.
+        /// Uses bounded recursion (maximum 64 nested containers) and is
+        /// string/escape aware.
         /// </summary>
         private const int MaxJsonNestingDepth = 64;
 
