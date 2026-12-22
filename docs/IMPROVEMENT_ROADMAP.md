@@ -443,3 +443,6 @@ This is a content-production workstream. It does not bypass the current reposito
 - Exact head `2696a677efa4f0408a309c1ce80f64a8a5339f6a`: CI NOT RUN; local .NET build/tests NOT RUN because `dotnet` is unavailable in the execution container. Do not treat this parser change as validated until CI passes and fuzzing is added.
 - Compatibility blocker: PR #39 emits `GameEvent.MatchReset = 3`, while frozen protocol v1 documents only event types 1 and 2 and PR #57's v1 decoder rejects unknown event types. Do not merge PR #39 with PR #57 until a v2 ADR/protocol/client migration or a v1-compatible event design is approved.
 - Independent protocol/security specialist review remains required. No human review is claimed.
+
+
+- **Additional PR #57 correction (2026-12-22):** snapshot player/projectile coordinates now use the simulation's half-open arena bounds. Tests cover valid max coordinate (`width-1`, `height-1`) and reject exact upper edges. Source `b9c1f17c`; tests `cbb742e0`. Exact-head CI remains NOT RUN.
