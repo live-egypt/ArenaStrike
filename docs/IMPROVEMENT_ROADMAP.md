@@ -520,3 +520,11 @@ The immutable references were checked against the upstream Git reference/tag API
 - This closes only the Unity Editor test sub-gate. Android ARM64 IL2CPP and iOS Xcode export jobs were skipped because the PR event did not provide the required manual workflow_dispatch inputs. Physical-device, performance, thermal, battery, and independent Unity/mobile specialist checks remain open.
 - Evidence: workflow runs `50084423452`, `50084423450`, `50084423553`; artifact `17131082970` (SHA-256 `d5762c3196848b8b455e95aeecc27631db027603da40be4030cba71858c092d7`). See `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
 - PR #56 remains draft/unmerged. Do not treat Editor CI success as a mobile release gate or merge approval.
+
+## Checkpoint — 2026-12-22 — iOS runner migration (PR #56)
+
+- Identified that the iOS export job still selected `macos-14`, retired by GitHub on 2026-11-02.
+- Updated the iOS job to `macos-15` and explicitly set Buildalon Unity Setup `architecture: arm64`; the pinned action definition supports this input.
+- This is a workflow-source correction only. It is not evidence that the iOS build succeeds.
+- Exact-head CI and manual iOS Xcode export remain pending; signed iOS delivery and device validation remain separate gates.
+- Evidence and scope are recorded in `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
