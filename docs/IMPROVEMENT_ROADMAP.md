@@ -439,3 +439,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - PR #44 source review found `RunOrThrow` synchronously drained stdout and stderr before calling `WaitForExit(timeout)`. This can deadlock when one redirected pipe fills, and the timeout does not bound the time spent in the reads.
 - Updated the helper to drain both streams concurrently with `ReadToEndAsync`, enforce the timeout before waiting for output completion, kill the child process tree on timeout, and include both streams in failure diagnostics.
 - Candidate commit: `68b4c13a74d0829ea50607a273c50279bd22f504` on PR #44 branch. Exact-head CI NOT RUN; local dotnet SDK unavailable. The PR remains stacked/overlapping with PR #13 server integration test infrastructure and needs reconciliation before merge.
+
+
+## PR #44 server test helper — evidence update — 2026-12-22
+
+- Exact code head `9a6c02eb55230273ea6f205e5dc0b33eb15489d9` passed CI run `51064502471`: .NET build, NUnit 46/46, repo verification, asset catalog and real server/WebSocket smoke; Policy Gate PASS.
+- Gitleaks PASS; zizmor FAIL due inherited workflow pinning findings. OSV failed before scan startup because of deprecated upload-artifact v3. These need the CI/security base branch update.
+- The child-process helper now drains stdout/stderr concurrently and enforces the timeout before awaiting output. Reconcile with PR #13 shared ServerTestHost before merge.
