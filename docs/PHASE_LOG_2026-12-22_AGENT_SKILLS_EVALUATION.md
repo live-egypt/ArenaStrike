@@ -122,7 +122,7 @@ These sources inform the workflow and checklists; they are not evidence of a hum
 - FAIL — Security run `51013774055`: Gitleaks PASS; zizmor FAIL. The scan reported 149 findings (29 medium, 32 high, 88 suppressed, 29 unsafe fixes), including unpinned action references and checkout credential persistence in existing repository workflows. These findings are inherited from the workflow set on the base branch; this documentation-only PR does not change workflows. They are owned by CI/security remediation PR #54 and must not be suppressed here.
 - FAIL before scanner startup — OSV run `51013774652`: GitHub rejected the deprecated actions/upload-artifact v3 dependency commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`; no dependency analysis occurred.
 - Other independent scanners completed successfully on this exact head: Defender, OSSAR, DevSkim, MobSF, Codacy, Bandit, Bearer, Hadolint, PSScriptAnalyzer and Anchore Syft. Their results do not override Security or OSV failures.
-- The PR has 13 changed paths total (11 under `.agents/`, two phase logs), and eight skills. No skills scenario has been run; none is TASK_VERIFIED. Keep the PR draft until the inherited workflow failures are resolved on an integrated base and an independent reviewer approves it.
+- The PR has 14 changed paths total (11 under `.agents/`, one execution workflow document, two phase logs), and eight skills. No skills scenario has been run; none is TASK_VERIFIED. Keep the PR draft until the inherited workflow failures are resolved on an integrated base and an independent reviewer approves it.
 
 
 ## Live backlog and agent availability snapshot — 2026-12-22
@@ -133,7 +133,7 @@ These sources inform the workflow and checklists; they are not evidence of a hum
 - Explicit stack relationships found in PR descriptions: #52 depends on #46, #53 depends on #47, and #56 is based on #54. PR #72 does not overlap the inspected runtime/workflow/doc ownership paths.
 - CodeAgent capability check: no online sessions and no linked agent provider were available. Only managed, wallet-billed agents were listed; no paid agent/review was started. The review action is therefore NOT RUN, not an implied approval.
 - PR #72 has no submitted reviews or inline review threads. A repository inventory/convergence comment was added to its discussion (comment ID 7944157450).
-- Current branch head at this log update: `2072c8267620770fe3831e28defaa1be2487289f`. Actions queries for this head returned no push or pull_request workflow runs; CommitCheck success alone is insufficient. CI for the current head remains NOT RUN.
+- Current branch head at the live recheck: `1392185021dcc1f7423e0ca0d621965aff9e1b28`. Exact-head CI run `51015386954` PASS; Security run `51015386827` FAIL (zizmor 149 findings, Gitleaks PASS); OSV run `51015387598` FAIL before scan startup due deprecated upload-artifact v3. Defender `51015386889` and DevSkim `51015387041` were IN PROGRESS at the snapshot. A new documentation commit requires its own exact-head revalidation.
 
 ### Updated convergence disposition
 
@@ -142,3 +142,11 @@ These sources inform the workflow and checklists; they are not evidence of a hum
 3. Resolve Core and Server overlaps as combined, reviewed candidates; respect #46→#52 and #47→#53 stacks.
 4. Reconcile shared documentation only after source ownership is resolved.
 5. Recompute open PRs, branches, diffs, reviews and exact-head CI after each merge. No merge or branch deletion is performed by this phase.
+
+
+## Corrected live inventory
+
+- Live GitHub PR query returned **39 open PRs** at the current snapshot, not 41.
+- Branch search returned **67 branches**, including `main`; the prior 55-branch count was stale.
+- PR #72 contains **14 changed paths** (11 `.agents/`, `docs/AGENT_EXECUTION_WORKFLOW.md`, and two phase logs), eight skills, and 13 proposed skill-evaluation scenarios.
+- Exact tested head at this snapshot: `1392185021dcc1f7423e0ca0d621965aff9e1b28`; CI run `51015386954` PASS, Security `51015386827` FAIL (zizmor), OSV `51015387598` FAIL before scan. Defender and DevSkim were still running at read time.
