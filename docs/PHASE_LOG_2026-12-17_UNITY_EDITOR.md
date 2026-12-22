@@ -93,3 +93,24 @@ Keep PR #56 open. Run Android and iOS jobs explicitly only after checking workfl
 - The retired runner reference is removed from the PR #56 workflow source.
 - Do not mark iOS export as PASS until the updated workflow runs and the Xcode project artifact is inspected.
 - PR #56 remains draft; human Unity/iOS specialist review and merge approval remain outstanding.
+
+
+## Evidence checkpoint — 2026-12-22 — exact updated head
+
+- Validated PR #56 head: `8eee9b061518466d129d65573677dee52a6d74a3`.
+- CI run `50946423079`: `build-test-verify-smoke` PASS; Policy Gate PASS. Build, NUnit, repository invariants, asset concept catalog validation, and real server/wire-protocol smoke steps all completed successfully.
+- Unity run `50946423021`: Unity Editor setup and Personal activation PASS; EditMode and PlayMode test commands PASS; non-empty test suite verification PASS; artifact upload completed. The Android and iOS jobs were SKIPPED because this was not a manual dispatch with the corresponding input enabled.
+- Security run `50946423116`: zizmor PASS and Gitleaks PASS.
+- Android ARM64 IL2CPP APK: NOT RUN. iOS Xcode export on the updated `macos-15`/`arm64` runner: NOT RUN. No APK/Xcode artifact, physical-device, signing, performance, thermal, battery, or specialist-review evidence is claimed.
+- Source audit finding (not yet repaired): `SetupArenaScene.Setup()` resets `_assetCounter` to zero, then creates assets at fixed paths such as `Assets/Generated/Mat_1.mat` and `Tex_N.asset` without checking for existing assets. Re-running setup in a persistent Unity project can therefore collide with assets from a previous run. This needs a bounded idempotency fix and an Editor regression test before scene-generation is considered repeatable.
+- PR #56 remains draft and unmerged. No merge, release, signing, or deployment occurred.
+
+### Acceptance status
+- [x] Exact-head CI / Policy Gate.
+- [x] Exact-head Unity EditMode / PlayMode.
+- [x] Exact-head Gitleaks / zizmor.
+- [ ] Android APK build and artifact inspection.
+- [ ] iOS Xcode export and artifact inspection.
+- [ ] Scene generator idempotency repair and regression test.
+- [ ] Physical-device validation and independent Unity/mobile specialist review.
+- [ ] Human review and merge approval.
