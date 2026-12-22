@@ -104,6 +104,28 @@ namespace ArenaStrike.Client.Tests
             Assert.AreEqual(Color.red, reused.color);
         }
 
+
+        [Test]
+        public void GetOrCreateAsset_ReusesOwnedTexture_AndPreservesGuid()
+        {
+            const string path = TestFolder + "/Texture.asset";
+            const string generatedName = "ArenaStrike_Generated_TestTexture";
+            Texture2D original = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
+                path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
+            original.SetPixel(0, 0, Color.green);
+            original.Apply();
+            EditorUtility.SetDirty(original);
+            AssetDatabase.SaveAssets();
+            string originalGuid = AssetDatabase.AssetPathToGUID(path);
+
+            Texture2D reused = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
+                path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
+
+            Assert.AreSame(original, reused);
+            Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+            Assert.AreEqual(Color.green, reused.GetPixel(0, 0));
+        }
+
         [Test]
         public void GetOrCreateAsset_RefusesForeignAsset_AndPreservesItsContents()
         {
