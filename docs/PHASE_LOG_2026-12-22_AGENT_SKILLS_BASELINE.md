@@ -14,7 +14,7 @@ Convert the supplied skills research into a small, auditable set of project-spec
 
 - Confirmed repository default branch is `main`; base SHA is `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
 - Confirmed repository access is public and the connected GitHub identity has repository admin/push permissions; no elevated permission is used to bypass policy.
-- Enumerated 38 open PRs and 64+ visible branches at baseline. Existing PR #41 proposes a provider/integration registry and PR #15/#55 overlap roadmap and agent-operation documents.
+- Enumerated 38 open PRs at the initial baseline snapshot. A later live recheck on 2026-12-22 returned 40 open PRs including this PR; counts are time-specific and do not imply branch state. Existing PR #41 proposes a provider/integration registry and PR #15/#55 overlap roadmap and agent-operation documents.
 - Existing integration registry and roadmap work were not edited. This change uses new `.agents/` paths and a unique phase-log path to avoid overlap.
 - `.agents/` did not exist on main at baseline.
 - Main combined commit status returned no status entries; this is NOT evidence of green CI. Existing PR checks are not transferable to this base SHA.
@@ -23,7 +23,7 @@ Convert the supplied skills research into a small, auditable set of project-spec
 
 - Adopt tool-neutral Agent Skills-compatible Markdown with YAML frontmatter.
 - Keep canonical skill source in `.agents/skills/<name>/SKILL.md`.
-- Curate seven high-value skills: deterministic simulation, WebSocket/protocol security, TDD/debugging, verification-before-done, Unity/mobile validation, performance profiling, gameplay AI/QA.
+- Curate eight high-value skills: deterministic simulation, WebSocket/protocol security, CI/supply-chain security, TDD/debugging, verification-before-done, Unity/mobile validation, performance profiling, and gameplay AI/QA.
 - Keep provider packs and third-party skills as candidates only; review source, license, maintenance, security, runtime compatibility and tool permissions before adoption.
 - No dependencies, Unity packages, workflows, secrets, services, runtime code, or architecture decisions are changed.
 - No merge, deployment, secret access, or production action is authorized by this phase.
@@ -32,8 +32,10 @@ Convert the supplied skills research into a small, auditable set of project-spec
 
 - `.agents/README.md`
 - `.agents/SKILLS_REGISTRY.md`
+- `.agents/SKILL_EVALUATION_PLAN.md`
 - `.agents/skills/deterministic-simulation/SKILL.md`
 - `.agents/skills/websocket-protocol-security/SKILL.md`
+- `.agents/skills/ci-supply-chain-security/SKILL.md`
 - `.agents/skills/tdd-systematic-debugging/SKILL.md`
 - `.agents/skills/verification-before-done/SKILL.md`
 - `.agents/skills/unity-mobile-validation/SKILL.md`
@@ -42,17 +44,21 @@ Convert the supplied skills research into a small, auditable set of project-spec
 
 ## Validation
 
+The full PR #72 change set is 13 paths: 11 under `.agents/` (three index/registry/evaluation files and eight skill files) plus two dated phase logs. The earlier phase-1-only file count is superseded by this complete PR inventory.
+
 | Check | Status | Evidence / limitation |
 |---|---|---|
 | Repository metadata and main SHA | PASS | GitHub repository API; base SHA above |
 | Open PR inventory | PASS | GitHub PR search; 38 open PRs |
 | Existing relevant PR paths/comments | PASS | PR #41, #55 and #15 path inventories/comments inspected |
 | Branch created from current main | PASS | Isolated branch created from exact base SHA |
-| Documentation content authored | PASS | Nine new documentation files in this change |
-| Read-back and complete diff review | PENDING | Must be completed after commit |
+| Documentation content authored | PASS | 13 changed paths in the current PR: 11 `.agents/` files and two dated phase logs |
+| Read-back and complete diff review | PASS | All 13 changed paths read back; GitHub PR file list inspected |
 | Markdown/frontmatter/link lint | NOT RUN | No local shell/markdown linter invoked in this operation |
 | .NET / Unity / Android / iOS tests | NOT RUN | Documentation-only change; no runtime files changed |
-| Exact-head CI | PENDING | Requires workflow runs on resulting PR head |
+| Exact-head CI | PASS | Run 51013774099 on head 2eaaf23326bb3479e1fed2ab96bbb251ad4fb3cb |
+| Exact-head Security | FAIL | Run 51013774055: Gitleaks PASS; zizmor FAIL with 149 findings (29 medium, 32 high, 88 suppressed, 29 unsafe fixes); inherited workflow findings, not skill-file defects |
+| Exact-head OSV-Scanner | FAIL before scan | Run 51013774652: runner preparation rejected deprecated actions/upload-artifact v3 commit a8a3f3ad30e3422c9c7b888a15615d19a852ae32; no dependency scan executed |
 | Independent specialist review | NOT RUN | No qualified independent human review record |
 | Merge | NOT RUN | Explicitly prohibited without human approval |
 
@@ -66,7 +72,7 @@ Convert the supplied skills research into a small, auditable set of project-spec
 
 ## Acceptance criteria
 
-1. All nine files are committed on the isolated branch and read back.
+1. All 13 changed paths are committed on the isolated branch and read back.
 2. The PR contains only the listed new documentation paths.
 3. Exact-head CI and Policy Gate pass; all missing checks remain explicitly NOT RUN/BLOCKED.
 4. Independent review is requested where required.
