@@ -322,48 +322,184 @@ namespace ArenaStrike.Core
         /// key-scanning helpers below never accept malformed envelopes.
         /// Iterative (no recursion) and string/escape aware.
         /// </summary>
+        private const int MaxJsonNestingDepth = 64;
+
+        /// <summary>
+        /// Validates exactly one complete JSON object. The bounded recursive
+        /// descent parser validates JSON grammar, matching container types,
+        /// strings/escapes, numbers, literals and trailing input. Depth is capped
+        /// so untrusted input cannot cause unbounded stack growth.
+        /// </summary>
         private static bool IsSingleJsonObject(string json)
         {
             if (string.IsNullOrEmpty(json)) return false;
-            int start = 0;
-            while (start < json.Length && IsJsonWhitespace(json[start])) start++;
-            if (start >= json.Length || json[start] != '{') return false;
+            int pos = 0;
+            SkipJsonWhitespace(json, ref pos);
+            if (pos >= json.Length || json[pos] != '{') return false;
+            if (!TrySkipJsonValue(json, ref pos, 0)) return false;
+            SkipJsonWhitespace(json, ref pos);
+            return pos == json.Length;
+        }
 
-            int depth = 0;
-            int bracketDepth = 0;
-            bool inString = false;
-            bool escaped = false;
-            for (int i = start; i < json.Length; i++)
+        private static bool TrySkipJsonValue(string json, ref int pos, int depth)
+        {
+            SkipJsonWhitespace(json, ref pos);
+            if (pos >= json.Length) return false;
+
+            char c = json[pos];
+            if (c == '{') return TrySkipJsonObject(json, ref pos, depth);
+            if (c == '[') return TrySkipJsonArray(json, ref pos, depth);
+            if (c == '"') return TrySkipJsonString(json, ref pos);
+            if (c == 't') return TrySkipJsonLiteral(json, ref pos, "true");
+            if (c == 'f') return TrySkipJsonLiteral(json, ref pos, "false");
+            if (c == 'n') return TrySkipJsonLiteral(json, ref pos, "null");
+            if (c == '-' || (c >= '0' && c <= '9'))
+                return TrySkipJsonNumber(json, ref pos);
+            return false;
+        }
+
+        private static bool TrySkipJsonObject(string json, ref int pos, int depth)
+        {
+            if (depth >= MaxJsonNestingDepth) return false;
+            pos++; // {
+            SkipJsonWhitespace(json, ref pos);
+            if (pos < json.Length && json[pos] == '}')
             {
-                char c = json[i];
-                if (inString)
-                {
-                    if (escaped) escaped = false;
-                    else if (c == '\\') escaped = true;
-                    else if (c == '"') inString = false;
-                    continue;
-                }
-                if (c == '"') { inString = true; continue; }
-                if (c == '{') { depth++; continue; }
-                if (c == '[') { bracketDepth++; continue; }
-                if (c == ']')
-                {
-                    bracketDepth--;
-                    if (bracketDepth < 0) return false;
-                    continue;
-                }
-                if (c != '}') continue;
-                depth--;
-                if (depth < 0) return false;
-                if (depth != 0) continue;
-                if (bracketDepth != 0 || inString || escaped) return false;
-                for (int j = i + 1; j < json.Length; j++)
-                {
-                    if (!IsJsonWhitespace(json[j])) return false;
-                }
+                pos++;
                 return true;
             }
+
+            while (pos < json.Length)
+            {
+                if (!TrySkipJsonString(json, ref pos)) return false;
+                SkipJsonWhitespace(json, ref pos);
+                if (pos >= json.Length || json[pos] != ':') return false;
+                pos++;
+                if (!TrySkipJsonValue(json, ref pos, depth + 1)) return false;
+                SkipJsonWhitespace(json, ref pos);
+
+                if (pos < json.Length && json[pos] == '}')
+                {
+                    pos++;
+                    return true;
+                }
+                if (pos >= json.Length || json[pos] != ',') return false;
+                pos++;
+                SkipJsonWhitespace(json, ref pos);
+                // The next iteration requires a quoted property name, so a
+                // trailing comma is rejected.
+            }
             return false;
+        }
+
+        private static bool TrySkipJsonArray(string json, ref int pos, int depth)
+        {
+            if (depth >= MaxJsonNestingDepth) return false;
+            pos++; // [
+            SkipJsonWhitespace(json, ref pos);
+            if (pos < json.Length && json[pos] == ']')
+            {
+                pos++;
+                return true;
+            }
+
+            while (pos < json.Length)
+            {
+                if (!TrySkipJsonValue(json, ref pos, depth + 1)) return false;
+                SkipJsonWhitespace(json, ref pos);
+                if (pos < json.Length && json[pos] == ']')
+                {
+                    pos++;
+                    return true;
+                }
+                if (pos >= json.Length || json[pos] != ',') return false;
+                pos++;
+                SkipJsonWhitespace(json, ref pos);
+                // The next iteration requires a value, so a trailing comma
+                // is rejected.
+            }
+            return false;
+        }
+
+        private static bool TrySkipJsonString(string json, ref int pos)
+        {
+            if (pos >= json.Length || json[pos] != '"') return false;
+            pos++;
+            while (pos < json.Length)
+            {
+                char c = json[pos++];
+                if (c == '"') return true;
+                if (c < 0x20) return false;
+                if (c != '\\') continue;
+                if (pos >= json.Length) return false;
+
+                char escape = json[pos++];
+                if (escape == '"' || escape == '\\' || escape == '/' ||
+                    escape == 'b' || escape == 'f' || escape == 'n' ||
+                    escape == 'r' || escape == 't')
+                    continue;
+                if (escape != 'u' || pos + 4 > json.Length) return false;
+                for (int i = 0; i < 4; i++)
+                {
+                    if (HexValue(json[pos + i]) < 0) return false;
+                }
+                pos += 4;
+            }
+            return false;
+        }
+
+        private static bool TrySkipJsonNumber(string json, ref int pos)
+        {
+            if (pos < json.Length && json[pos] == '-') pos++;
+            if (pos >= json.Length) return false;
+
+            if (json[pos] == '0')
+            {
+                pos++;
+                if (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+                    return false;
+            }
+            else
+            {
+                if (json[pos] < '1' || json[pos] > '9') return false;
+                while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+                    pos++;
+            }
+
+            if (pos < json.Length && json[pos] == '.')
+            {
+                pos++;
+                int fractionStart = pos;
+                while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+                    pos++;
+                if (pos == fractionStart) return false;
+            }
+
+            if (pos < json.Length && (json[pos] == 'e' || json[pos] == 'E'))
+            {
+                pos++;
+                if (pos < json.Length && (json[pos] == '+' || json[pos] == '-'))
+                    pos++;
+                int exponentStart = pos;
+                while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+                    pos++;
+                if (pos == exponentStart) return false;
+            }
+            return true;
+        }
+
+        private static bool TrySkipJsonLiteral(string json, ref int pos, string literal)
+        {
+            if (pos + literal.Length > json.Length ||
+                string.CompareOrdinal(json, pos, literal, 0, literal.Length) != 0)
+                return false;
+            pos += literal.Length;
+            return true;
+        }
+
+        private static void SkipJsonWhitespace(string json, ref int pos)
+        {
+            while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
         }
 
         private static bool TryFindInt(string json, string key, out int value)
@@ -396,8 +532,14 @@ namespace ArenaStrike.Core
         {
             value = "";
             if (!TryFindValueStart(json, key, out int pos)) return false;
-            if (pos >= json.Length || json[pos] != '"') return false;
+            if (!TryReadJsonString(json, ref pos, out value)) return false;
+            return IsJsonValueTerminator(json, pos);
+        }
 
+        private static bool TryReadJsonString(string json, ref int pos, out string value)
+        {
+            value = "";
+            if (pos >= json.Length || json[pos] != '"') return false;
             pos++;
             StringBuilder decoded = new StringBuilder();
             while (pos < json.Length)
@@ -405,7 +547,6 @@ namespace ArenaStrike.Core
                 char c = json[pos++];
                 if (c == '"')
                 {
-                    if (!IsJsonValueTerminator(json, pos)) return false;
                     value = decoded.ToString();
                     return true;
                 }
@@ -460,33 +601,42 @@ namespace ArenaStrike.Core
             valueStart = 0;
             if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(key)) return false;
 
-            string needle = "\"" + key + "\"";
-            int searchIndex = 0;
-            while (searchIndex < json.Length)
+            int pos = 0;
+            SkipJsonWhitespace(json, ref pos);
+            if (pos >= json.Length || json[pos] != '{') return false;
+            pos++;
+            SkipJsonWhitespace(json, ref pos);
+
+            bool found = false;
+            while (pos < json.Length && json[pos] != '}')
             {
-                int idx = json.IndexOf(needle, searchIndex, StringComparison.Ordinal);
-                if (idx < 0) return false;
-
-                int previous = idx - 1;
-                while (previous >= 0 && IsJsonWhitespace(json[previous])) previous--;
-                if (previous >= 0 && json[previous] != '{' && json[previous] != ',')
-                {
-                    searchIndex = idx + needle.Length;
-                    continue;
-                }
-
-                int pos = idx + needle.Length;
-                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
-                if (pos >= json.Length || json[pos] != ':')
-                {
-                    searchIndex = idx + needle.Length;
-                    continue;
-                }
-
+                if (!TryReadJsonString(json, ref pos, out string propertyName))
+                    return false;
+                SkipJsonWhitespace(json, ref pos);
+                if (pos >= json.Length || json[pos] != ':') return false;
                 pos++;
-                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
-                valueStart = pos;
-                return true;
+                SkipJsonWhitespace(json, ref pos);
+
+                if (string.Equals(propertyName, key, StringComparison.Ordinal))
+                {
+                    // Duplicate root keys are ambiguous and therefore invalid
+                    // for fields consumed by this protocol decoder.
+                    if (found) return false;
+                    found = true;
+                    valueStart = pos;
+                }
+
+                if (!TrySkipJsonValue(json, ref pos, 1)) return false;
+                SkipJsonWhitespace(json, ref pos);
+                if (pos >= json.Length) return false;
+                if (json[pos] == '}')
+                {
+                    pos++;
+                    return found;
+                }
+                if (json[pos] != ',') return false;
+                pos++;
+                SkipJsonWhitespace(json, ref pos);
             }
             return false;
         }
