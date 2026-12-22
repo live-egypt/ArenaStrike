@@ -127,6 +127,31 @@ namespace ArenaStrike.Client.Tests
         }
 
         [Test]
+        public void GetOrCreateAsset_RefusesUnlabelledMatchingMaterial_AndPreservesItsContents()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Assert.IsNotNull(shader);
+
+            const string path = TestFolder + "/Unlabelled.mat";
+            const string generatedName = "ArenaStrike_Generated_TestMaterial";
+            Material foreign = new Material(shader) { name = generatedName, color = Color.blue };
+            AssetDatabase.CreateAsset(foreign, path);
+            AssetDatabase.SaveAssets();
+            string originalGuid = AssetDatabase.AssetPathToGUID(path);
+
+            Assert.Throws<System.InvalidOperationException>(() =>
+                GeneratedAssetStore.GetOrCreateAsset<Material>(
+                    path, generatedName, () => new Material(shader)));
+
+            Material preserved = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Assert.AreSame(foreign, preserved);
+            Assert.AreEqual(generatedName, preserved.name);
+            Assert.AreEqual(Color.blue, preserved.color);
+            Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+            CollectionAssert.DoesNotContain(AssetDatabase.GetLabels(preserved), GeneratedAssetStore.OwnershipLabel);
+        }
+
+        [Test]
         public void GetOrCreateAsset_RefusesForeignAsset_AndPreservesItsContents()
         {
             const string path = TestFolder + "/Foreign.asset";
