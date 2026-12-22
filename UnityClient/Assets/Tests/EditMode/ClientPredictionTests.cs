@@ -79,11 +79,11 @@ namespace ArenaStrike.Client.Tests
 
             const string path = TestFolder + "/Reused.mat";
             const string generatedName = "ArenaStrike_Generated_TestMaterial";
-            bool factoryCalled = false;
+            int factoryCalls = 0;
             Material original = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
                 {
-                    factoryCalled = true;
+                    factoryCalls++;
                     return new Material(shader);
                 });
             original.color = Color.red;
@@ -99,11 +99,11 @@ namespace ArenaStrike.Client.Tests
             Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
                 {
-                    factoryCalled = true;
+                    factoryCalls++;
                     return new Material(shader);
                 });
 
-            Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
+            Assert.AreEqual(1, factoryCalls, "An owned asset must be reused without invoking the factory again.");
             CollectionAssert.Contains(AssetDatabase.GetLabels(reused), GeneratedAssetStore.GeneratedNameLabelPrefix + generatedName,
                 "The requested logical generated name must be stored independently from Unity's native asset name.");
             Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
