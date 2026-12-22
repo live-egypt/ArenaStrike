@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using ArenaStrike.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,7 +23,7 @@ namespace ArenaStrike.Client.Editor
         [MenuItem("ArenaStrike/Setup Arena Scene")]
         public static void Setup()
         {
-            EnsureGeneratedFolder();
+            GeneratedAssetStore.EnsureFolder();
             _assetCounter = 0;
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -113,7 +115,7 @@ namespace ArenaStrike.Client.Editor
             }
 
             // 8. Camera: top-down tactical angle showing arena + immediate city perimeter
-            Camera cam = Object.FindFirstObjectByType<Camera>();
+            Camera cam = UnityEngine.Object.FindFirstObjectByType<Camera>();
             if (cam != null)
             {
                 cam.transform.position = new Vector3(20f, 32f, 11f);
@@ -258,30 +260,47 @@ namespace ArenaStrike.Client.Editor
 
         private static int _assetCounter;
 
-        private static void EnsureGeneratedFolder()
-        {
-            if (!AssetDatabase.IsValidFolder("Assets/Generated"))
-            {
-                AssetDatabase.CreateFolder("Assets", "Generated");
-            }
-        }
-
         private static Material CreateTintedMaterial(Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if (shader == null) return null;
-            Material mat = new Material(shader);
-            mat.color = color;
+
             _assetCounter++;
-            AssetDatabase.CreateAsset(mat, "Assets/Generated/Mat_" + _assetCounter + ".mat");
+            int index = _assetCounter;
+            string assetName = "ArenaStrike_Generated_Mat_" + index;
+            string assetPath = GeneratedAssetStore.RootFolder + "/Mat_" + index + ".mat";
+            Material mat = GeneratedAssetStore.GetOrCreateAsset<Material>(
+                assetPath, assetName, () => new Material(shader));
+            mat.shader = shader;
+            mat.color = color;
+            EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Texture2D CreateGeneratedTexture()
+        {
+            _assetCounter++;
+            int index = _assetCounter;
+            string assetName = "ArenaStrike_Generated_Tex_" + index;
+            string assetPath = GeneratedAssetStore.RootFolder + "/Tex_" + index + ".asset";
+            Texture2D texture = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
+                assetPath, assetName,
+                () => new Texture2D(64, 64, TextureFormat.RGBA32, false));
+
+            if (texture.width != 64 || texture.height != 64 ||
+                texture.format != TextureFormat.RGBA32 || !texture.isReadable)
+            {
+                throw new InvalidOperationException(
+                    "Refusing to modify generated texture with an unexpected layout: " + assetPath);
+            }
+            return texture;
         }
 
         private static Material CreateGridMaterial()
         {
             Material mat = CreateTintedMaterial(Color.white);
             if (mat == null) return null;
-            Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            Texture2D tex = CreateGeneratedTexture();
             Color baseCol = new Color(0.11f, 0.14f, 0.18f);
             Color lineCol = new Color(0.18f, 0.24f, 0.32f);
             for (int y = 0; y < 64; y++)
@@ -293,9 +312,9 @@ namespace ArenaStrike.Client.Editor
                 }
             }
             tex.Apply();
-            _assetCounter++;
-            AssetDatabase.CreateAsset(tex, "Assets/Generated/Tex_" + _assetCounter + ".asset");
+            EditorUtility.SetDirty(tex);
             mat.mainTexture = tex;
+            EditorUtility.SetDirty(mat);
             return mat;
         }
 
@@ -303,7 +322,7 @@ namespace ArenaStrike.Client.Editor
         {
             Material mat = CreateTintedMaterial(Color.white);
             if (mat == null) return null;
-            Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            Texture2D tex = CreateGeneratedTexture();
             Color wall = new Color(0.16f, 0.18f, 0.22f);
             Color winLit = new Color(0.95f, 0.82f, 0.45f);
             Color winDark = new Color(0.09f, 0.12f, 0.16f);
@@ -317,10 +336,115 @@ namespace ArenaStrike.Client.Editor
                 }
             }
             tex.Apply();
-            _assetCounter++;
-            AssetDatabase.CreateAsset(tex, "Assets/Generated/Tex_" + _assetCounter + ".asset");
+            EditorUtility.SetDirty(tex);
             mat.mainTexture = tex;
+            EditorUtility.SetDirty(mat);
             return mat;
+        }
+    }
+
+    /// <summary>
+    /// Owns only assets under its dedicated generated namespace. Existing assets are
+    /// reused only when their type and ownership labels match; foreign files are never
+    /// silently replaced by AssetDatabase.CreateAsset.
+    /// </summary>
+    public static class GeneratedAssetStore
+    {
+        public const string RootFolder = "Assets/Generated/ArenaStrike";
+        public const string OwnershipLabel = "ArenaStrike.GeneratedAsset.v1";
+
+        public static void EnsureFolder()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Generated"))
+                AssetDatabase.CreateFolder("Assets", "Generated");
+            if (!AssetDatabase.IsValidFolder(RootFolder))
+                AssetDatabase.CreateFolder("Assets/Generated", "ArenaStrike");
+            if (!AssetDatabase.IsValidFolder(RootFolder))
+                throw new InvalidOperationException("Could not create generated asset folder: " + RootFolder);
+        }
+
+        public static T GetOrCreateAsset<T>(string assetPath, string generatedName, Func<T> createAsset)
+            where T : UnityEngine.Object
+        {
+            if (string.IsNullOrWhiteSpace(assetPath) ||
+                !assetPath.StartsWith(RootFolder + "/", StringComparison.Ordinal) ||
+                assetPath.IndexOf("..", StringComparison.Ordinal) >= 0 ||
+                assetPath.IndexOf('\\') >= 0)
+                throw new ArgumentException("Generated assets must stay under " + RootFolder, nameof(assetPath));
+            if (string.IsNullOrWhiteSpace(generatedName))
+                throw new ArgumentException("Generated asset name is required.", nameof(generatedName));
+            if (createAsset == null)
+                throw new ArgumentNullException(nameof(createAsset));
+
+            UnityEngine.Object existing = AssetDatabase.LoadMainAssetAtPath(assetPath);
+            if (existing != null)
+            {
+                T typed = existing as T;
+                string[] labels = AssetDatabase.GetLabels(existing);
+                bool hasOwnershipLabel = Array.IndexOf(labels, OwnershipLabel) >= 0;
+                bool hasGeneratedNameLabel = Array.IndexOf(labels, generatedName) >= 0;
+                if (typed == null || !hasOwnershipLabel || !hasGeneratedNameLabel)
+                {
+                    throw new InvalidOperationException(
+                        "Refusing to overwrite an asset not owned by ArenaStrike's generator: " + assetPath);
+                }
+                return typed;
+            }
+
+            if (File.Exists(assetPath))
+                throw new InvalidOperationException(
+                    "Refusing to replace an existing file that Unity did not load as an asset: " + assetPath);
+
+            string parentFolder = Path.GetDirectoryName(assetPath);
+            if (string.IsNullOrEmpty(parentFolder) ||
+                !AssetDatabase.IsValidFolder(parentFolder.Replace('\\', '/')))
+                throw new InvalidOperationException(
+                    "Generated asset parent folder does not exist: " + parentFolder);
+
+            T created = createAsset();
+            if (created == null)
+                throw new InvalidOperationException("Generated asset factory returned null: " + assetPath);
+
+            created.name = generatedName;
+            string createdGuid = string.Empty;
+            try
+            {
+                AssetDatabase.CreateAsset(created, assetPath);
+                createdGuid = AssetDatabase.AssetPathToGUID(assetPath);
+
+                // Set labels on the persisted main asset returned by AssetDatabase,
+                // not the factory instance. Unity may return a different managed
+                // wrapper after serialization/import.
+                UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                T persistedTyped = persisted as T;
+                if (persistedTyped == null)
+                    throw new InvalidOperationException(
+                        "Generated asset could not be reloaded with its expected type: " + assetPath);
+
+                AssetDatabase.SetLabels(persisted, new[] { OwnershipLabel, generatedName });
+                string[] persistedLabels = AssetDatabase.GetLabels(
+                    AssetDatabase.LoadMainAssetAtPath(assetPath));
+                if (Array.IndexOf(persistedLabels, OwnershipLabel) < 0 ||
+                    Array.IndexOf(persistedLabels, generatedName) < 0)
+                    throw new InvalidOperationException(
+                        "Unity did not persist generated asset ownership metadata: " + assetPath);
+
+                return persistedTyped;
+            }
+            catch
+            {
+                string currentGuid = AssetDatabase.AssetPathToGUID(assetPath);
+                if (!string.IsNullOrEmpty(createdGuid) &&
+                    string.Equals(currentGuid, createdGuid, StringComparison.Ordinal))
+                {
+                    AssetDatabase.DeleteAsset(assetPath);
+                }
+                else if (!AssetDatabase.Contains(created))
+                {
+                    UnityEngine.Object.DestroyImmediate(created);
+                }
+                throw;
+            }
         }
     }
 }

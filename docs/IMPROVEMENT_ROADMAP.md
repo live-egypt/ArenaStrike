@@ -512,3 +512,38 @@ The immutable references were checked against the upstream Git reference/tag API
 - **Verified on prior PR head `7f99ec97ffbf0489d164f96598fc89aa818860a1`:** .NET CI and OSV-Scanner PASS; zizmor FAIL with 132 findings; Unity Mobile Build BLOCKED at secret validation (`UNITY_LICENSE` and `UNITY_EMAIL` absent by presence checks; no values read). These results do not validate the subsequent Defender follow-up commit.
 - **Next gates:** run exact-head CI after the Defender change; pin remaining action references by verified upstream commit; remove checkout credential persistence where unnecessary; design a safe replacement for Appknox's `workflow_run` artifact handoff without weakening source/artifact provenance; inspect DevSkim alert evidence; rerun zizmor and OSV. Unity Editor tests and mobile exports remain blocked until owner configures the required repository secret names.
 - No finding was suppressed, and no main merge, branch deletion, secret change, or deployment was performed.
+
+## Evidence checkpoint — 2026-12-17 (PR #56)
+
+- Unity Editor validation is now green on implementation head `32fa263e937213e29359bb356a3c9b6c85b5ed12`: EditMode 11/11 and PlayMode 1/1 passed; CI and Security also passed on that exact head.
+- The PlayMode regression now explicitly starts Offline Trial in Editor/CI and asserts the expected four-player state and advancing simulation tick. The artifact logs contain no localhost connection error or AudioListener warning.
+- This closes only the Unity Editor test sub-gate. Android ARM64 IL2CPP and iOS Xcode export jobs were skipped because the PR event did not provide the required manual workflow_dispatch inputs. Physical-device, performance, thermal, battery, and independent Unity/mobile specialist checks remain open.
+- Evidence: workflow runs `50084423452`, `50084423450`, `50084423553`; artifact `17131082970` (SHA-256 `d5762c3196848b8b455e95aeecc27631db027603da40be4030cba71858c092d7`). See `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
+- PR #56 remains draft/unmerged. Do not treat Editor CI success as a mobile release gate or merge approval.
+
+## Checkpoint — 2026-12-22 — iOS runner migration (PR #56)
+
+- Identified that the iOS export job still selected `macos-14`, retired by GitHub on 2026-11-02.
+- Updated the iOS job to `macos-15` and explicitly set Buildalon Unity Setup `architecture: arm64`; the pinned action definition supports this input.
+- This is a workflow-source correction only. It is not evidence that the iOS build succeeds.
+- Exact-head CI and manual iOS Xcode export remain pending; signed iOS delivery and device validation remain separate gates.
+- Evidence and scope are recorded in `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
+
+
+## Evidence checkpoint — 2026-12-22 — PR #56 updated head
+
+- Exact head `8eee9b061518466d129d65573677dee52a6d74a3` passed CI run `50946423079` (build/test/repository verification/real protocol smoke and Policy Gate), Unity run `50946423021` (Editor setup, Personal activation, EditMode, PlayMode, non-empty suite verification), and Security run `50946423116` (zizmor and Gitleaks).
+- Android and iOS build jobs were skipped on the PR event; mobile export remains NOT RUN. The iOS workflow source now uses `macos-15` with `arm64`, but that path has not executed.
+- Follow-up source audit corrected the earlier diagnosis: Unity 6000.3 `AssetDatabase.CreateAsset` overwrites an existing asset at the same path, creating a destructive replacement risk. PR #56 confines generated outputs to `Assets/Generated/ArenaStrike` and reuses an existing asset only when type, generated name, and explicit `ArenaStrike.GeneratedAsset.v1` AssetDatabase label all match. Unlabelled lookalikes, foreign files, unexpected texture layouts and path traversal fail closed. EditMode tests cover Material/Texture reuse, stable GUIDs, foreign ScriptableObject preservation, and rejection of an unlabelled same-type Material. Exact-head Unity CI remains required before closing this item.
+- PR #56 remains draft/unmerged. No device, performance, signing, or release readiness is implied by the passing editor checks.
+
+
+- **2026-12-22 Unity follow-up:** CI and Security passed on `3fd642514eb43937354fa66d5aad7cf24dfc4d85`, but Unity EditMode failed to compile because the generated-asset path guard contained an invalid multi-character backslash literal (`CS1012`, `SetupArenaScene.cs:372`). The artifact log was inspected; the literal was corrected on PR #56 in `0293a1f6ebf27949a2174e3d8e455878b1945c79`. A fresh exact-head Unity run is required before closing the issue. Android/iOS exports remain NOT RUN.
+
+
+## Checkpoint — 2026-12-22 — Unity generated-asset regression failure
+
+- Current Unity PR #56 head `5af080727a772abc2ff14b75154aeca49e6d3dae` failed Unity run `51014859481`: EditMode 11/15 passed, four `GeneratedAssetStoreTests` failed; PlayMode was not run. Artifact `17527772553` SHA-256 `650aba1c43446cdf2f58ead6ca1eee0a038748789bcef54d9fa88514958317cd` was inspected.
+- Follow-up code and tests now persist and validate generated-asset ownership labels on the AssetDatabase-loaded main asset, use the generated name as explicit metadata rather than `Object.name`, and verify durable GUID/content instead of in-memory object identity. Foreign asset test uses a native Texture2D fixture.
+- Source/test commits: `570e8e6b`, `d8aba433`, `54bd4354`, `739bbca6`. Exact-head verification for `739bbca6fcbf2a3437c0ad26894ab1fde03f31d7` has not run; this is an unverified candidate fix, not a closed defect.
+- Mobile exports and device/performance testing remain NOT RUN. PR #56 remains unmerged and requires independent review.
