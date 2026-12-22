@@ -36,9 +36,8 @@
 
 1. **Never use `pull_request_target`.** It checks out PR code with write
    secrets. `pull_request` is safe: read-only token, no secrets.
-2. **Never use `ubuntu-latest`.** Pin `ubuntu-24.04`.
-3. **Every `uses:` line must be `@<40-hex-SHA> # vX.Y.Z`.** No tags, no
-   branches, no `@main`. Dependabot rewrites the SHA + comment together.
+2. **Never use `ubuntu-latest` as a runner value.** Pin `ubuntu-24.04` (or a currently supported, explicitly versioned platform runner). Comments that merely mention `ubuntu-latest` are not executable runner configuration.
+3. **Every `uses:` line must use an immutable 40-hex commit SHA.** Add an auditable comment with the upstream release tag (`vX.Y.Z` where published; a shorter tag only when that is the upstream's documented release format). If the upstream action publishes no semantic release, use `# commit-only: <reason>` and record the repository, commit SHA, and verification evidence in `docs/INTEGRATIONS.md`. Never use mutable tags, branches, or `@main`.
 4. **Least-privilege permissions.** Use `contents: read` by default. The only planned write exception is the manual GHCR publish job: `packages: write` is scoped to that job, the workflow is `workflow_dispatch` only, and its `confirmation` input must equal `PUBLISH`. No automatic publication on branch pushes/tags, no `contents: write`, and no `latest` tag. Do not invoke this workflow without explicit maintainer approval.
 5. **No secrets in logs.** Logs go to stdout. Never log a full message,
    a token, or a connection string. The server logs player id + validated
