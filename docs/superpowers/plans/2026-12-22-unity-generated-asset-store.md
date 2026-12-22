@@ -70,3 +70,12 @@
 - .NET build/tests, repository verification, real WebSocket smoke, Policy Gate, zizmor, Gitleaks and OSV all pass on the candidate head.
 - No user-owned asset is overwritten; GUID and contents remain unchanged in rejection tests.
 - Specialist review is recorded against the exact candidate SHA before merge.
+
+
+## Execution update — 2026-12-22
+
+- The first failing Unity artifact on source head `5af080727a772abc2ff14b75154aeca49e6d3dae` recorded 11/15 EditMode passing and four failures. The follow-up source/test candidate on PR #56 head `07ee48106d78e51792bea5d9e31441bb969a8c72` recorded 14/15 passing; PlayMode was not run because EditMode returned non-zero.
+- Artifact `17545804671` (SHA-256 `a70451f91f7ffb2b56aa6ebcb38380439ed4f4b8081eea3421fb59ccc4985976`) isolated the remaining failure to a test-state bug: `factoryCalled` remained true after the expected first factory invocation. The failure did not demonstrate a generator recreation.
+- PR #73 implementation uses separate `OwnershipLabel` and `GeneratedNameLabelPrefix`, validates persisted metadata, migrates known v1 owned assets, and rejects foreign assets. The material test now counts factory invocations and asserts exactly one call.
+- Test correction commit: `04a4d58446d9d4e47ffc541a0eab7bb5497383b4`.
+- Current PR #73 exact-head CI/Unity/Security validation: NOT RUN at the time of this update. No fix is considered closed until the current head passes EditMode, PlayMode, CI and Security.
