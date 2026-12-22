@@ -407,20 +407,44 @@ namespace ArenaStrike.Client.Editor
                 throw new InvalidOperationException("Generated asset factory returned null: " + assetPath);
 
             created.name = generatedName;
+            string createdGuid = string.Empty;
             try
             {
                 AssetDatabase.CreateAsset(created, assetPath);
-                AssetDatabase.SetLabels(created, new[] { OwnershipLabel });
+                createdGuid = AssetDatabase.AssetPathToGUID(assetPath);
+
+                // Set labels on the persisted main asset returned by AssetDatabase,
+                // not the factory instance. Unity may return a different managed
+                // wrapper after serialization/import.
+                UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                T persistedTyped = persisted as T;
+                if (persistedTyped == null)
+                    throw new InvalidOperationException(
+                        "Generated asset could not be reloaded with its expected type: " + assetPath);
+
+                AssetDatabase.SetLabels(persisted, new[] { OwnershipLabel });
+                string[] persistedLabels = AssetDatabase.GetLabels(
+                    AssetDatabase.LoadMainAssetAtPath(assetPath));
+                if (Array.IndexOf(persistedLabels, OwnershipLabel) < 0)
+                    throw new InvalidOperationException(
+                        "Unity did not persist the generated asset ownership label: " + assetPath);
+
+                return persistedTyped;
             }
             catch
             {
-                if (AssetDatabase.LoadMainAssetAtPath(assetPath) == created)
+                string currentGuid = AssetDatabase.AssetPathToGUID(assetPath);
+                if (!string.IsNullOrEmpty(createdGuid) &&
+                    string.Equals(currentGuid, createdGuid, StringComparison.Ordinal))
+                {
                     AssetDatabase.DeleteAsset(assetPath);
-                else
+                }
+                else if (!AssetDatabase.Contains(created))
+                {
                     UnityEngine.Object.DestroyImmediate(created);
+                }
                 throw;
             }
-            return created;
         }
     }
 }
