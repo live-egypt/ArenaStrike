@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Core simulation / rules | deterministic-simulation, tdd-systematic-debugging, verification-before-done | Simulation engineer | Unit/property/invariant tests, replay corpus, per-tick or checkpoint hashes |
 | Server / WebSocket | websocket-protocol-security, tdd-systematic-debugging, verification-before-done | Network engineer | Real Kestrel/WebSocket integration tests, lifecycle/race/limit tests, exact-head CI |
-| Security / supply chain | websocket-protocol-security, verification-before-done | Security engineer | Threat model, scanner logs/findings, dependency/action provenance, independent review |
+| Security / supply chain | ci-supply-chain-security, websocket-protocol-security, verification-before-done | Security engineer | Threat model, scanner logs/findings, dependency/action provenance, independent review |
 | Unity Editor / mobile | unity-mobile-validation, performance-profiling, verification-before-done | Unity mobile engineer | EditMode, PlayMode, Android IL2CPP, iOS export, device evidence separately |
 | Performance | performance-profiling, deterministic-simulation where Core is involved | Performance engineer | Reproducible baseline, percentile metrics, device/runtime/config details |
 | Bots / gameplay | gameplay-ai-qa, deterministic-simulation, tdd-systematic-debugging | Gameplay/AI engineer | Scenario tests, fairness/invariant checks, deterministic seeds and replay |
@@ -53,10 +53,11 @@ Use one writer per mutable file/scene/prefab. Parallelize only non-overlapping w
 |---|---|---|---|
 | deterministic-simulation | ADOPTED (repo instruction) | .NET/Unity test environments for runtime proof | Replay parity on .NET and IL2CPP |
 | websocket-protocol-security | ADOPTED (repo instruction) | Real server and network test runner | Adversarial WebSocket matrix |
+| ci-supply-chain-security | ADOPTED (repo instruction) | GitHub Actions source, zizmor, OSV and artifact tooling | Review workflow trust boundaries and scanner findings |
 | tdd-systematic-debugging | ADOPTED (repo instruction) | Test runner appropriate to changed layer | Reproduce-before-fix audit |
 | verification-before-done | ADOPTED (repo instruction) | GitHub exact-head CI and local/runtime tools | Confirm every report cites evidence |
 | unity-mobile-validation | ADOPTED (repo instruction) | Licensed Unity Editor, Android/iOS toolchains, devices | Resolve license and platform blockers |
 | performance-profiling | ADOPTED (repo instruction) | Profiler and physical target devices | Establish baseline before optimization |
 | gameplay-ai-qa | ADOPTED (repo instruction) | Deterministic test harness and scenario runner | Bot scenario coverage |
 
-No third-party skill pack is vendored or executed by this change. External candidate packs require source/license/security review before adoption.
+No third-party skill pack is vendored or executed by this change. External candidate packs require source, license, maintenance, security, runtime compatibility and tool-permission review before adoption.

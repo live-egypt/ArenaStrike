@@ -23,11 +23,16 @@ The primary location is `.agents/skills/<skill-name>/SKILL.md`. Do not duplicate
 |---|---|
 | `deterministic-simulation` | Core rules, integer math, replay, state hashes, cross-runtime parity |
 | `websocket-protocol-security` | Server ingress, WebSocket framing, lifecycle, limits, abuse resistance |
+| `ci-supply-chain-security` | GitHub Actions, permissions, artifact provenance, dependency/workflow security |
 | `tdd-systematic-debugging` | Reproducing and fixing defects with regression tests |
 | `verification-before-done` | Any task before claiming completion or acceptance |
 | `unity-mobile-validation` | Unity Editor, Android IL2CPP, iOS export, device validation |
 | `performance-profiling` | CPU/GPU/frame time/GC/memory/network/thermal measurement |
 | `gameplay-ai-qa` | Bot behavior, spawn, navigation, combat fairness and balance |
+
+## Evaluation
+
+Use `SKILL_EVALUATION_PLAN.md` before declaring a skill effective. A file existing or parsing is not proof that an agent follows it. Record scenario-level evidence, negative tests, reviewer findings, and tool limitations. Untested skills remain ADOPTED (instruction) only, not TASK_VERIFIED.
 
 ## Important boundaries
 
