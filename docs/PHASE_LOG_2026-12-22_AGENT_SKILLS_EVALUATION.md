@@ -60,3 +60,56 @@ The first structural pass found four inconsistent section headings: verification
 3. Keep workflow fixes in PR #54; do not change scanner behavior or suppress findings in this skills PR.
 4. Execute the scenario plan only with a recorded agent/tool configuration and verifiable artifacts.
 5. Request independent security/CI specialist review before any future workflow security remediation is merged.
+
+
+## Execution workflow and external engineering references — 2026-12-22
+
+### Repository preflight refresh
+
+- Main: `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- Task branch: `docs/agent-skills-system-20261222`; before this workflow addition it was three commits ahead and zero behind main at `d1dc426c1d67069e4682441fa78596004dfc7e5f`.
+- PR #72: open, draft, unmerged. No PR reviews or inline review threads were recorded at the preflight snapshot.
+- Open PR inventory confirms active ownership conflicts remain, including PR #54 (CI/security workflows), PR #55 (roadmap and AI usage log), and PR #56 (Unity validation workflow). Do not modify their owned paths from this branch.
+- Latest exact-head results on `d1dc426c1d67069e4682441fa78596004dfc7e5f`: CI/Policy Gate PASS (run 51014002929); Microsoft Defender PASS (51014002835); OSSAR, DevSkim, MobSF, PSScriptAnalyzer, Bandit, Codacy, Bearer, Hadolint and Anchore SBOM PASS; Gitleaks PASS (51014002837); zizmor FAIL (51014002837); OSV-Scanner FAIL before scan startup due to deprecated upload-artifact v3 (51014003638). These results do not transfer to later commits.
+
+### Changes in this phase
+
+- Added `docs/AGENT_EXECUTION_WORKFLOW.md` with Mermaid end-to-end delivery, engineering-lane gates, PR dependency/convergence flow, reviewer independence rules, stop conditions and external reference sources.
+- Linked the execution workflow from `.agents/README.md`.
+- Kept all work documentation-only. No runtime source, CI workflow, dependency, secret, service, infrastructure, roadmap, ADR, security policy or AI usage log file was modified.
+- Commits: workflow document `90d9c02183c7de454207489689db14f7e1e84aac`; README link `2a7ffcc8888c8d78c6cfc80772ffbe23d93c3456`.
+
+### External reference review
+
+Primary references consulted:
+- Agent Skills structure and frontmatter: Microsoft Agent Skills documentation and Open-Dot-Agents specification.
+- WebSocket handshake/origin/input/DoS controls: OWASP WebSocket Security Cheat Sheet.
+- Secure lifecycle and evidence: NIST SP 800-218 SSDF v1.1.
+- Branch protection and independent review requirements: GitHub protected branches and rulesets documentation.
+- Workflow supply-chain risks: GitHub Actions secure-use reference and zizmor audit documentation.
+- Unity test separation: Unity 6000.3 Test Framework EditMode/PlayMode documentation.
+
+These sources inform the workflow and checklists; they are not evidence of a human specialist review. No external human specialist has reviewed or approved PR #72 at this point.
+
+### Validation for this phase
+
+| Check | Status | Evidence / limitation |
+|---|---|---|
+| Repository/PR/branch preflight | PASS | GitHub repository, branch, PR #72, open PR search, comments, reviews, threads and compare APIs |
+| Main / branch ancestry before edits | PASS | Main SHA above; PR branch 3 ahead / 0 behind at prior head |
+| Existing workflow and skill docs read | PASS | AGENTS.md, DECISIONS.md, ROADMAP, RUNBOOK, SECURITY, AI_COLLABORATION and .agents registry/plan |
+| Mermaid workflow and review gates authored | PASS | `docs/AGENT_EXECUTION_WORKFLOW.md` |
+| README discoverability link | PASS | `.agents/README.md` updated |
+| Exact-head read-back for new workflow | PASS | GitHub fetch returned the new document and blob SHA `e3d35da59e8af2281ff670298eb38af34013bc7c` |
+| CI for commits after `d1dc426` | PENDING | Must retrieve Actions runs for the final branch SHA after this phase-log update |
+| Independent specialist review | NOT RUN | No qualified human review record |
+| Scenario evaluation | NOT RUN | All 13 skill scenarios remain unexecuted |
+| Merge / branch cleanup | NOT RUN | Requires review, exact-head gates, dependency resolution and human approval |
+
+### Risks and next actions
+
+1. Re-fetch the exact branch head and run all relevant checks for that SHA; do not reuse the earlier `d1dc426` statuses as current-head evidence.
+2. Keep workflow remediation in PR #54 and roadmap/AI usage log changes in PR #55 until ownership is resolved.
+3. Build the complete PR dependency graph and merge sequence from current live data; do not mass-merge or delete branches.
+4. Obtain independent Core, network/security, Unity/mobile and QA/performance reviewers for the corresponding sensitive work.
+5. Execute the 13 skill scenarios with a recorded agent/tool trace and independent scoring; until then the skills remain ADOPTED, not TASK_VERIFIED.
