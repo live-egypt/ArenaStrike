@@ -18,7 +18,7 @@ Use for every task, including documentation-only work, and before any completion
 - Confirm task branch and paths do not overlap open PRs or concurrent work.
 - If a mandatory check cannot be performed, stop before writing and explain the blocker.
 
-## Verification protocol
+## Workflow and verification protocol
 
 1. State acceptance criteria before implementation.
 2. After editing, read every changed file back from GitHub and inspect the complete diff.
@@ -38,6 +38,10 @@ Use for every task, including documentation-only work, and before any completion
 - No merge, release, production deployment, infrastructure mutation, secret access/rotation, or gate bypass.
 - Do not mark a phase complete while required evidence or independent review is missing.
 
-## Final report format
+## Stop conditions
 
-Include repository, branch, base/head SHA, PR URL, changed files, commit, CI run IDs/URLs, status per check, known failures/blockers, unresolved risks, human approval still required, and next action.
+Stop and report BLOCKED when a mandatory baseline or permission check is unavailable, a required file overlaps another open PR, the current head changes unexpectedly, exact-head CI evidence cannot be retrieved, or an independent approval is required but absent. Do not proceed by guessing or by substituting stale evidence.
+
+## Required evidence and final report format
+
+Include repository, branch, base/head SHA, PR URL, changed files, commit, CI run IDs/URLs, status per check, known failures/blockers, unresolved risks, human approval still required, and next action. Cite only checks actually executed against the reported SHA.

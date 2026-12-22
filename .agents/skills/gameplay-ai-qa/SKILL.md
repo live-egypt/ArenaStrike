@@ -46,3 +46,7 @@ For each behavior, define:
 ## Required evidence
 
 Record exact SHA, scenario IDs, seeds, tick count, invariant counts, test command/results, replay artifacts and playtest methodology. Request gameplay/simulation specialist review for changes affecting competitive fairness.
+
+## Stop conditions
+
+Stop and mark BLOCKED if the scenario cannot be reproduced, map/collision assumptions are missing, an authoritative invariant conflicts with the requested bot behavior, or an open PR owns the affected Core/Server/Unity paths. Do not tune around or bypass collision, spawn, cooldown, ammo, or server-authority rules.

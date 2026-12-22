@@ -41,13 +41,17 @@ The exact-head workflow runs for 4e290aeca161b6ac1122db00ccd6d547c2200de9 comple
 | Main and PR baseline | PASS | GitHub repository/PR API; main SHA above |
 | Open PR overlap check | PASS | PR #41, #54, #55 and #72 changed paths inspected |
 | New skill/evaluation content authored | PASS | Four `.agents/` paths plus this phase log |
-| Exact-head read-back | PENDING | Must be performed after commit |
-| Static Markdown/frontmatter validation | NOT RUN | No local repository checkout or linter invoked |
+| Exact-head read-back | PASS | Five changed files read back from GitHub after commit; full diff compared against main |
+| Static Markdown/frontmatter structure | PASS | Eight skill files checked for frontmatter, matching names, descriptions, trigger, constraints, workflow, evidence and stop-condition sections after correcting four missing headings |
 | Scenario execution | NOT RUN | Evaluation plan defines scenarios; none are claimed executed |
-| Exact-head CI after this commit | PENDING | Must retrieve runs for the new head SHA |
+| Exact-head CI after this commit | PENDING | New head CI runs started; retrieve final jobs and logs before reporting status |
 | Independent security specialist review | NOT RUN | No qualified human review record |
 | AI usage log update | BLOCKED | File overlaps PR #54 and #55 |
 | Merge | NOT RUN | PR remains draft; human approval required |
+
+## Validation correction
+
+The first structural pass found four inconsistent section headings: verification-before-done, unity-mobile-validation, performance-profiling and gameplay-ai-qa. The underlying guidance existed in part, but the standard section contract was not explicit. Those four skill files were normalized before the final read-back; the follow-up structural pass is recorded separately against the final head SHA.
 
 ## Risks and next actions
 

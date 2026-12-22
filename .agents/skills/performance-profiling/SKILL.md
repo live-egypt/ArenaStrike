@@ -40,3 +40,7 @@ A performance change passes only when:
 ## Required evidence
 
 Store workload definition, raw measurements, summary percentiles, device/runtime metadata, commit SHA, comparison method and test artifacts. If physical hardware or profiling tooling is unavailable, mark device performance NOT RUN or BLOCKED; do not substitute a guessed FPS target.
+
+## Stop conditions
+
+Stop and mark BLOCKED when no reproducible baseline or target workload exists, required profiling hardware/tooling is unavailable, a proposed optimization changes deterministic behavior, or the change would add an architectural dependency without an approved ADR. Do not claim an improvement from unrepeatable or average-only measurements.

@@ -18,7 +18,7 @@ Use for Unity project settings, scripts, scenes, prefabs, packages, input, UI, a
 - Do not add Unity packages, editor extensions, render pipelines, or plugins without compatibility/license/security review and ADR when architectural.
 - Preserve asset GUIDs and commit required `.meta` files. Never hand-invent GUIDs or ignore missing metadata.
 
-## Validation stages (report separately)
+## Workflow and validation stages
 
 1. Project/package manifest and editor-version consistency.
 2. Editor initialization and compilation.
