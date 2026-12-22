@@ -58,3 +58,12 @@ Reject malformed JSON envelopes and prevent nested or duplicate properties from 
 ## Next step
 
 Run CI on the current PR #57 head, inspect the exact job logs, then run focused fuzz/property tests before requesting protocol/security specialist review.
+
+
+## Follow-up — snapshot half-open bounds — 2026-12-22
+
+- Review evidence also confirmed snapshot validators accepted coordinates equal to `ArenaWidthCm` / `ArenaHeightCm`, while simulation positions are clamped to the half-open range `[0, width)` × `[0, height)`.
+- Updated player and projectile snapshot validation to reject `x >= ArenaWidthCm` and `y >= ArenaHeightCm`.
+- Added tests proving `width - 1` / `height - 1` are accepted and exact width/height edges are rejected for both players and projectiles.
+- Test commit `cbb742e03f306adf716572467d511610f674e538`; source commit `b9c1f17c8b0b6cc3079f88a434bc73fcada1fa1a`.
+- Exact-head CI and NUnit: NOT RUN. Local .NET SDK unavailable. Fuzzing and human specialist review remain open.
