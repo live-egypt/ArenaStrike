@@ -39,3 +39,10 @@ The lifecycle test helper synchronously called `ReadToEnd()` on stdout and stder
 - [ ] Child process output is drained concurrently and timeout reliably terminates the process tree.
 - [ ] PR #13 shared test host overlap is reconciled.
 - [ ] Independent server/networking specialist review and human approval are recorded.
+
+
+## Exact-head CI checkpoint — 2026-12-22
+
+- PR #44 source head `9a6c02eb55230273ea6f205e5dc0b33eb15489d9` CI run `51064502471` PASS: build succeeded, NUnit 46/46 passed, repository verification PASS, asset catalog PASS, and real server/WebSocket smoke PASS. Policy Gate PASS.
+- Gitleaks PASS; zizmor FAIL with inherited unpinned-action findings. OSV-Scanner failed before scan startup because the inherited workflow uses deprecated `actions/upload-artifact` v3. These are base-workflow blockers, not a failure in the test helper change.
+- Exact-head source tests validate the updated test harness; PR #44 still overlaps PR #13 and must reuse its shared ServerTestHost before merge.
