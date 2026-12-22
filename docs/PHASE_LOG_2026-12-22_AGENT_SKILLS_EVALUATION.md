@@ -123,3 +123,22 @@ These sources inform the workflow and checklists; they are not evidence of a hum
 - FAIL before scanner startup — OSV run `51013774652`: GitHub rejected the deprecated actions/upload-artifact v3 dependency commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`; no dependency analysis occurred.
 - Other independent scanners completed successfully on this exact head: Defender, OSSAR, DevSkim, MobSF, Codacy, Bandit, Bearer, Hadolint, PSScriptAnalyzer and Anchore Syft. Their results do not override Security or OSV failures.
 - The PR has 13 changed paths total (11 under `.agents/`, two phase logs), and eight skills. No skills scenario has been run; none is TASK_VERIFIED. Keep the PR draft until the inherited workflow failures are resolved on an integrated base and an independent reviewer approves it.
+
+
+## Live backlog and agent availability snapshot — 2026-12-22
+
+- Repository-scoped search returned **41 open PRs**; branch search returned **55 branches** including `main`. These are live counts at this snapshot, not the older 44-PR/52-branch inventory in PR #55.
+- Changed-file ownership was inspected for 19 active PRs across CI/security, Core, Server, Unity and documentation, plus closed PR #14 (excluded from active conflicts).
+- Confirmed overlap clusters: CI workflows (#54/#56/#17); `docs/AI_USAGE_LOG.md` (#54/#55/#56/#39/#44/#17/#48/#46/#47/#53); `docs/IMPROVEMENT_ROADMAP.md` (#54/#55/#56/#39/#13/#17/#52/#53); `docs/DECISIONS.md` (#56/#17/#48/#52); `GameConfig.cs` (#39/#12/#17); `Simulation.cs` (#39/#47/#53); `ConnectionManager.cs` (#44/#13); `GameHost.cs` (#17/#46/#52); and `Wire.cs` (#17/#57).
+- Explicit stack relationships found in PR descriptions: #52 depends on #46, #53 depends on #47, and #56 is based on #54. PR #72 does not overlap the inspected runtime/workflow/doc ownership paths.
+- CodeAgent capability check: no online sessions and no linked agent provider were available. Only managed, wallet-billed agents were listed; no paid agent/review was started. The review action is therefore NOT RUN, not an implied approval.
+- PR #72 has no submitted reviews or inline review threads. A repository inventory/convergence comment was added to its discussion (comment ID 7944157450).
+- Current branch head at this log update: `2072c8267620770fe3831e28defaa1be2487289f`. Actions queries for this head returned no push or pull_request workflow runs; CommitCheck success alone is insufficient. CI for the current head remains NOT RUN.
+
+### Updated convergence disposition
+
+1. Do not bulk-merge or delete branches.
+2. Coordinate #54 and its dependent #56; require exact-head workflow CI and independent security review.
+3. Resolve Core and Server overlaps as combined, reviewed candidates; respect #46→#52 and #47→#53 stacks.
+4. Reconcile shared documentation only after source ownership is resolved.
+5. Recompute open PRs, branches, diffs, reviews and exact-head CI after each merge. No merge or branch deletion is performed by this phase.
