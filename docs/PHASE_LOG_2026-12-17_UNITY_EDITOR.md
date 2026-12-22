@@ -116,3 +116,15 @@ Keep PR #56 open. Run Android and iOS jobs explicitly only after checking workfl
 - [ ] Scene generator idempotency repair and regression test.
 - [ ] Physical-device validation and independent Unity/mobile specialist review.
 - [ ] Human review and merge approval.
+
+
+## Evidence checkpoint — 2026-12-22 — generated asset regression compile failure and correction
+
+- Exact tested head: `3fd642514eb43937354fa66d5aad7cf24dfc4d85`.
+- CI run `51013605662`: PASS (Policy Gate and build-test-verify-smoke).
+- Security run `51013605842`: PASS (zizmor and Gitleaks).
+- Unity run `51013605652`: FAIL. Unity Editor and Personal activation completed, but EditMode aborted with compiler error `CS1012` at `Assets/Editor/SetupArenaScene.cs:372`: an invalid multi-character C# char literal was used while checking a backslash path separator. The test-result validation then failed because no NUnit XML was produced; PlayMode was skipped. This is a source defect introduced by the generated-asset path guard, not a licensing or installation problem.
+- Artifact `17528365898` (SHA-256 `a7b950e8b6caf911a84bf7598c95b5c5ca981466a6ca4f2cbb93ea29fd1c9458`) was downloaded and inspected; the EditMode log identifies the compiler error.
+- Corrected the C# character literal on the PR branch in commit `0293a1f6ebf27949a2174e3d8e455878b1945c79`. No test was disabled or assertion weakened.
+- Exact-head rerun after this correction: PENDING. Do not mark the new asset tests PASS until EditMode and PlayMode complete and the XML results are inspected.
+- Android APK and iOS Xcode export remain NOT RUN; both were skipped in run `51013605652` because no manual build input was enabled.
