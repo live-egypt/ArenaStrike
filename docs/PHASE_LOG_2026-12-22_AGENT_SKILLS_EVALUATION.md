@@ -113,3 +113,13 @@ These sources inform the workflow and checklists; they are not evidence of a hum
 3. Build the complete PR dependency graph and merge sequence from current live data; do not mass-merge or delete branches.
 4. Obtain independent Core, network/security, Unity/mobile and QA/performance reviewers for the corresponding sensitive work.
 5. Execute the 13 skill scenarios with a recorded agent/tool trace and independent scoring; until then the skills remain ADOPTED, not TASK_VERIFIED.
+
+
+## Exact-head scan checkpoint — 2026-12-22
+
+- Tested PR head: `2eaaf23326bb3479e1fed2ab96bbb251ad4fb3cb`.
+- PASS — CI run `51013774099` (build/test/verification and Policy Gate).
+- FAIL — Security run `51013774055`: Gitleaks PASS; zizmor FAIL. The scan reported 149 findings (29 medium, 32 high, 88 suppressed, 29 unsafe fixes), including unpinned action references and checkout credential persistence in existing repository workflows. These findings are inherited from the workflow set on the base branch; this documentation-only PR does not change workflows. They are owned by CI/security remediation PR #54 and must not be suppressed here.
+- FAIL before scanner startup — OSV run `51013774652`: GitHub rejected the deprecated actions/upload-artifact v3 dependency commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`; no dependency analysis occurred.
+- Other independent scanners completed successfully on this exact head: Defender, OSSAR, DevSkim, MobSF, Codacy, Bandit, Bearer, Hadolint, PSScriptAnalyzer and Anchore Syft. Their results do not override Security or OSV failures.
+- The PR has 13 changed paths total (11 under `.agents/`, two phase logs), and eight skills. No skills scenario has been run; none is TASK_VERIFIED. Keep the PR draft until the inherited workflow failures are resolved on an integrated base and an independent reviewer approves it.
