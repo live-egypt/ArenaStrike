@@ -432,3 +432,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Server lifecycle test harness — process timeout correction — 2026-12-22
+
+- PR #44 source review found `RunOrThrow` synchronously drained stdout and stderr before calling `WaitForExit(timeout)`. This can deadlock when one redirected pipe fills, and the timeout does not bound the time spent in the reads.
+- Updated the helper to drain both streams concurrently with `ReadToEndAsync`, enforce the timeout before waiting for output completion, kill the child process tree on timeout, and include both streams in failure diagnostics.
+- Candidate commit: `f5a9d2c` on PR #44 branch. Exact-head CI NOT RUN; local dotnet SDK unavailable. The PR remains stacked/overlapping with PR #13 server integration test infrastructure and needs reconciliation before merge.
