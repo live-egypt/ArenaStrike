@@ -46,7 +46,7 @@ jobs:
 
       - name: 42Crunch REST API Static Security Testing
         if: steps.config.outputs.enabled == 'true'
-        uses: 42Crunch/api-security-audit-action@fc01ea7a89e6268875868f9d89598af7a9899ae0
+        uses: 42Crunch/api-security-audit-action@fc01ea7a89e6268875868f9d89598af7a9899ae0 # commit-only: package.json version is 0.0.0
         with:
           api-token: ${{ secrets.API_TOKEN }}
           min-score: 75
