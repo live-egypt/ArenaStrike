@@ -135,3 +135,21 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - The trailing comment is audit metadata: use the upstream release tag where one exists; accept a major-only tag only when that is the upstream's documented reference format.
 - If the upstream action has no published semantic release, use `# commit-only: <reason>` and record the exact action repository, SHA, inspected upstream metadata, and reason here. This exception does not permit a mutable ref or an unverified action source.
 - If the upstream repository/commit cannot be verified or is inaccessible, the action is BLOCKED and must not be treated as an admitted or functioning scanner. Prefer removing an unusable optional workflow from the active workflow directory until the source can be verified.
+
+
+### 2026-12-22 action reference evidence
+
+| Workflow action | Immutable SHA | Audit comment | Evidence / disposition |
+|---|---|---|---|
+| APIsec scan | `025432089674a28ba8fb55f8ab06c10215e772ea` | `commit-only: action.yml has no upstream version field` | Inspected upstream `action.yml` at the pinned commit; no version field. No package.json at that commit. Commit-only marker is metadata, not a release claim. |
+| Appknox | `b7d2bfb2321d5544e97bffcba48557234ab953a4` | `v1.1.2` | Upstream commit title is `Version: 1.1.2`; [pinned commit](https://github.com/appknox/appknox-github-action/commit/b7d2bfb2321d5544e97bffcba48557234ab953a4). |
+| Bearer | `828eeb928ce2f4a7ca5ed57fb8b59508cb8c79bc` | `v2` | Upstream README documents `bearer/bearer-action@v2`; this project preserves the immutable commit pin and records the upstream's major-only reference format. |
+| Codacy | `d840f886c4bd4edc059706d09c6a1586111c540b` | `v1.1.0` | Upstream commit is pinned; a Dependabot update record identifies this prior action release as 1.1.0 before moving to 4.4.7. [Upstream action](https://github.com/codacy/codacy-analysis-cli-action/commit/d840f886c4bd4edc059706d09c6a1586111c540b). |
+| 42Crunch | `fc01ea7a89e6268875868f9d89598af7a9899ae0` | `commit-only: package.json version is 0.0.0` | Inspected upstream `package.json` at the pinned commit; package metadata reports version 0.0.0. Action definition is `action.yaml`. No semver version is asserted. |
+| Hadolint | `f988afea3da57ee48710a9795b6bb677cc901183` | `v2.1.0` | Upstream pin is documented as v2.1.0 in the [upstream action history](https://github.com/hadolint/hadolint-action/commit/f988afea3da57ee48710a9795b6bb677cc901183). |
+
+### EthicalCheck disposition — 2026-12-22
+
+- The workflow referenced `apisec-inc/ethicalcheck-action@005fac321dd843682b1af6b72f30caaf9952c641`.
+- The connected GitHub source lookup returned 404 for both the pinned commit and root `action.yml`; therefore the action source and its release identity could not be independently verified from the authorized repository context.
+- Removed `.github/workflows/ethicalcheck.yml` from active workflow discovery. This is **BLOCKED / NOT ADMITTED**, not a successful scan and not a finding-clearing action. Re-admit only after the vendor provides accessible source, immutable release evidence, license and data-flow review, and an approved secret/target policy.
