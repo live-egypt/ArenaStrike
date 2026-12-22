@@ -528,3 +528,11 @@ The immutable references were checked against the upstream Git reference/tag API
 - This is a workflow-source correction only. It is not evidence that the iOS build succeeds.
 - Exact-head CI and manual iOS Xcode export remain pending; signed iOS delivery and device validation remain separate gates.
 - Evidence and scope are recorded in `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
+
+
+## Evidence checkpoint — 2026-12-22 — PR #56 updated head
+
+- Exact head `8eee9b061518466d129d65573677dee52a6d74a3` passed CI run `50946423079` (build/test/repository verification/real protocol smoke and Policy Gate), Unity run `50946423021` (Editor setup, Personal activation, EditMode, PlayMode, non-empty suite verification), and Security run `50946423116` (zizmor and Gitleaks).
+- Android and iOS build jobs were skipped on the PR event; mobile export remains NOT RUN. The iOS workflow source now uses `macos-15` with `arm64`, but that path has not executed.
+- Follow-up source audit found a repeat-run collision risk in `SetupArenaScene`: `_assetCounter` resets while generated asset paths are fixed and existing assets are not handled. Track an idempotency repair plus Editor regression test before accepting scene generation as repeatable.
+- PR #56 remains draft/unmerged. No device, performance, signing, or release readiness is implied by the passing editor checks.
