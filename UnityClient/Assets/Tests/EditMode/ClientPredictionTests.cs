@@ -94,6 +94,8 @@ namespace ArenaStrike.Client.Tests
             CollectionAssert.Contains(
                 AssetDatabase.GetLabels(savedAsset), GeneratedAssetStore.OwnershipLabel,
                 "Ownership must be attached to the persisted asset, not only the factory instance.");
+            CollectionAssert.Contains(AssetDatabase.GetLabels(savedAsset), generatedName);
+            CollectionAssert.Contains(AssetDatabase.GetLabels(savedAsset), generatedName);
 
             Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
