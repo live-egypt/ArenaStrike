@@ -61,3 +61,12 @@ PR #54's updated Unity workflow successfully activated Unity Personal but failed
 ## Next step
 
 Open a Draft integration PR against main to trigger fresh CI on this exact branch, inspect all logs/artifacts, then resolve remaining scanner and platform build blockers before requesting specialist review.
+
+
+## Exact-head checkpoint — 2026-12-22 — PR #75
+
+- Integration head `2da13a11e52060dff37d31a69faea3232676b28a` CI run `51066202588` PASS: .NET build, NUnit 44/44, repository verification, asset catalog and real Kestrel/WebSocket smoke; Policy Gate PASS.
+- Security run `51066202869` PASS (zizmor + Gitleaks). OSV run `51066203226` PASS. OSSAR `51066202750`, Anchore Syft `51066202800`, Defender `51066203012`, DevSkim `51066202640`, Bearer `51066202804`, Hadolint `51066202623`, PSScriptAnalyzer `51066202630`: PASS.
+- Codacy run `51066202586` FAIL: analyzers report no configured rules for pmd-legacy/ESLint and the CLI throws `MalformedInputException` while reading SARIF. No valid Codacy result was produced; do not treat as PASS or suppress it.
+- Unity run `51066202634` is still IN PROGRESS at checkpoint time. Editor installation is running; activation, EditMode and PlayMode have not yet completed. Android/iOS jobs are not included in PR-triggered validation and remain NOT RUN.
+- CODEOWNERS contains only `@live-egypt`; independent human CODEOWNERS review is unavailable until a second qualified owner is added. PR #75 remains Draft.
