@@ -1,5 +1,8 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
+using ArenaStrike.Client.Editor;
 using ArenaStrike.Core;
+using UnityEditor;
+using UnityEngine;
 using NUnit.Framework;
 
 namespace ArenaStrike.Client.Tests
@@ -46,5 +49,83 @@ namespace ArenaStrike.Client.Tests
             Assert.AreEqual(direct.Players[dIdx].Y, prediction.Predicted.Players[pIdx].Y);
         }
     }
+    }
+
+
+    public class GeneratedAssetStoreTests
+    {
+        private const string TestFolder = GeneratedAssetStore.RootFolder + "/__Tests";
+
+        [SetUp]
+        public void SetUp()
+        {
+            GeneratedAssetStore.EnsureFolder();
+            if (AssetDatabase.IsValidFolder(TestFolder))
+                AssetDatabase.DeleteAsset(TestFolder);
+            string folderGuid = AssetDatabase.CreateFolder(GeneratedAssetStore.RootFolder, "__Tests");
+            Assert.IsNotEmpty(folderGuid);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (AssetDatabase.IsValidFolder(TestFolder))
+                AssetDatabase.DeleteAsset(TestFolder);
+        }
+
+        [Test]
+        public void GetOrCreateAsset_ReusesOwnedMaterial_AndPreservesGuid()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Assert.IsNotNull(shader, "The test requires a built-in or URP Lit shader.");
+
+            const string path = TestFolder + "/Reused.mat";
+            const string generatedName = "ArenaStrike_Generated_TestMaterial";
+            bool factoryCalled = false;
+            Material original = GeneratedAssetStore.GetOrCreateAsset<Material>(
+                path, generatedName, () =>
+                {
+                    factoryCalled = true;
+                    return new Material(shader);
+                });
+            original.color = Color.red;
+            EditorUtility.SetDirty(original);
+            AssetDatabase.SaveAssets();
+            string originalGuid = AssetDatabase.AssetPathToGUID(path);
+
+            Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
+                path, generatedName, () =>
+                {
+                    factoryCalled = true;
+                    return new Material(shader);
+                });
+
+            Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
+            Assert.AreSame(original, reused);
+            Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+            Assert.AreEqual(Color.red, reused.color);
+        }
+
+        [Test]
+        public void GetOrCreateAsset_RefusesForeignAsset_AndPreservesItsContents()
+        {
+            const string path = TestFolder + "/Foreign.asset";
+            ScriptableObject foreign = ScriptableObject.CreateInstance<ScriptableObject>();
+            foreign.name = "UserOwnedAsset";
+            AssetDatabase.CreateAsset(foreign, path);
+            AssetDatabase.SaveAssets();
+            string originalGuid = AssetDatabase.AssetPathToGUID(path);
+
+            Assert.Throws<System.InvalidOperationException>(() =>
+                GeneratedAssetStore.GetOrCreateAsset<Material>(
+                    path, "ArenaStrike_Generated_Replacement", () => null));
+
+            ScriptableObject preserved = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            Assert.AreSame(foreign, preserved);
+            Assert.AreEqual("UserOwnedAsset", preserved.name);
+            Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+        }
+    }
+
 }
 #endif
