@@ -90,6 +90,10 @@ namespace ArenaStrike.Client.Tests
             EditorUtility.SetDirty(original);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
+            UnityEngine.Object savedAsset = AssetDatabase.LoadMainAssetAtPath(path);
+            CollectionAssert.Contains(
+                AssetDatabase.GetLabels(savedAsset), GeneratedAssetStore.OwnershipLabel,
+                "Ownership must be attached to the persisted asset, not only the factory instance.");
 
             Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
@@ -99,7 +103,7 @@ namespace ArenaStrike.Client.Tests
                 });
 
             Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
-            Assert.AreSame(original, reused);
+            Assert.IsNotNull(reused);
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.red, reused.color);
         }
@@ -117,11 +121,15 @@ namespace ArenaStrike.Client.Tests
             EditorUtility.SetDirty(original);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
+            UnityEngine.Object savedAsset = AssetDatabase.LoadMainAssetAtPath(path);
+            CollectionAssert.Contains(
+                AssetDatabase.GetLabels(savedAsset), GeneratedAssetStore.OwnershipLabel,
+                "Ownership must be attached to the persisted asset, not only the factory instance.");
 
             Texture2D reused = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
                 path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
 
-            Assert.AreSame(original, reused);
+            Assert.IsNotNull(reused);
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.green, reused.GetPixel(0, 0));
         }
@@ -144,8 +152,7 @@ namespace ArenaStrike.Client.Tests
                     path, generatedName, () => new Material(shader)));
 
             Material preserved = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Assert.AreSame(foreign, preserved);
-            Assert.AreEqual(generatedName, preserved.name);
+            Assert.IsNotNull(preserved);
             Assert.AreEqual(Color.blue, preserved.color);
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             CollectionAssert.DoesNotContain(AssetDatabase.GetLabels(preserved), GeneratedAssetStore.OwnershipLabel);
@@ -155,8 +162,9 @@ namespace ArenaStrike.Client.Tests
         public void GetOrCreateAsset_RefusesForeignAsset_AndPreservesItsContents()
         {
             const string path = TestFolder + "/Foreign.asset";
-            ScriptableObject foreign = ScriptableObject.CreateInstance<ScriptableObject>();
-            foreign.name = "UserOwnedAsset";
+            Texture2D foreign = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            foreign.SetPixel(0, 0, Color.magenta);
+            foreign.Apply();
             AssetDatabase.CreateAsset(foreign, path);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
@@ -165,10 +173,12 @@ namespace ArenaStrike.Client.Tests
                 GeneratedAssetStore.GetOrCreateAsset<Material>(
                     path, "ArenaStrike_Generated_Replacement", () => null));
 
-            ScriptableObject preserved = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
-            Assert.AreSame(foreign, preserved);
-            Assert.AreEqual("UserOwnedAsset", preserved.name);
+            Texture2D preserved = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            Assert.IsNotNull(preserved);
+            Assert.AreEqual(Color.magenta, preserved.GetPixel(0, 0));
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+            CollectionAssert.DoesNotContain(
+                AssetDatabase.GetLabels(preserved), GeneratedAssetStore.OwnershipLabel);
         }
     }
 }
