@@ -528,3 +528,13 @@ The immutable references were checked against the upstream Git reference/tag API
 - zizmor/Gitleaks and OSV passed on that head; OSSAR, Anchore, DevSkim, Hadolint and Bearer passed. Defender and Codacy were still in progress at checkpoint time.
 - The previous Unity pipeline failed because `UNITY_LICENSE` was absent. PR #54 now contains the Buildalon Personal activation pipeline and the macOS 15 ARM64 iOS runner configuration copied from PR #56. Exact-head validation after that replacement has not appeared yet; do not treat it as passed.
 - EthicalCheck was removed from active workflows because its upstream action source was not independently accessible/verified. No secrets were added or read; PR #54 remains unmerged.
+
+
+## Unity CI and generated asset integration — 2026-12-22
+
+- New integration branch `integration/phase1-2-unity-ci-convergence-20261222` starts from PR #54 head `608235297eb04524fba45f94de20efb37a3f7282`, preserving the repository-wide workflow/security fixes.
+- Ported the Unity asset-store implementation, offline-trial startup test hook, EditMode/PlayMode assembly references, runtime smoke test, and pinned Unity Test Framework package from the validated PR #73 candidate.
+- Source baseline PR #73 head `a02099a9f6842623071e80a3a0ab33fc27378248` passed CI `51061740585`, Security `51061740465`, OSV `51061741166`, and Unity `51061740466`. Unity artifact `17548616498` SHA-256 `94ed97d67ba122dd4b495275f0b4b02817ebb7648d39273361a60cfce0ee5ec7` recorded EditMode 17/17 and PlayMode 1/1 passing.
+- PR #54's newer Unity run `51062867539` activated Unity Personal successfully but failed compilation because the base branch still lacked NUnit/TestRunner and `ArenaStrike.Core.dll` references in test assembly definitions. The integration branch ports the missing references and adds `com.unity.test-framework` 1.4.6 with ADR-017.
+- Exact-head CI/Unity/Security on this new integration branch: NOT RUN yet. The PR #73 source results are evidence for the source baseline, not a substitute for a fresh run on this branch.
+- Android APK and iOS Xcode exports: NOT RUN; physical devices, signing, performance, battery/thermal and independent specialist review remain open. Codacy on PR #54 also failed with a scanner runtime exception; it is not considered a clean security result.
