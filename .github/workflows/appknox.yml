@@ -71,7 +71,7 @@ jobs:
 
       - name: Scan APK with Appknox
         if: steps.config.outputs.enabled == 'true'
-        uses: appknox/appknox-github-action@b7d2bfb2321d5544e97bffcba48557234ab953a4
+        uses: appknox/appknox-github-action@b7d2bfb2321d5544e97bffcba48557234ab953a4 # v1.1.2
         with:
           appknox_access_token: ${{ secrets.APPKNOX_ACCESS_TOKEN }}
           file_path: artifacts/android/ArenaStrike.apk
