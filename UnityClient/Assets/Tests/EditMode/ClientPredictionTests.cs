@@ -49,8 +49,6 @@ namespace ArenaStrike.Client.Tests
             Assert.AreEqual(direct.Players[dIdx].Y, prediction.Predicted.Players[pIdx].Y);
         }
     }
-    }
-
 
     public class GeneratedAssetStoreTests
     {
@@ -126,6 +124,5 @@ namespace ArenaStrike.Client.Tests
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
         }
     }
-
 }
 #endif
