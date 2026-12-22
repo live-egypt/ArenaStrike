@@ -446,3 +446,11 @@ This is a content-production workstream. It does not bypass the current reposito
 
 
 - **Additional PR #57 correction (2026-12-22):** snapshot player/projectile coordinates now use the simulation's half-open arena bounds. Tests cover valid max coordinate (`width-1`, `height-1`) and reject exact upper edges. Source `b9c1f17c`; tests `cbb742e0`. Exact-head CI remains NOT RUN.
+
+
+## PR #57 protocol parser — evidence update — 2026-12-22
+
+- Exact head `9698edbb48381ea717b95ef09b68e926070d8a37` passed CI run `51064575884`: .NET build, NUnit 62/62, repository verifier, asset catalog, real WebSocket smoke and Policy Gate.
+- Security: Gitleaks PASS, zizmor FAIL due inherited workflow pinning findings. OSV failed before scan startup due deprecated upload-artifact v3. Unity failed at legacy license preflight (`UNITY_LICENSE` absent); mobile jobs skipped.
+- Strict JSON parser and snapshot half-open bound tests passed in NUnit. Fuzzing, malformed WebSocket frame tests and independent specialist review remain open.
+- PR #39 MatchReset event type 3 remains incompatible with frozen v1 and must not merge with this PR without a protocol v2 ADR or v1-compatible redesign.
