@@ -128,3 +128,11 @@ Keep PR #56 open. Run Android and iOS jobs explicitly only after checking workfl
 - Corrected the C# character literal on the PR branch in commit `0293a1f6ebf27949a2174e3d8e455878b1945c79`. No test was disabled or assertion weakened.
 - Exact-head rerun after this correction: PENDING. Do not mark the new asset tests PASS until EditMode and PlayMode complete and the XML results are inspected.
 - Android APK and iOS Xcode export remain NOT RUN; both were skipped in run `51013605652` because no manual build input was enabled.
+
+
+## Unity generated asset regression — 2026-12-22
+
+- Inspected Unity run `51059265365` artifact `17545804671` (SHA-256 `a70451f91f7ffb2b56aa6ebcb38380439ed4f4b8081eea3421fb59ccc4985976`): EditMode 14/15 passed; PlayMode did not start because EditMode returned non-zero. The only remaining failure was a test bug: a boolean flag set by the first expected factory invocation was not reset before asserting that the second invocation did not call the factory.
+- Corrected the test on PR #73 by counting factory calls and requiring exactly one. Commit `04a4d58446d9d4e47ffc541a0eab7bb5497383b4`.
+- PR #73 source now uses durable ownership and generated-name labels, migrates legacy owned assets, and refuses unowned assets. This is a candidate correction, not yet validated on the new head.
+- Current-head CI/Unity/Security: NOT RUN. Android/iOS export and physical device tests: NOT RUN.
