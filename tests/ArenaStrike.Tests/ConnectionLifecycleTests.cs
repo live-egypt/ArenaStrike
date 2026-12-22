@@ -190,10 +190,24 @@ namespace ArenaStrike.Tests
             };
             using var p = Process.Start(psi);
             Assert.That(p, Is.Not.Null, $"Failed to start: {fileName} {args}");
-            string stdout = p!.StandardOutput.ReadToEnd();
-            string stderr = p.StandardError.ReadToEnd();
-            Assert.That(p.WaitForExit(timeoutSeconds * 1000), Is.True, $"Timed out: {fileName} {args}");
-            Assert.That(p.ExitCode, Is.Zero, $"Command failed ({p.ExitCode}): {fileName} {args}\n{stdout}\n{stderr}");
+
+            // Drain both pipes concurrently before waiting. Sequential ReadToEnd
+            // can deadlock when the other pipe fills, and a timeout applied after
+            // those reads does not actually bound the child process lifetime.
+            Task<string> stdoutTask = p!.StandardOutput.ReadToEndAsync();
+            Task<string> stderrTask = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(timeoutSeconds * 1000))
+            {
+                try { p.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) { }
+                p.WaitForExit();
+                Task.WaitAll(stdoutTask, stderrTask);
+                Assert.Fail($"Timed out after {timeoutSeconds}s: {fileName} {args}\n{stdoutTask.Result}\n{stderrTask.Result}");
+            }
+
+            Task.WaitAll(stdoutTask, stderrTask);
+            Assert.That(p.ExitCode, Is.Zero,
+                $"Command failed ({p.ExitCode}): {fileName} {args}\n{stdoutTask.Result}\n{stderrTask.Result}");
         }
 
         private static void WaitForHealthReady(TimeSpan timeout)
