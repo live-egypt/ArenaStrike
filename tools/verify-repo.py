@@ -37,7 +37,28 @@ workflow_text = '\n'.join(p.read_text(errors='replace') for p in repository_work
 # Ignore YAML comments when enforcing executable workflow policy. This avoids
 # rejecting documentation that explains why a runner/action is not used.
 workflow_code = '\n'.join(
-    re.sub(r'(^|\s)#.*
+    re.sub(r'(^|\s)#.*$', '', line)
+    for line in workflow_text.splitlines()
+)
+check('pull_request_target' not in workflow_code, 'no pull_request_target in repository workflows')
+check('ubuntu-latest' not in workflow_code, 'repository workflow runners are explicitly versioned')
+uses = []
+for path in repository_workflows:
+    for line_no, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
+        m = re.match(r'^\s*uses:\s*([^\s#]+)(?:\s+#\s*(.*))?\s*$', line)
+        if m:
+            uses.append((path.relative_to(ROOT), line_no, m.group(1), (m.group(2) or '').strip()))
+def has_auditable_version_comment(comment: str) -> bool:
+    # Prefer a full semantic version. Accept shorter upstream tags when that
+    # is the release format actually published by the action maintainer.
+    if re.fullmatch(r'v\d+(?:\.\d+){0,2}', comment):
+        return True
+    # Some upstream actions publish no semantic release; those pins must be
+    # explicitly marked and justified in docs/INTEGRATIONS.md.
+    return comment.startswith('commit-only: ') and len(comment) > len('commit-only: ')
+unpinned = [(p, n, ref, comment) for p, n, ref, comment in uses
+            if not re.search(r'@[0-9a-f]{40}$', ref) or not has_auditable_version_comment(comment)]
+check(not unpinned, 'all repository workflow actions pinned to full SHA with auditable version comments')
 for p, n, ref, comment in unpinned:
     print(f'  -> {p}:{n}: {ref} # {comment}')
 
