@@ -315,14 +315,6 @@ namespace ArenaStrike.Core
 
         // ---------- Small JSON helpers ----------
 
-        /// <summary>
-        /// Strict envelope check: the entire input must be exactly one JSON
-        /// object with optional surrounding whitespace. Rejects leading or
-        /// trailing garbage, a second object, and unbalanced braces, so the
-        /// key-scanning helpers below never accept malformed envelopes.
-        /// Uses bounded recursion (maximum 64 nested containers) and is
-        /// string/escape aware.
-        /// </summary>
         private const int MaxJsonNestingDepth = 64;
 
         /// <summary>
