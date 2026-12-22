@@ -93,8 +93,8 @@ namespace ArenaStrike.Client.Tests
             UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(path);
             CollectionAssert.Contains(AssetDatabase.GetLabels(persisted), GeneratedAssetStore.OwnershipLabel,
                 "The ownership label must survive an AssetDatabase reload.");
-            Assert.AreEqual(generatedName, persisted.name,
-                "The generated name must survive an AssetDatabase reload.");
+            Assert.AreEqual("Reused", persisted.name,
+                "Unity persists the native asset name from the file name, not the factory object's pre-save name.");
 
             Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
@@ -104,6 +104,8 @@ namespace ArenaStrike.Client.Tests
                 });
 
             Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
+            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), "ArenaStrike.GeneratedName.v1." + generatedName,
+                "The requested logical generated name must be stored independently from Unity's native asset name.");
             Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.red, reused.color);
@@ -125,12 +127,14 @@ namespace ArenaStrike.Client.Tests
             UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(path);
             CollectionAssert.Contains(AssetDatabase.GetLabels(persisted), GeneratedAssetStore.OwnershipLabel,
                 "The ownership label must survive an AssetDatabase reload.");
-            Assert.AreEqual(generatedName, persisted.name,
-                "The generated name must survive an AssetDatabase reload.");
+            Assert.AreEqual("Texture", persisted.name,
+                "Unity persists the native asset name from the file name, not the factory object's pre-save name.");
 
             Texture2D reused = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
                 path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
 
+            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), "ArenaStrike.GeneratedName.v1." + generatedName,
+                "The requested logical generated name must be stored independently from Unity's native asset name.");
             Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.green, reused.GetPixel(0, 0));
