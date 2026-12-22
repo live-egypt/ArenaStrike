@@ -291,8 +291,8 @@ namespace ArenaStrike.Core
         {
             if (p.Id <= 0) return false;
             if (alive != 0 && alive != 1) return false;
-            if (p.X < 0 || p.X > GameConfig.ArenaWidthCm) return false;
-            if (p.Y < 0 || p.Y > GameConfig.ArenaHeightCm) return false;
+            if (p.X < 0 || p.X >= GameConfig.ArenaWidthCm) return false;
+            if (p.Y < 0 || p.Y >= GameConfig.ArenaHeightCm) return false;
             if (p.Health < 0 || p.Health > GameConfig.PlayerMaxHealth) return false;
             if (p.Kills < 0 || p.Deaths < 0) return false;
             if (p.Stance < 0 || p.Stance > GameConfig.StanceProne) return false;
@@ -305,8 +305,8 @@ namespace ArenaStrike.Core
         private static bool IsValidSnapshotProjectile(ProjectileState pr)
         {
             if (pr.Id <= 0 || pr.OwnerId <= 0) return false;
-            if (pr.X < 0 || pr.X > GameConfig.ArenaWidthCm) return false;
-            if (pr.Y < 0 || pr.Y > GameConfig.ArenaHeightCm) return false;
+            if (pr.X < 0 || pr.X >= GameConfig.ArenaWidthCm) return false;
+            if (pr.Y < 0 || pr.Y >= GameConfig.ArenaHeightCm) return false;
             int speedCap = GameConfig.ProjectileSpeedCmPerTick * 2;
             if (pr.VelX < -speedCap || pr.VelX > speedCap) return false;
             if (pr.VelY < -speedCap || pr.VelY > speedCap) return false;
