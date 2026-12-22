@@ -519,3 +519,12 @@ The immutable references were checked against the upstream Git reference/tag API
 - `tools/verify-repo.py` previously scoped workflow policy checks to `arenastrike-*.yml`, while the security documentation and zizmor scanner cover the complete workflow directory.
 - Changed the verifier to inspect every top-level `.yml` and `.yaml` workflow for forbidden `pull_request_target`, floating `ubuntu-latest`, and unpinned/non-annotated action references.
 - Candidate commit `12f7516cd094e87a916e717d30b02c2aadf63921` is on PR #54's branch. Fresh CI/security verification is required before acceptance.
+
+
+## Checkpoint — 2026-12-22 — repository-wide workflow verification
+
+- PR #54 head `3a5eab3f19a97a64af2e3fe7a86242bdb70ab842` CI run `51062467089` PASS: .NET build, NUnit 44/44, repository-wide verifier, 35-record asset catalog validation, and live WebSocket smoke tests including duplicate hello, pending-join disconnect cleanup and rate limiting.
+- Repository-wide verifier surfaced actual floating runners in Codacy, DevSkim and Scorecard; all were pinned to `ubuntu-24.04`. YAML comment parsing and version-comment handling were corrected without weakening immutable SHA requirements.
+- zizmor/Gitleaks and OSV passed on that head; OSSAR, Anchore, DevSkim, Hadolint and Bearer passed. Defender and Codacy were still in progress at checkpoint time.
+- The previous Unity pipeline failed because `UNITY_LICENSE` was absent. PR #54 now contains the Buildalon Personal activation pipeline and the macOS 15 ARM64 iOS runner configuration copied from PR #56. Exact-head validation after that replacement has not appeared yet; do not treat it as passed.
+- EthicalCheck was removed from active workflows because its upstream action source was not independently accessible/verified. No secrets were added or read; PR #54 remains unmerged.
