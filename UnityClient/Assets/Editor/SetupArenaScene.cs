@@ -345,7 +345,7 @@ namespace ArenaStrike.Client.Editor
 
     /// <summary>
     /// Owns only assets under its dedicated generated namespace. Existing assets are
-    /// reused only when their type and ownership name match; foreign files are never
+    /// reused only when their type and ownership labels match; foreign files are never
     /// silently replaced by AssetDatabase.CreateAsset.
     /// </summary>
     public static class GeneratedAssetStore
@@ -382,9 +382,8 @@ namespace ArenaStrike.Client.Editor
                 T typed = existing as T;
                 string[] labels = AssetDatabase.GetLabels(existing);
                 bool hasOwnershipLabel = Array.IndexOf(labels, OwnershipLabel) >= 0;
-                if (typed == null ||
-                    !string.Equals(existing.name, generatedName, StringComparison.Ordinal) ||
-                    !hasOwnershipLabel)
+                bool hasGeneratedNameLabel = Array.IndexOf(labels, generatedName) >= 0;
+                if (typed == null || !hasOwnershipLabel || !hasGeneratedNameLabel)
                 {
                     throw new InvalidOperationException(
                         "Refusing to overwrite an asset not owned by ArenaStrike's generator: " + assetPath);
@@ -422,12 +421,13 @@ namespace ArenaStrike.Client.Editor
                     throw new InvalidOperationException(
                         "Generated asset could not be reloaded with its expected type: " + assetPath);
 
-                AssetDatabase.SetLabels(persisted, new[] { OwnershipLabel });
+                AssetDatabase.SetLabels(persisted, new[] { OwnershipLabel, generatedName });
                 string[] persistedLabels = AssetDatabase.GetLabels(
                     AssetDatabase.LoadMainAssetAtPath(assetPath));
-                if (Array.IndexOf(persistedLabels, OwnershipLabel) < 0)
+                if (Array.IndexOf(persistedLabels, OwnershipLabel) < 0 ||
+                    Array.IndexOf(persistedLabels, generatedName) < 0)
                     throw new InvalidOperationException(
-                        "Unity did not persist the generated asset ownership label: " + assetPath);
+                        "Unity did not persist generated asset ownership metadata: " + assetPath);
 
                 return persistedTyped;
             }
