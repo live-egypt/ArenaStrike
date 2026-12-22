@@ -352,6 +352,7 @@ namespace ArenaStrike.Client.Editor
     {
         public const string RootFolder = "Assets/Generated/ArenaStrike";
         public const string OwnershipLabel = "ArenaStrike.GeneratedAsset.v1";
+        public const string GeneratedNameLabelPrefix = "ArenaStrike.GeneratedName.v1.";
 
         public static void EnsureFolder()
         {
@@ -382,12 +383,42 @@ namespace ArenaStrike.Client.Editor
                 T typed = existing as T;
                 string[] labels = AssetDatabase.GetLabels(existing);
                 bool hasOwnershipLabel = Array.IndexOf(labels, OwnershipLabel) >= 0;
-                if (typed == null ||
-                    !string.Equals(existing.name, generatedName, StringComparison.Ordinal) ||
-                    !hasOwnershipLabel)
+                string generatedNameLabel = GeneratedNameLabelPrefix + generatedName;
+                bool hasGeneratedNameLabel = Array.IndexOf(labels, generatedNameLabel) >= 0;
+                bool hasConflictingGeneratedNameLabel = false;
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    if (labels[i].StartsWith(GeneratedNameLabelPrefix, StringComparison.Ordinal) &&
+                        !string.Equals(labels[i], generatedNameLabel, StringComparison.Ordinal))
+                    {
+                        hasConflictingGeneratedNameLabel = true;
+                        break;
+                    }
+                }
+
+                if (typed == null || !hasOwnershipLabel || hasConflictingGeneratedNameLabel)
                 {
                     throw new InvalidOperationException(
                         "Refusing to overwrite an asset not owned by ArenaStrike's generator: " + assetPath);
+                }
+
+                // Assets created by the v1 generator have only OwnershipLabel.
+                // Migrate those known-owned assets once; the file name is Unity's
+                // native asset name and is not the logical generator identity.
+                if (!hasGeneratedNameLabel)
+                {
+                    string[] migratedLabels = new string[labels.Length + 1];
+                    Array.Copy(labels, migratedLabels, labels.Length);
+                    migratedLabels[labels.Length] = generatedNameLabel;
+                    AssetDatabase.SetLabels(existing, migratedLabels);
+                    AssetDatabase.SaveAssets();
+
+                    string[] verifiedLabels = AssetDatabase.GetLabels(existing);
+                    if (Array.IndexOf(verifiedLabels, generatedNameLabel) < 0)
+                    {
+                        throw new InvalidOperationException(
+                            "Could not persist generated-name ownership metadata: " + assetPath);
+                    }
                 }
                 return typed;
             }
@@ -406,21 +437,42 @@ namespace ArenaStrike.Client.Editor
             if (created == null)
                 throw new InvalidOperationException("Generated asset factory returned null: " + assetPath);
 
-            created.name = generatedName;
+            bool assetCreated = false;
             try
             {
                 AssetDatabase.CreateAsset(created, assetPath);
-                AssetDatabase.SetLabels(created, new[] { OwnershipLabel });
+                assetCreated = true;
+
+                // CreateAsset can normalize the native object name to the asset
+                // filename. Store the requested logical name in a durable label.
+                UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                T persistedTyped = persisted as T;
+                if (persistedTyped == null)
+                    throw new InvalidOperationException(
+                        "Created asset could not be reloaded as the requested type: " + assetPath);
+
+                string generatedNameLabel = GeneratedNameLabelPrefix + generatedName;
+                AssetDatabase.SetLabels(persisted, new[] { OwnershipLabel, generatedNameLabel });
+                AssetDatabase.SaveAssets();
+
+                string[] persistedLabels = AssetDatabase.GetLabels(persisted);
+                if (Array.IndexOf(persistedLabels, OwnershipLabel) < 0 ||
+                    Array.IndexOf(persistedLabels, generatedNameLabel) < 0)
+                {
+                    throw new InvalidOperationException(
+                        "Could not persist generated asset ownership metadata: " + assetPath);
+                }
+
+                return persistedTyped;
             }
             catch
             {
-                if (AssetDatabase.LoadMainAssetAtPath(assetPath) == created)
+                if (assetCreated || AssetDatabase.LoadMainAssetAtPath(assetPath) != null)
                     AssetDatabase.DeleteAsset(assetPath);
                 else
                     UnityEngine.Object.DestroyImmediate(created);
                 throw;
             }
-            return created;
         }
     }
 }
