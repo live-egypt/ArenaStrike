@@ -104,7 +104,7 @@ namespace ArenaStrike.Client.Tests
                 });
 
             Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
-            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), "ArenaStrike.GeneratedName.v1." + generatedName,
+            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), GeneratedAssetStore.GeneratedNameLabelPrefix + generatedName,
                 "The requested logical generated name must be stored independently from Unity's native asset name.");
             Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
@@ -133,11 +133,67 @@ namespace ArenaStrike.Client.Tests
             Texture2D reused = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
                 path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
 
-            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), "ArenaStrike.GeneratedName.v1." + generatedName,
+            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), GeneratedAssetStore.GeneratedNameLabelPrefix + generatedName,
                 "The requested logical generated name must be stored independently from Unity's native asset name.");
             Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.green, reused.GetPixel(0, 0));
+        }
+
+        [Test]
+        public void GetOrCreateAsset_MigratesLegacyOwnershipLabel_AndPreservesGuid()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Assert.IsNotNull(shader);
+
+            const string path = TestFolder + "/Legacy.mat";
+            const string generatedName = "ArenaStrike_Generated_LegacyMaterial";
+            Material legacy = new Material(shader) { color = Color.magenta };
+            AssetDatabase.CreateAsset(legacy, path);
+            UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(path);
+            AssetDatabase.SetLabels(persisted, new[] { GeneratedAssetStore.OwnershipLabel });
+            AssetDatabase.SaveAssets();
+            string originalGuid = AssetDatabase.AssetPathToGUID(path);
+
+            Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
+                path, generatedName, () => new Material(shader));
+
+            CollectionAssert.Contains(AssetDatabase.GetLabels(reused), GeneratedAssetStore.OwnershipLabel);
+            CollectionAssert.Contains(AssetDatabase.GetLabels(reused),
+                GeneratedAssetStore.GeneratedNameLabelPrefix + generatedName);
+            Assert.IsTrue(legacy == reused, "Legacy owned assets must be migrated, not recreated.");
+            Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+            Assert.AreEqual(Color.magenta, reused.color);
+        }
+
+        [Test]
+        public void GetOrCreateAsset_RefusesOwnedAssetWithConflictingGeneratedName_AndPreservesItsContents()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Assert.IsNotNull(shader);
+
+            const string path = TestFolder + "/ConflictingName.mat";
+            Material owned = new Material(shader) { color = Color.yellow };
+            AssetDatabase.CreateAsset(owned, path);
+            UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(path);
+            AssetDatabase.SetLabels(persisted, new[]
+            {
+                GeneratedAssetStore.OwnershipLabel,
+                GeneratedAssetStore.GeneratedNameLabelPrefix + "ArenaStrike_Generated_OtherAsset"
+            });
+            AssetDatabase.SaveAssets();
+            string originalGuid = AssetDatabase.AssetPathToGUID(path);
+
+            Assert.Throws<System.InvalidOperationException>(() =>
+                GeneratedAssetStore.GetOrCreateAsset<Material>(
+                    path, "ArenaStrike_Generated_RequestedAsset", () => new Material(shader)));
+
+            Material preserved = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Assert.IsTrue(owned == preserved, "A conflicting owned asset must not be replaced.");
+            Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
+            Assert.AreEqual(Color.yellow, preserved.color);
+            CollectionAssert.Contains(AssetDatabase.GetLabels(preserved),
+                GeneratedAssetStore.GeneratedNameLabelPrefix + "ArenaStrike_Generated_OtherAsset");
         }
 
         [Test]
