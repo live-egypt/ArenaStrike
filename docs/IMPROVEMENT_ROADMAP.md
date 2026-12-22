@@ -539,3 +539,11 @@ The immutable references were checked against the upstream Git reference/tag API
 
 
 - **2026-12-22 Unity follow-up:** CI and Security passed on `3fd642514eb43937354fa66d5aad7cf24dfc4d85`, but Unity EditMode failed to compile because the generated-asset path guard contained an invalid multi-character backslash literal (`CS1012`, `SetupArenaScene.cs:372`). The artifact log was inspected; the literal was corrected on PR #56 in `0293a1f6ebf27949a2174e3d8e455878b1945c79`. A fresh exact-head Unity run is required before closing the issue. Android/iOS exports remain NOT RUN.
+
+
+## Checkpoint — 2026-12-22 — Unity generated-asset regression failure
+
+- Current Unity PR #56 head `5af080727a772abc2ff14b75154aeca49e6d3dae` failed Unity run `51014859481`: EditMode 11/15 passed, four `GeneratedAssetStoreTests` failed; PlayMode was not run. Artifact `17527772553` SHA-256 `650aba1c43446cdf2f58ead6ca1eee0a038748789bcef54d9fa88514958317cd` was inspected.
+- Follow-up code and tests now persist and validate generated-asset ownership labels on the AssetDatabase-loaded main asset, use the generated name as explicit metadata rather than `Object.name`, and verify durable GUID/content instead of in-memory object identity. Foreign asset test uses a native Texture2D fixture.
+- Source/test commits: `570e8e6b`, `d8aba433`, `54bd4354`, `739bbca6`. Exact-head verification for `739bbca6fcbf2a3437c0ad26894ab1fde03f31d7` has not run; this is an unverified candidate fix, not a closed defect.
+- Mobile exports and device/performance testing remain NOT RUN. PR #56 remains unmerged and requires independent review.
