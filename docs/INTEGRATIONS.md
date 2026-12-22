@@ -127,3 +127,11 @@ Do not invoke every provider for every task. Select the smallest provider set th
 
 
 - Appknox is manual-dispatch only. The workflow now requires a Unity run ID and validates repository, `main` branch, exact workflow path, successful conclusion and full commit SHA before downloading the APK. It remains optional and skips scanning when `APPKNOX_ACCESS_TOKEN` is not configured. No Appknox credential was read or changed.
+
+
+## Workflow action pin comment policy — 2026-12-22
+
+- Every GitHub Action reference must remain pinned to a full immutable 40-character commit SHA.
+- The trailing comment is audit metadata: use the upstream release tag where one exists; accept a major-only tag only when that is the upstream's documented reference format.
+- If the upstream action has no published semantic release, use `# commit-only: <reason>` and record the exact action repository, SHA, inspected upstream metadata, and reason here. This exception does not permit a mutable ref or an unverified action source.
+- If the upstream repository/commit cannot be verified or is inaccessible, the action is BLOCKED and must not be treated as an admitted or functioning scanner. Prefer removing an unusable optional workflow from the active workflow directory until the source can be verified.
