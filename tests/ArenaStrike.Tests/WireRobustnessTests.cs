@@ -55,6 +55,30 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void Decode_RejectsMismatchedNestedDelimiters()
+        {
+            const string malformed = "{\\\"v\\\":1,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0,\\\"extra\\\":[{]}}";
+            Assert.That(Wire.TryDecodeInput(malformed, out _), Is.False);
+            Assert.That(Wire.TryGetMessageType(malformed, out _), Is.False);
+        }
+
+        [Test]
+        public void Decode_UsesOnlyRootProperties_AndRejectsDuplicateKeys()
+        {
+            const string shadowed = "{\\\"extra\\\":{\\\"v\\\":1,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0},\\\"v\\\":2,\\\"type\\\":\\\"error\\\"}";
+            const string duplicate = "{\\\"v\\\":1,\\\"v\\\":2,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0}";
+            Assert.That(Wire.TryDecodeInput(shadowed, out _), Is.False);
+            Assert.That(Wire.TryDecodeInput(duplicate, out _), Is.False);
+        }
+
+        [Test]
+        public void Decode_RejectsMalformedUnknownProperties()
+        {
+            const string malformed = "{\\\"v\\\":1,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0,\\\"extra\\\":,}";
+            Assert.That(Wire.TryDecodeInput(malformed, out _), Is.False);
+        }
+
+        [Test]
         public void Decode_DeepNesting_DoesNotThrow_AndValidFieldsStillDecode()
         {
             string deep = new string('[', 40) + new string(']', 40);
