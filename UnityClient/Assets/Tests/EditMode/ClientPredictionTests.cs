@@ -79,11 +79,11 @@ namespace ArenaStrike.Client.Tests
 
             const string path = TestFolder + "/Reused.mat";
             const string generatedName = "ArenaStrike_Generated_TestMaterial";
-            bool factoryCalled = false;
+            int factoryCalls = 0;
             Material original = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
                 {
-                    factoryCalled = true;
+                    factoryCalls++;
                     return new Material(shader);
                 });
             original.color = Color.red;
@@ -95,16 +95,15 @@ namespace ArenaStrike.Client.Tests
                 AssetDatabase.GetLabels(savedAsset), GeneratedAssetStore.OwnershipLabel,
                 "Ownership must be attached to the persisted asset, not only the factory instance.");
             CollectionAssert.Contains(AssetDatabase.GetLabels(savedAsset), generatedName);
-            CollectionAssert.Contains(AssetDatabase.GetLabels(savedAsset), generatedName);
 
             Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
                 {
-                    factoryCalled = true;
+                    factoryCalls++;
                     return new Material(shader);
                 });
 
-            Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
+            Assert.AreEqual(1, factoryCalls, "An owned asset must be reused without invoking the factory again.");
             Assert.IsNotNull(reused);
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.red, reused.color);
