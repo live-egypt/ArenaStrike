@@ -351,6 +351,7 @@ namespace ArenaStrike.Client.Editor
     public static class GeneratedAssetStore
     {
         public const string RootFolder = "Assets/Generated/ArenaStrike";
+        public const string OwnershipLabel = "ArenaStrike.GeneratedAsset.v1";
 
         public static void EnsureFolder()
         {
@@ -379,7 +380,11 @@ namespace ArenaStrike.Client.Editor
             if (existing != null)
             {
                 T typed = existing as T;
-                if (typed == null || !string.Equals(existing.name, generatedName, StringComparison.Ordinal))
+                string[] labels = AssetDatabase.GetLabels(existing);
+                bool hasOwnershipLabel = Array.IndexOf(labels, OwnershipLabel) >= 0;
+                if (typed == null ||
+                    !string.Equals(existing.name, generatedName, StringComparison.Ordinal) ||
+                    !hasOwnershipLabel)
                 {
                     throw new InvalidOperationException(
                         "Refusing to overwrite an asset not owned by ArenaStrike's generator: " + assetPath);
@@ -405,10 +410,14 @@ namespace ArenaStrike.Client.Editor
             try
             {
                 AssetDatabase.CreateAsset(created, assetPath);
+                AssetDatabase.SetLabels(created, new[] { OwnershipLabel });
             }
             catch
             {
-                UnityEngine.Object.DestroyImmediate(created);
+                if (AssetDatabase.LoadMainAssetAtPath(assetPath) == created)
+                    AssetDatabase.DeleteAsset(assetPath);
+                else
+                    UnityEngine.Object.DestroyImmediate(created);
                 throw;
             }
             return created;
