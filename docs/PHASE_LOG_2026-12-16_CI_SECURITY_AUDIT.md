@@ -78,3 +78,14 @@ Human: click merge on this PR, then close #25 and #50 as superseded; add the thr
 - Source commit: `12f7516cd094e87a916e717d30b02c2aadf63921` on PR #54 branch. This does not weaken or suppress `zizmor`; it aligns the static policy gate with the documented repository-wide policy.
 - Exact-head CI, Python execution, YAML validation and Security rerun: NOT RUN at the time of this entry. A passing earlier Security scan on `b8e5c6c...` does not validate this new head.
 - PR #54 remains open; no merge or ruleset bypass.
+
+
+## Evidence checkpoint — 2026-12-22 — repository-wide workflow policy repair
+
+- On PR #54 head `3a5eab3f19a97a64af2e3fe7a86242bdb70ab842`, CI run `51062467089` PASS: .NET Release build, NUnit 44/44, repository verification, asset catalog validation (35 concept records), and real Kestrel/WebSocket smoke tests (health/info, handshake, duplicate hello, disconnect cleanup, snapshots, ping/pong, invalid-name rejection and rate limit).
+- The repository verifier now scans every top-level `.yml` and `.yaml` workflow. It ignores YAML comments for executable runner/trigger checks, accepts verified upstream version tag formats, and accepts explicitly documented commit-only pins where upstream version metadata is absent.
+- The first broad scan exposed actual `ubuntu-latest` runners in `codacy.yml`, `devskim.yml`, and `scorecard.yml`; all three were changed to `ubuntu-24.04`. It also exposed a trailing DevSkim suppression after the version comment in `unity-license.yml`; the parser now evaluates the first comment segment rather than misclassifying the version.
+- Security run `51062467141`: zizmor PASS and Gitleaks PASS. OSV run `51062467498`: PASS. OSSAR `51062467140`, Anchore `51062467119`, DevSkim `51062467123`, Hadolint `51062467115`, and Bearer `51062467300`: PASS. Microsoft Defender and Codacy were still running at the time of this entry.
+- Unity run `51062467084` on the prior workflow head failed because `UNITY_LICENSE=false` while email/password were configured. The Unity workflow was then replaced on PR #54 with the Buildalon Unity Personal activation pipeline already used by PR #56, including `macos-15`/`arm64` for iOS. Current PR #54 head after this change: `103165691675e1d47ea3b9d54a32915de38312a7`; no exact-head workflow run has surfaced yet, so the new activation path is NOT RUN / unverified on PR #54.
+- Removed the optional EthicalCheck workflow because its pinned action repository/commit could not be independently verified in the connected GitHub context. This is BLOCKED / NOT ADMITTED, not a successful scan.
+- PR #54 remains open and unmerged. No secrets were added/read, no ruleset bypass, no deployment.
