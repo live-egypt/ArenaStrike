@@ -90,6 +90,11 @@ namespace ArenaStrike.Client.Tests
             EditorUtility.SetDirty(original);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
+            UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(path);
+            CollectionAssert.Contains(AssetDatabase.GetLabels(persisted), GeneratedAssetStore.OwnershipLabel,
+                "The ownership label must survive an AssetDatabase reload.");
+            Assert.AreEqual(generatedName, persisted.name,
+                "The generated name must survive an AssetDatabase reload.");
 
             Material reused = GeneratedAssetStore.GetOrCreateAsset<Material>(
                 path, generatedName, () =>
@@ -99,7 +104,7 @@ namespace ArenaStrike.Client.Tests
                 });
 
             Assert.IsFalse(factoryCalled, "An owned asset must be reused, not recreated.");
-            Assert.AreSame(original, reused);
+            Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.red, reused.color);
         }
@@ -117,11 +122,16 @@ namespace ArenaStrike.Client.Tests
             EditorUtility.SetDirty(original);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
+            UnityEngine.Object persisted = AssetDatabase.LoadMainAssetAtPath(path);
+            CollectionAssert.Contains(AssetDatabase.GetLabels(persisted), GeneratedAssetStore.OwnershipLabel,
+                "The ownership label must survive an AssetDatabase reload.");
+            Assert.AreEqual(generatedName, persisted.name,
+                "The generated name must survive an AssetDatabase reload.");
 
             Texture2D reused = GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
                 path, generatedName, () => new Texture2D(4, 4, TextureFormat.RGBA32, false));
 
-            Assert.AreSame(original, reused);
+            Assert.IsTrue(original == reused, "Unity must resolve both references to the same native asset.");
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             Assert.AreEqual(Color.green, reused.GetPixel(0, 0));
         }
@@ -138,36 +148,41 @@ namespace ArenaStrike.Client.Tests
             AssetDatabase.CreateAsset(foreign, path);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
+            string originalName = AssetDatabase.LoadAssetAtPath<Material>(path).name;
 
             Assert.Throws<System.InvalidOperationException>(() =>
                 GeneratedAssetStore.GetOrCreateAsset<Material>(
                     path, generatedName, () => new Material(shader)));
 
             Material preserved = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Assert.AreSame(foreign, preserved);
-            Assert.AreEqual(generatedName, preserved.name);
+            Assert.IsTrue(foreign == preserved, "The foreign asset must remain the same native Unity object.");
+            Assert.AreEqual(originalName, preserved.name);
             Assert.AreEqual(Color.blue, preserved.color);
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
             CollectionAssert.DoesNotContain(AssetDatabase.GetLabels(preserved), GeneratedAssetStore.OwnershipLabel);
         }
 
         [Test]
-        public void GetOrCreateAsset_RefusesForeignAsset_AndPreservesItsContents()
+        public void GetOrCreateAsset_RefusesForeignAssetOfDifferentType_AndPreservesItsContents()
         {
-            const string path = TestFolder + "/Foreign.asset";
-            ScriptableObject foreign = ScriptableObject.CreateInstance<ScriptableObject>();
-            foreign.name = "UserOwnedAsset";
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Assert.IsNotNull(shader);
+
+            const string path = TestFolder + "/Foreign.mat";
+            Material foreign = new Material(shader) { name = "UserOwnedAsset", color = Color.cyan };
             AssetDatabase.CreateAsset(foreign, path);
             AssetDatabase.SaveAssets();
             string originalGuid = AssetDatabase.AssetPathToGUID(path);
+            string originalName = AssetDatabase.LoadAssetAtPath<Material>(path).name;
 
             Assert.Throws<System.InvalidOperationException>(() =>
-                GeneratedAssetStore.GetOrCreateAsset<Material>(
-                    path, "ArenaStrike_Generated_Replacement", () => null));
+                GeneratedAssetStore.GetOrCreateAsset<Texture2D>(
+                    path, "ArenaStrike_Generated_Replacement", () => new Texture2D(2, 2)));
 
-            ScriptableObject preserved = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
-            Assert.AreSame(foreign, preserved);
-            Assert.AreEqual("UserOwnedAsset", preserved.name);
+            Material preserved = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Assert.IsTrue(foreign == preserved, "The foreign asset must remain the same native Unity object.");
+            Assert.AreEqual(originalName, preserved.name);
+            Assert.AreEqual(Color.cyan, preserved.color);
             Assert.AreEqual(originalGuid, AssetDatabase.AssetPathToGUID(path));
         }
     }
