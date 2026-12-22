@@ -136,6 +136,20 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void DecodeSnapshot_UsesExclusiveArenaBounds()
+        {
+            const string validPlayer = "{\"v\":1,\"type\":\"snap\",\"t\":1,\"p\":[{\"i\":1,\"x\":3999,\"y\":2999,\"h\":5,\"a\":1,\"k\":0,\"d\":0}],\"j\":[],\"e\":[]}";
+            Assert.That(Wire.TryDecodeSnapshot(validPlayer, new GameState()), Is.True);
+            Assert.That(Wire.TryDecodeSnapshot(validPlayer.Replace("\"x\":3999", "\"x\":4000"), new GameState()), Is.False);
+            Assert.That(Wire.TryDecodeSnapshot(validPlayer.Replace("\"y\":2999", "\"y\":3000"), new GameState()), Is.False);
+
+            const string validProjectile = "{\"v\":1,\"type\":\"snap\",\"t\":1,\"p\":[],\"j\":[{\"i\":1,\"o\":1,\"x\":3999,\"y\":2999,\"vx\":0,\"vy\":0}],\"e\":[]}";
+            Assert.That(Wire.TryDecodeSnapshot(validProjectile, new GameState()), Is.True);
+            Assert.That(Wire.TryDecodeSnapshot(validProjectile.Replace("\"x\":3999", "\"x\":4000"), new GameState()), Is.False);
+            Assert.That(Wire.TryDecodeSnapshot(validProjectile.Replace("\"y\":2999", "\"y\":3000"), new GameState()), Is.False);
+        }
+
+        [Test]
         public void DecodeSnapshot_RejectsInvalidProjectileAndEventFields()
         {
             const string projValid = "{\"v\":1,\"type\":\"snap\",\"t\":1,\"p\":[],\"j\":[{\"i\":1,\"o\":1,\"x\":100,\"y\":100,\"vx\":50,\"vy\":0}],\"e\":[]}";
