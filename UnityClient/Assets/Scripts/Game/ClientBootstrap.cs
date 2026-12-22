@@ -21,6 +21,14 @@ namespace ArenaStrike.Client
         public string serverUrl = "ws://localhost:8080/ws";
         public string playerName = "Player";
 
+        [Header("Startup")]
+        [Tooltip("Start the local deterministic AI trial on any platform instead of connecting to a server.")]
+        public bool startOfflineTrialOnAwake;
+
+        public bool IsOfflineTrialActive { get { return _offlineTrialMode; } }
+        public uint CurrentClientTick { get { return _clientTick; } }
+        public int OfflinePlayerCount { get { return _offlineState == null ? 0 : _offlineState.PlayerCount; } }
+
         private UnityWebSocketClient _net;
         private InputCollector _input;
         private PredictionBuffer _prediction;
@@ -82,10 +90,10 @@ namespace ArenaStrike.Client
             _touchOverlay = new TouchControlsOverlay();
             _minimap = new MinimapOverlay();
 
-            if (Application.isMobilePlatform && serverUrl.Contains("localhost"))
+            if (startOfflineTrialOnAwake || (Application.isMobilePlatform && serverUrl.Contains("localhost")))
             {
-                // On mobile without a LAN server configured yet, start Offline AI Trial immediately
-                // while allowing the user to switch to Online anytime.
+                // Explicit startup selection also makes the same offline path testable in Editor/CI.
+                // On mobile without a LAN server configured yet, preserve the existing fallback.
                 StartOfflineAiTrial();
                 _showConnectionPanel = true;
                 return;
