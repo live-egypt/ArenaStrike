@@ -438,4 +438,4 @@ This is a content-production workstream. It does not bypass the current reposito
 
 - PR #44 source review found `RunOrThrow` synchronously drained stdout and stderr before calling `WaitForExit(timeout)`. This can deadlock when one redirected pipe fills, and the timeout does not bound the time spent in the reads.
 - Updated the helper to drain both streams concurrently with `ReadToEndAsync`, enforce the timeout before waiting for output completion, kill the child process tree on timeout, and include both streams in failure diagnostics.
-- Candidate commit: `f5a9d2c` on PR #44 branch. Exact-head CI NOT RUN; local dotnet SDK unavailable. The PR remains stacked/overlapping with PR #13 server integration test infrastructure and needs reconciliation before merge.
+- Candidate commit: `68b4c13a74d0829ea50607a273c50279bd22f504` on PR #44 branch. Exact-head CI NOT RUN; local dotnet SDK unavailable. The PR remains stacked/overlapping with PR #13 server integration test infrastructure and needs reconciliation before merge.
