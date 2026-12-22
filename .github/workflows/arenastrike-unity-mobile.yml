@@ -248,7 +248,7 @@ jobs:
     needs: unity-tests
     if: github.event_name == 'workflow_dispatch' && inputs.build_ios == true
     name: iOS 15+ IL2CPP Xcode project export (unsigned)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     permissions:
       contents: read
@@ -274,6 +274,7 @@ jobs:
           version-file: None
           unity-version: "6000.3.30f1"
           build-targets: iOS
+          architecture: arm64
           cache-installation: true
 
       - name: Activate Unity Personal License
