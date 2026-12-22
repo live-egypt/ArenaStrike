@@ -67,3 +67,11 @@ Run CI on the current PR #57 head, inspect the exact job logs, then run focused 
 - Added tests proving `width - 1` / `height - 1` are accepted and exact width/height edges are rejected for both players and projectiles.
 - Test commit `cbb742e03f306adf716572467d511610f674e538`; source commit `b9c1f17c8b0b6cc3079f88a434bc73fcada1fa1a`.
 - Exact-head CI and NUnit: NOT RUN. Local .NET SDK unavailable. Fuzzing and human specialist review remain open.
+
+
+## Exact-head CI checkpoint — 2026-12-22
+
+- PR #57 head `9698edbb48381ea717b95ef09b68e926070d8a37` CI run `51064575884` PASS: build succeeded, NUnit 62/62 passed, repository verification PASS, asset catalog PASS, and real server/WebSocket smoke PASS. Policy Gate also PASS.
+- Gitleaks PASS; zizmor FAIL with inherited repository workflow unpinned-action findings. OSV-Scanner failed before scan startup because an inherited workflow uses deprecated `actions/upload-artifact` v3. Unity failed before test compilation because the legacy workflow requires missing `UNITY_LICENSE`; Android/iOS jobs were skipped.
+- The parser regression tests are therefore validated by the .NET CI on this exact code head, but security/workflow and Unity gates remain open until the branch is rebased onto the updated CI/security integration.
+- Fuzzing and malformed-frame WebSocket tests remain NOT RUN. PR #39 MatchReset v1 compatibility blocker remains unresolved.
