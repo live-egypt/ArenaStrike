@@ -369,7 +369,7 @@ namespace ArenaStrike.Client.Editor
             if (string.IsNullOrWhiteSpace(assetPath) ||
                 !assetPath.StartsWith(RootFolder + "/", StringComparison.Ordinal) ||
                 assetPath.IndexOf("..", StringComparison.Ordinal) >= 0 ||
-                assetPath.IndexOf('\\\\') >= 0)
+                assetPath.IndexOf('\\') >= 0)
                 throw new ArgumentException("Generated assets must stay under " + RootFolder, nameof(assetPath));
             if (string.IsNullOrWhiteSpace(generatedName))
                 throw new ArgumentException("Generated asset name is required.", nameof(generatedName));
