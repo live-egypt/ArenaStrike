@@ -542,3 +542,27 @@ Rechecked the current tips of the three existing workflow-remediation branches a
 4. The cache branch has not demonstrated passing OSV or zizmor on its tip. Cache hardening must be reviewed against untrusted PR events, restore prefixes, cache scope, and release-job consumers before acceptance.
 5. Missing Unity activation secrets are a separate environment/configuration blocker, not a source-code failure. No secret value was read or changed.
 6. No workflow, source code, dependency, secret, ruleset, PR state, branch ref, or `main` ref was changed during this comparison. No PR was merged or branch deleted. Independent human review remains required.
+
+
+### Exact-head CI refresh — PR #54 and PR #55 — 2026-12-22
+
+Requeried workflow runs using the current PR head SHAs and inspected failing job logs. This supersedes earlier status snapshots where a newer run is available.
+
+**PR #54** — head `b8e5c6c91f7a6545fd1336a96b172a1738ac2097`, base `main`:
+- CI: **PASS** (run 49814279873).
+- Security: **PASS** (run 49814279837).
+- OSV-Scanner: **PASS** (run 49814280651).
+- Microsoft Defender, DevSkim, Anchore Syft SBOM, Bearer, Codacy, PSScriptAnalyzer, Hadolint, and OSSAR: **PASS** (runs 49814279952, 49814279911, 49814280056, 49814280038, 49814280001, 49814279958, 49814279860, 49814279823).
+- Unity Mobile: **FAIL at secret preflight** (run 49814279871). The safe boolean-only log output shows `HAS_UNITY_LICENSE=false`, `HAS_UNITY_EMAIL=true`, and `HAS_UNITY_PASSWORD=true`. Thus the observed missing input is specifically the repository Actions secret named `UNITY_LICENSE`; the other two names were present at that run. No secret value was accessed or printed. EditMode/PlayMode did not run and Android/iOS were skipped. This is an account configuration blocker, not evidence of a Unity source compilation failure.
+
+**PR #55** — head `656b06fc7bb3a249d1d9ac915215c3fbe6937bb1`, base `main`:
+- CI: **PASS** (run 50927025371).
+- OSSAR, Bandit, PSScriptAnalyzer, Bearer, Hadolint, MobSF, DevSkim, Codacy, Anchore Syft SBOM, and Microsoft Defender: **PASS** (runs 50927025436, 50927025375, 50927025614, 50927025390, 50927025334, 50927025507, 50927025539, 50927025591, 50927025409, 50927025416).
+- OSV-Scanner: **FAIL before job execution** (run 50927026217). The job setup log explicitly rejects deprecated `actions/upload-artifact` v3 dependency commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`; no vulnerability scan ran. This remains an inherited main workflow issue, not a dependency-clear result.
+- Security: Gitleaks **PASS**, zizmor **FAIL** (run 50927025461). The raw log confirms 149 total findings (88 suppressed, 29 medium, 32 high, 29 unsafe fixes). Concrete examples include unpinned `github/codeql-action/upload-sarif@v3` in OSSAR/Scorecard, workflow-level `security-events: write` in OSV, missing `persist-credentials: false` in PowerShell and Unity license checkout steps, and unpinned checkout/setup/buildalon actions in `securitycodescan.yml` and `unity-license.yml`. These findings remain in the PR #55 merge ref because PR #55 targets main, not PR #54.
+- No Unity job was run for this docs-only PR.
+
+#### Integration implications
+- PR #54 is the strongest existing CI/security/OSV candidate among the inspected PRs, but remains blocked by the missing `UNITY_LICENSE` secret and human approval. Do not copy the ancestor CI branch into it; GitHub comparison shows the CI branch is 18 commits behind PR #54 with zero commits ahead.
+- PR #55's failures are current on its latest documented head. A docs-only PR should not be used to fix the repository workflow estate; OSV migration and workflow pinning require separate bounded workflow PRs with exact upstream SHA verification.
+- No secret was read or changed. No workflow, source, dependency, main ref, PR review state, merge, or branch deletion was changed by this recheck.
