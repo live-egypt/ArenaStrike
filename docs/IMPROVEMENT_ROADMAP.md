@@ -539,3 +539,10 @@ The immutable references were checked against the upstream Git reference/tag API
 
 
 - **2026-12-22 Unity follow-up:** CI and Security passed on `3fd642514eb43937354fa66d5aad7cf24dfc4d85`, but Unity EditMode failed to compile because the generated-asset path guard contained an invalid multi-character backslash literal (`CS1012`, `SetupArenaScene.cs:372`). The artifact log was inspected; the literal was corrected on PR #56 in `0293a1f6ebf27949a2174e3d8e455878b1945c79`. A fresh exact-head Unity run is required before closing the issue. Android/iOS exports remain NOT RUN.
+
+
+## Checkpoint — 2026-12-22 — Unity generated-asset regression
+
+- Unity run `51059265365` on PR #56 head `07ee48106d78e51792bea5d9e31441bb969a8c72` reported 14/15 EditMode tests passed. The single failure was a test assertion bug: the factory-call flag was set during the expected first asset creation and never reset before checking reuse.
+- The integration candidate PR #73 now uses a call counter and asserts exactly one factory invocation (`04a4d58446d9d4e47ffc541a0eab7bb5497383b4`). Its generated-asset implementation includes ownership labels, logical-name labels, legacy metadata migration and fail-closed handling for foreign assets.
+- Exact-head CI/Unity/Security for the updated PR #73 branch is required; no passing result is claimed yet.
