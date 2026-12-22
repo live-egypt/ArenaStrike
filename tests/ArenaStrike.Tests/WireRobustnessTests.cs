@@ -57,7 +57,7 @@ namespace ArenaStrike.Tests
         [Test]
         public void Decode_RejectsMismatchedNestedDelimiters()
         {
-            const string malformed = "{\\\"v\\\":1,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0,\\\"extra\\\":[{]}}";
+            const string malformed = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0,\"extra\":[{]}}";
             Assert.That(Wire.TryDecodeInput(malformed, out _), Is.False);
             Assert.That(Wire.TryGetMessageType(malformed, out _), Is.False);
         }
@@ -65,8 +65,8 @@ namespace ArenaStrike.Tests
         [Test]
         public void Decode_UsesOnlyRootProperties_AndRejectsDuplicateKeys()
         {
-            const string shadowed = "{\\\"extra\\\":{\\\"v\\\":1,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0},\\\"v\\\":2,\\\"type\\\":\\\"error\\\"}";
-            const string duplicate = "{\\\"v\\\":1,\\\"v\\\":2,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0}";
+            const string shadowed = "{\"extra\":{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0},\"v\":2,\"type\":\"error\"}";
+            const string duplicate = "{\"v\":1,\"v\":2,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0}";
             Assert.That(Wire.TryDecodeInput(shadowed, out _), Is.False);
             Assert.That(Wire.TryDecodeInput(duplicate, out _), Is.False);
         }
@@ -74,7 +74,7 @@ namespace ArenaStrike.Tests
         [Test]
         public void Decode_RejectsMalformedUnknownProperties()
         {
-            const string malformed = "{\\\"v\\\":1,\\\"type\\\":\\\"input\\\",\\\"t\\\":1,\\\"x\\\":0,\\\"y\\\":0,\\\"f\\\":0,\\\"extra\\\":,}";
+            const string malformed = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0,\"extra\":,}";
             Assert.That(Wire.TryDecodeInput(malformed, out _), Is.False);
         }
 
@@ -92,13 +92,12 @@ namespace ArenaStrike.Tests
         [Test]
         public void TryGetMessageType_DeepNesting_DoesNotThrow()
         {
-            // TryGetMessageType has no byte cap; deep nesting must be handled
-            // iteratively without stack overflow.
+            // TryGetMessageType has no byte cap, but nesting is bounded to
+            // avoid unbounded parser work and stack growth.
             string deep = new string('[', 500) + new string(']', 500);
             string json = "{\"type\":\"input\",\"extra\":" + deep + "}";
             Assert.DoesNotThrow(() => Wire.TryGetMessageType(json, out _));
-            Assert.That(Wire.TryGetMessageType(json, out string type), Is.True);
-            Assert.That(type, Is.EqualTo("input"));
+            Assert.That(Wire.TryGetMessageType(json, out _), Is.False);
         }
 
         [Test]
