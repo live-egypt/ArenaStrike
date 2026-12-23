@@ -665,3 +665,14 @@ The immutable references were checked against the upstream Git reference/tag API
 - Codacy on the preceding code head 3a00ef8: workflow PASS, scan NOT CLEAN/PARTIAL — 20 issues, 2 analysis errors (Checkov 6, Lizard 11 in 8 files, Prospector 2, ShellCheck 1; Semgrep partial plus 7 ignored files; PMD7 one error; ShellCheck 0.9.0 below required 0.11.0). Scanner tools were dynamically installed during the run. Do not treat green workflow status as a clean scan.
 - GHAS checks still report Checkov and DevSkim annotations. The standalone DevSkim workflow is green; its separate code-scanning check fails with 3 errors and 10 notes. These test-literal and GitHub-secret-reference findings require contextual human disposition, not suppression or weakened tests.
 - Android APK, iOS Xcode export, physical-device validation, mobile performance/thermal/battery, cross-runtime replay and independent security/Unity review remain NOT RUN/BLOCKED. PR #75 remains Draft; no merge or main update.
+
+
+## Unity client transport security — exact-head closeout — 2026-12-24
+
+- Exact source head: `4d2575d31eabdedc3a127014710d1df6bc6dc869` on PR #75 integration branch; main remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- The Unity URL policy rejects invalid schemes, credentials and URI fragments; WSS is required for release and all mobile builds. Plain WS is restricted to the Editor or non-mobile Development Builds. `UnityWebSocketClient` independently revalidates before socket creation.
+- CI [51455894474](https://github.com/live-egypt/ArenaStrike/actions/runs/51455894474): PASS — Release build 0 warnings/errors, NUnit 44/44, verifier, asset catalog, real Kestrel/WebSocket smoke and Policy Gate.
+- Unity [51455894577](https://github.com/live-egypt/ArenaStrike/actions/runs/51455894577): PASS — EditMode 26/26 and PlayMode 1/1; failed=0, skipped=0. Artifact 17714591544, SHA-256 `77f336bfc81edc5771561d308a5c0f35868b686ab37d3af82d52b47413e36dff`.
+- Security/OSV/Bandit/OSSAR/Defender/DevSkim workflow/Bearer/Hadolint/Syft/PSScriptAnalyzer workflow conclusions: PASS. Separate GHAS code-scanning results remain non-clean: DevSkim 3 errors/11 notes; Checkov 1 error/1 warning plus a configuration-parity neutral result; CodeQL PASS; Bandit GHAS comparison NEUTRAL because Defender/OSSAR workflow configuration differs from main.
+- Codacy [51455894501](https://github.com/live-egypt/ArenaStrike/actions/runs/51455894501): workflow PASS but scan NOT CLEAN/PARTIAL — 20 issues, 2 analysis errors; Checkov 6, Lizard 11 across 8 files, Prospector 2, ShellCheck 1; Semgrep 1 partial file + 7 skipped; PMD7 1 analysis error; ShellCheck 0.9.0 below required 0.11.0. Runtime installation of scanner tools means reproducibility remains to be fixed.
+- Android APK, iOS Xcode export, device tests, cross-runtime replay, network stress/load/soak and mobile performance/thermal/battery remain NOT RUN. No independent human review. PR #75 stays Draft and is not merge-ready.
