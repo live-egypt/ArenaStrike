@@ -62,3 +62,20 @@ Investigate Codacy's SARIF findings and scanner errors without suppressions; in 
 
 ## Actions not taken
 No merge, auto-merge, release, deployment, infrastructure modification, secret rotation, branch deletion, main update, or agent-wallet spend.
+
+
+## Follow-up verification — documentation head 66adb3f2ebe2d3e284814a374b3376b46cb11326
+
+The two documentation commits that followed the original code-evidence head were subsequently validated by exact-head pull_request workflows:
+
+- .NET CI run [51403982790](https://github.com/live-egypt/ArenaStrike/actions/runs/51403982790): PASS. Release build 0 warnings / 0 errors, NUnit 44/44, repository verifier and smoke script passed; Policy Gate job conclusion PASS.
+- Unity run [51403982582](https://github.com/live-egypt/ArenaStrike/actions/runs/51403982582): PASS for EditMode 22/22 and PlayMode 1/1 (0 failures, 0 skipped). Android APK and iOS Xcode export jobs: SKIPPED / NOT RUN.
+- Security, OSV, Defender, DevSkim, Bearer, Hadolint, OSSAR, Syft and PSScriptAnalyzer workflow conclusions: PASS (exact-head run IDs: 51403982685, 51403983347, 51403982866, 51403982619, 51403982526, 51403982701, 51403982464, 51403982687, 51403982553).
+- Codacy run [51403982735](https://github.com/live-egypt/ArenaStrike/actions/runs/51403982735): workflow PASS, scan still NOT CLEAN / PARTIAL. Exact log: 20 findings, 2 scanner errors; Checkov 6 (five empty workflow_dispatch input findings plus one top-level permissions finding), Lizard 11 across 8 files, Prospector 2, ShellCheck 1. Semgrep: 1 error and 1 partially analyzed file; 7 files skipped by .semgrepignore. PMD7: 1 error. Checkov, Prospector, PMD7 and Lizard were initially unavailable, then runtime installation was attempted; do not treat that as a stable reproducibility guarantee.
+- Unity EditMode and PlayMode result XMLs explicitly reported totals 22 and 1 respectively, failed=0 and skipped=0.
+- PR #75 head remains 66adb3f; PR remains Draft, 48 changed files / 137 commits in the aggregate diff. No independent human approval is recorded.
+- CodeAgent Mobile was checked again: five managed agents available, no sessions, wallet $0.50. No agent task was started and no wallet credit was spent because the connector requires an existing session ID and has no session-creation action. Basic Memory Cloud reports its free trial expired (2026-12-18); its agent runner is unavailable. Do not represent either as an executed agent review.
+- Skills used as guidance: PR/code review, QA verification, systematic debugging, Unity health/bug investigation, WebSocket and supply-chain/security review. Skill guidance is not a substitute for independent reviewer sign-off.
+
+## Updated disposition
+The documentation head has green CI and Unity test suites, but the PR is not merge-ready. The Codacy findings/errors, Android/iOS export, physical-device/performance tests, open DevSkim/Checkov review threads, and independent human review remain blockers. No source-code fix was attempted in this follow-up.
