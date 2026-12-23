@@ -644,4 +644,14 @@ The immutable references were checked against the upstream Git reference/tag API
 - Restored a dedicated Bandit workflow on the PR #75 integration branch only. It pins Bandit `1.9.4`, enables the SARIF extra, scans the repository's Python tooling under `tools/`, validates SARIF 2.1.0 and uploads results using a pinned CodeQL action. Permissions are read-only except the job-scoped `security-events: write` required for SARIF upload.
 - Manual dispatch has no inputs, preserving the Checkov empty-input policy. The workflow is also triggered for pull requests and pushes to main and on its scheduled scan.
 - This restoration does not resolve the other Checkov workflow_dispatch findings, the GHAS DevSkim findings, Codacy's 20 issues/2 errors, or the Defender workflow configuration mismatch. It does not change the active ruleset or bypass any required check.
-- CI evidence for the Bandit restoration is pending on the new integration head. Do not claim the required `bandit` check is restored until the new workflow runs and its SARIF result is observed.
+- **Verified PASS:** Bandit run [51451007681](https://github.com/live-egypt/ArenaStrike/actions/runs/51451007681) on head `accce478ce4fe152956b43b4528324d182c2c137`: Bandit 1.9.4 scanned `tools/`, exited successfully, validated SARIF 2.1.0 and uploaded results. The lowercase required `bandit` workflow status is now a real successful scan. The separate uppercase GHAS Bandit comparison remains neutral because Defender and OSSAR workflow configurations differ from main.
+
+
+## Bandit restoration verification — 2026-12-24
+
+- Exact-head CI run 51451007685: PASS; Release build 0 warnings/errors, NUnit 44/44, repository invariants, asset catalog, real WebSocket smoke and Policy Gate.
+- Exact-head Unity run 51451007789: PASS; EditMode 22/22 and PlayMode 1/1, failed=0/skipped=0. Android and iOS export jobs SKIPPED.
+- Bandit run 51451007681: PASS; Bandit 1.9.4 scan on `tools/`, SARIF 2.1.0 validated and uploaded; no Bandit findings caused failure.
+- Other workflow-level scans: Security, OSV, OSSAR, Defender, DevSkim, Bearer, Hadolint, Syft and PSScriptAnalyzer PASS.
+- Remaining blockers: Codacy 20 issues / 2 analysis errors; GHAS Checkov 1 error + 1 warning; GHAS DevSkim 3 errors + 8 notes; code-scanning configuration parity warnings for Defender/OSSAR. Android/iOS exports and device evidence are still absent.
+- The active main ruleset requires one approving review, CODEOWNER review, last-push approval and resolved threads. Current CODEOWNERS names only `@live-egypt`; independent review is not yet available.

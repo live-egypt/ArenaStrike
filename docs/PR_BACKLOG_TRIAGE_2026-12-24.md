@@ -8,7 +8,7 @@
 | Current main | `4625e41ffaae3d8071335fe8cc454e3e9f2ff800` |
 | Open PRs | 46 |
 | Integration candidate | [PR #75](https://github.com/live-egypt/ArenaStrike/pull/75) |
-| PR #75 branch head audited | `05b5ec672f533006589304dc86501bdd5a8c5f34` |
+| PR #75 branch head audited | `accce478ce4fe152956b43b4528324d182c2c137` |
 | PR #75 state | Open / Draft / not merged |
 
 This is a dependency and ancestry map, not merge authorization. File overlap alone does not prove semantic equivalence; compare the actual source patches and exact-head test evidence before closing or superseding a PR.
@@ -17,7 +17,7 @@ This is a dependency and ancestry map, not merge authorization. File overlap alo
 
 | PR | Relationship | Evidence / disposition |
 | --- | --- | --- |
-| #75 | Main-targeted integration candidate | Draft; current head has green .NET and Unity Editor tests, but Codacy and GHAS code-scanning findings remain open; Android/iOS exports are skipped. |
+| #75 | Main-targeted integration candidate | Draft; current head has green .NET, Unity Editor and restored Bandit checks, but Codacy and GHAS Checkov/DevSkim findings remain open; Android/iOS exports are skipped. |
 | #54 | Ancestor of #75 | Compare #54 head `6082352` to #75 head: 30 commits ahead, 0 behind. #75 is a descendant of the CI/security remediation branch. |
 | #73 | Divergent Unity asset-store candidate | Compare #73 to #75: 55 ahead / 49 behind at merge base `b8e5c6c`. 39/41 changed paths overlap; the two files not carried are `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md` and `docs/superpowers/plans/2026-12-22-unity-generated-asset-store.md`. Patches for Unity mobile workflow, `SetupArenaScene.cs`, EditMode asmdef and `Packages/manifest.json` are identical between #73 and #75. |
 | #56 | Divergent Unity CI/mobile pipeline branch based on #54 | Compare #54 to #56: diverged at `b8e5c6c` (46 ahead / 25 behind). PR #75 has identical current Unity workflow, EditMode asmdef and package manifest. PR #75 differs with stronger generated-asset identity/ownership checks and strict `ServerUrlPolicy` URI loopback detection rather than substring `Contains("localhost")`. The only #56 changed path not present in #75 is the historical Unity editor phase log. |
@@ -79,3 +79,26 @@ The lists above include the remaining independent PRs; stacked children and inte
 ## Safety boundary
 
 No PR was merged or closed, no branch was deleted, and no changes were made to main, production, infrastructure, credentials or secrets by this audit. This document records verified metadata and compare results; it does not claim expert approval or release readiness.
+
+
+## G. Governance and review gate
+
+The active repository ruleset `Protect main` (ID `29515733`) requires:
+
+- At least one approving review.
+- CODEOWNER review.
+- Approval of the latest push.
+- All review threads resolved.
+- Strict required status checks, including `bandit`, `Codacy Security Scan`, `DevSkim`, `Policy Gate`, `Run hadolint scanning`, `build-test-verify-smoke`, `gitleaks` and `scan-pr / osv-scan`.
+
+The current `.github/CODEOWNERS` assigns all paths to `@live-egypt` only. No independent reviewer can satisfy the required CODEOWNER review while that remains the only owner and the PR author cannot approve their own PR. Add a qualified independent reviewer/owner through an authorized human governance change; do not bypass the ruleset.
+
+PR #75 current exact head `accce478ce4fe152956b43b4528324d182c2c137`:
+- CI: PASS (44/44 NUnit, 0 build warnings/errors, real WebSocket smoke, Policy Gate).
+- Unity Editor: PASS (22/22 EditMode, 1/1 PlayMode); Android/iOS exports SKIPPED.
+- Bandit 1.9.4 workflow: PASS, SARIF uploaded.
+- Codacy: workflow green but 20 issues / 2 analysis errors remain.
+- GHAS Checkov: FAIL (1 error, 1 warning); GHAS DevSkim: FAIL (3 errors, 8 notes).
+- Bandit code-scanning comparison: NEUTRAL due Defender/OSSAR configuration parity warnings; the actual lowercase required `bandit` job is successful.
+
+The lists in section E repeat some parent/stale-base PR numbers for functional categorization; ancestry and merge order in sections B–D are authoritative.
