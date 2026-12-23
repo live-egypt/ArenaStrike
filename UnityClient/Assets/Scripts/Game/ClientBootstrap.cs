@@ -185,8 +185,9 @@ namespace ArenaStrike.Client
             catch (Exception ex)
             {
                 _statusKey = "offline_err";
-                _statusSuffix = ex.Message;
-                Debug.LogError("[ArenaStrike] Could not connect to " + serverUrl + ": " + ex.Message);
+                _statusSuffix = ex.GetType().Name;
+                // Never include the configured URL or raw exception message: either may contain credentials.
+                Debug.LogError("[ArenaStrike] Could not connect to configured server endpoint (" + ex.GetType().Name + ").");
             }
         }
 
