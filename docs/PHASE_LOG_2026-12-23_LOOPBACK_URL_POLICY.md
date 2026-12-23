@@ -59,3 +59,45 @@ The prior condition used `serverUrl.Contains("localhost")`. It could select the 
 ## Next step
 
 Inspect exact-head Actions results and continue the PR backlog triage. Do not merge until all required checks, Code Owner review and human approval are satisfied.
+
+
+## Exact-head verification checkpoint — source commit e39c639896292b859d1527a988b1cb7fc083ff4d
+
+| Check | Classification | Run / artifact | Result |
+| --- | --- | --- | --- |
+| .NET build + NUnit + verifier + real protocol smoke | PASS | CI run 51363693408 | Release build succeeded; NUnit 44/44; verifier and 35-record asset catalog passed; real Kestrel/WebSocket smoke passed, including duplicate hello, pending-join cleanup, ping/pong, malformed-name rejection and input rate limiting |
+| Policy Gate | PASS | CI run 51363693408 | Dependency/architecture documentation gate passed |
+| Unity EditMode | PASS | Unity run 51363693986 | 22/22 passed, 0 failed, 0 skipped; `ServerUrlPolicyTests` 5/5 |
+| Unity PlayMode | PASS | Unity run 51363693986 | 1/1 passed, 0 failed, 0 skipped |
+| Security (Gitleaks + zizmor) | PASS | Security run 51363693169 | Both jobs passed |
+| CodeQL | PASS | dynamic run 51363674816 | Actions, C# and Python analyses passed |
+| OSV-Scanner | PASS | run 51363694113 | Scanner job succeeded |
+| Microsoft Defender for DevOps | PASS | run 51363693110 | Scan and upload succeeded |
+| DevSkim | PASS | run 51363693519 | Job succeeded |
+| Bearer | PASS | run 51363693133 | Job succeeded |
+| Hadolint | PASS | run 51363693179 | Job succeeded |
+| OSSAR | PASS | run 51363693571 | Scan and SARIF upload succeeded |
+| Anchore Syft SBOM | PASS | run 51363693147 | Job succeeded |
+| PSScriptAnalyzer | PASS | run 51363693216 | Job succeeded |
+| Codacy Security Scan | FAIL | run 51363693302 | pmd-legacy and pmd tools failed; metrics failed; ESLint reported missing configuration for src/ArenaStrike.Server; final SARIF conversion threw `java.nio.charset.MalformedInputException: Input length = 1`; SARIF upload skipped. No valid Codacy result exists. |
+| Android APK | NOT RUN | run 51363693986 | Optional manual-dispatch job skipped |
+| iOS Xcode export | NOT RUN | run 51363693986 | Optional manual-dispatch job skipped |
+| Physical device tests | NOT RUN | — | No Android/iOS device evidence supplied |
+| Independent specialist review | NOT RUN | — | No qualified human reviewer recorded |
+
+Unity evidence artifact: `arenastrike-unity-test-evidence.zip`, artifact ID `17675743030`, SHA-256 `eb47d7280695da886d7c766a71acebba88e9dd20b645d86855c2ba52d542559e`.
+
+The CI, Unity and security outcomes above apply to the exact source SHA `e39c639896292b859d1527a988b1cb7fc083ff4d`. The subsequent documentation-only checkpoint commit does not change the tested C# or Unity assets; the final PR head must still be checked for required status contexts before merge.
+
+## Codacy investigation status
+
+- Repeated the scan on this exact source SHA and reproduced the same SARIF formatter exception.
+- Byte-level UTF-8 validation of the 108 tracked non-C# text candidates found no malformed UTF-8; the inspected C# source set also produced no invalid sequence.
+- The offending input path has not been identified. Do not mass-convert encodings, suppress Codacy, or treat the failed run as a clean security scan.
+
+## Review and merge blockers
+
+- The former `ClientBootstrap.cs` localhost alert is now outdated after the strict URI helper and 5/5 EditMode regression tests; it remains an unresolved historical thread pending reviewer action.
+- Four other current automated review threads remain: three DevSkim secret-reference alerts in the Unity workflow and Checkov CKV_GHA_7 for manual workflow inputs.
+- Reviews recorded at this point are automated `github-advanced-security` COMMENTED reviews only. No independent CODEOWNER approval exists.
+- PR #75 remains Draft. Do not merge until Codacy is corrected, every current finding is reviewed, required Code Owner/independent approval is recorded, and the ruleset-required checks are satisfied.

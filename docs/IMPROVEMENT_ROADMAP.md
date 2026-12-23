@@ -554,3 +554,13 @@ The immutable references were checked against the upstream Git reference/tag API
 - Added EditMode regression coverage for localhost, IPv4/IPv6 loopback, hostname lookalikes, malformed values, credentials and non-loopback hosts.
 - Scope: UnityClient only; Core, Server, protocol, authority and runtime dependencies unchanged.
 - Exact-head validation and specialist review are pending; do not merge on source inspection alone.
+
+
+### 2026-12-23 — PR #75 exact-head verification evidence (e39c639896292b859d1527a988b1cb7fc083ff4d)
+
+- .NET/Policy Gate PASS: build succeeded, NUnit 44/44, repository verifier, 35-record asset catalog and real Kestrel/WebSocket smoke all passed (CI run 51363693408).
+- Unity PASS: EditMode 22/22 including `ServerUrlPolicyTests` 5/5; PlayMode 1/1 (run 51363693986). Android APK and iOS Xcode jobs were skipped because their manual inputs were not selected; physical-device testing NOT RUN.
+- Security Gitleaks/zizmor PASS (51363693169), OSV PASS (51363694113), Defender PASS (51363693110), DevSkim PASS (51363693519), Bearer PASS (51363693133), Hadolint PASS (51363693179), OSSAR PASS (51363693571), Syft PASS (51363693147), PSScriptAnalyzer PASS (51363693216), CodeQL Actions/C#/Python PASS (51363674816).
+- Codacy remains FAIL (51363693302): pmd-legacy/pmd/metrics failures, ESLint configuration missing for the Server folder, then SARIF `MalformedInputException`; upload skipped. UTF-8 spot-check of 108 non-C# tracked text files did not identify an invalid file.
+- PR #75 remains Draft. Four current DevSkim/Checkov threads remain unresolved; the old ClientBootstrap localhost thread is outdated but not manually closed. No independent human CODEOWNER review is recorded.
+- No merge or branch cleanup authorized by this evidence checkpoint.
