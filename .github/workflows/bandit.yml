@@ -1,0 +1,73 @@
+name: Bandit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "40 7 * * 2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bandit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bandit:
+    name: bandit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Bandit scanner with SARIF support
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/bandit-venv"
+          "$RUNNER_TEMP/bandit-venv/bin/python" -m pip install \
+            --disable-pip-version-check --no-cache-dir "bandit[sarif]==1.9.4"
+          "$RUNNER_TEMP/bandit-venv/bin/python" -m bandit --version
+
+      - name: Scan repository Python tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/bandit-venv/bin/bandit" \
+            -r tools \
+            -f sarif \
+            -o bandit.sarif
+
+      - name: Validate SARIF report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s bandit.sarif
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("bandit.sarif").read_text(encoding="utf-8"))
+          assert report.get("version") == "2.1.0", "Unexpected SARIF version"
+          assert isinstance(report.get("runs"), list) and report["runs"], "SARIF runs missing"
+          assert report["runs"][0].get("tool", {}).get("driver", {}).get("name") == "Bandit"
+          print("Bandit SARIF structure PASS")
+          PY
+
+      - name: Upload Bandit results to code scanning
+        if: always() && hashFiles('bandit.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: bandit.sarif
