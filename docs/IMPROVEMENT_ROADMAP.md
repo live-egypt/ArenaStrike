@@ -596,3 +596,15 @@ The immutable references were checked against the upstream Git reference/tag API
 - **NOT CLEAN / PARTIAL:** Codacy run 51406411121 reports 20 findings and 2 scanner errors: Checkov 6, Lizard 11, Prospector 2, ShellCheck 1; Semgrep partial analysis/error; PMD7 error; seven files ignored. ShellCheck 0.9.0 is below the scanner's stated 0.11.0 requirement. No suppression applied.
 - **BLOCKED:** independent human specialist review and agent session execution; CodeAgent lists five managed agents but no session exists, and the connector cannot create one. Wallet USD 0.50 untouched.
 - PR #75 remains Draft. No merge, main update, deployment, release, branch deletion or secret/infrastructure change. Cross-runtime replay, platform exports, devices and performance/soak gates remain open.
+
+
+### 2026-12-23 — PR #75 exact-head validation (390e396752e4098bc10e7f18d5bae0c381019d66)
+
+- PASS: CI 51414497162: .NET Release 0 warnings/errors, NUnit 44/44, repository verifier, real WebSocket smoke and Policy Gate. Smoke asserts pre-join isolation, disconnect-before-join cleanup, duplicate hello idempotency, snapshot/pong, name rejection and rate limit.
+- PASS: Unity 51414497231: EditMode 22/22, PlayMode 1/1; 0 failed/skipped. Unity CLI license activation fell back to Licensing Client before tests ran successfully.
+- NOT RUN: Android ARM64 IL2CPP APK and iOS Xcode export were skipped because dispatch inputs were not selected. Physical devices not tested.
+- PASS at workflow level: Security 51414497165, OSV 51414497820, Bearer 51414497106, OSSAR 51414497118, Defender 51414497119, Syft 51414497243, PSScriptAnalyzer 51414497333, Hadolint 51414497253 and DevSkim 51414497112.
+- NOT CLEAN / PARTIAL: Codacy 51414497193: 20 findings, 2 errors. Checkov 6, Lizard 11 across 8 files, Prospector 2, ShellCheck 1; Semgrep 0 findings but one partial file and 7 ignored files; PMD7 1 analysis error. ShellCheck 0.9.0 is below scanner stated 0.11.0. Several tools installed dynamically after initial missing-tool/spawn errors.
+- BLOCKED: CodeRabbit says Draft PR not reviewed; CODEOWNERS does not provide independent reviewer coverage. CodeAgent has five managed agents but zero sessions and no session-create action in connector. Wallet USD 0.50 untouched.
+- Open review disposition: secret references are GitHub Secrets, not proof of leaked values; localhost references in ClientBootstrap and tests need contextual review; Checkov flags manual platform selectors and top-level permissions. Do not suppress alerts or weaken tests. Consider separating platform workflows to remove workflow inputs only after design review.
+- Keep PR #75 Draft. Remaining release gates: Android/iOS export, physical devices, deterministic cross-runtime replay, adversarial WebSocket protocol tests, network impairment/load/soak, mobile performance/thermal/battery, Codacy finding/error disposition and reproducibility, independent human Unity/mobile and security review.
