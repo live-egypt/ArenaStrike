@@ -95,3 +95,15 @@ No automated thread is closed by this phase. Each needs source/context dispositi
 ## Next step
 
 Build a dependency-aware map of all 46 open PRs, starting with PRs #54, #73 and #75 and their base/head ancestry. Then isolate Codacy's 2 errors and 20 findings into evidence-backed remediation tasks. Keep all changes on a review branch targeting `main`; do not merge or close PRs automatically.
+
+
+## Follow-up exact-head verification — 2026-12-23 UTC — `05b5ec672f533006589304dc86501bdd5a8c5f34`
+
+- **PASS — CI:** run [51449213689](https://github.com/live-egypt/ArenaStrike/actions/runs/51449213689). Release build 0 warnings / 0 errors; NUnit 44/44; repository verifier, asset catalog, real Kestrel/WebSocket smoke and Policy Gate passed. Smoke confirmed health/info, handshake, pre-join isolation, pending-join disconnect cleanup, duplicate hello idempotency, snapshot/pong, invalid-name rejection and rate limiting.
+- **PASS — Unity Editor:** run [51449213666](https://github.com/live-egypt/ArenaStrike/actions/runs/51449213666). EditMode 22/22 and PlayMode 1/1, failed=0, skipped=0. Android ARM64 IL2CPP APK and iOS Xcode export jobs were **SKIPPED / NOT RUN**.
+- **PASS at workflow/job level:** Security/Gitleaks/zizmor 51449215254; OSV 51449214291; OSSAR 51449213618; Defender 51449213686; repository DevSkim workflow 51449213658; Bearer 51449213953; Hadolint 51449213921; Syft 51449213694; PSScriptAnalyzer 51449213696. CodeQL dynamic run 51449204913 completed its C#, Python and Actions analysis jobs successfully.
+- **NOT CLEAN / PARTIAL — Codacy:** run 51449213706 / job 158986114950. Workflow conclusion success, but decoded log repeats 20 issues and 2 errors: Checkov 6, Lizard 11 across 8 files, Prospector 2, ShellCheck 1; Semgrep 0 findings but one partial file and 7 ignored files; PMD7 one error; ShellCheck 0.9.0 outdated versus 0.11.0 requirement. This confirms the prior Codacy problem is persistent, not resolved by a green workflow.
+- **FAIL — GitHub Advanced Security code-scanning checks:** Checkov reports 1 error + 1 warning (2 annotations); DevSkim reports 3 errors + 8 notes (11 annotations). The separate DevSkim workflow job is green. Annotation details are not exposed by the connected read surface in this checkpoint; findings remain open and must not be guessed or suppressed.
+- PR #75 remains open / Draft. Current aggregate: 49 changed files, 148 commits, +1,899 / -693. Main remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`; 46 open PRs. No human specialist approval, Android/iOS export, device testing, cross-runtime replay, adversarial WebSocket matrix, load/soak or mobile performance/thermal/battery evidence.
+- This phase also produced a dependency map of all 46 open PRs. See `docs/PR_BACKLOG_TRIAGE_2026-12-24.md`.
+- No merge, branch closure/deletion, main update, deployment, infrastructure change, secret rotation or release action was performed.
