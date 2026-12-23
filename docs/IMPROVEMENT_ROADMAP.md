@@ -585,3 +585,14 @@ The immutable references were checked against the upstream Git reference/tag API
 - Codacy run 51403982735 completed successfully at workflow level, but scan remains NOT CLEAN / PARTIAL: 20 findings and 2 errors (Checkov 6, Lizard 11, Prospector 2, ShellCheck 1; Semgrep partial analysis/error; PMD7 error; 7 ignored files). Findings and errors remain untriaged; no suppressions.
 - Agent status: five CodeAgent managed agents listed as available, but no active session exists and the connector has no session-creation action. Wallet remains $0.50; no agent was started or charged. Basic Memory Cloud agent execution is unavailable because the free trial expired. Skills for code review, QA, Unity and security were used as guidance, not as claimed independent agent reviews.
 - PR #75 remains Draft (head 66adb3f at this checkpoint), 48 changed files / 137 commits; no human CODEOWNER approval. Android/iOS/device/performance tests and independent specialist review remain open.
+
+
+### 2026-12-23 — PR #75 exact-head checkpoint (`0fc1bf27315384ee6d6fbffbbcde51f5feb2b3a7`)
+
+- **PASS:** .NET Release build (0 warnings/errors), NUnit 44/44, repository verifier, asset catalog, real Kestrel/WebSocket smoke, and Policy Gate — CI run [51406411036](https://github.com/live-egypt/ArenaStrike/actions/runs/51406411036).
+- **PASS:** Unity EditMode 22/22 and PlayMode 1/1, zero failed/skipped — run [51406411113](https://github.com/live-egypt/ArenaStrike/actions/runs/51406411113).
+- **NOT RUN:** Android ARM64 IL2CPP APK and iOS Xcode export jobs were skipped; physical-device testing remains outstanding.
+- **PASS at workflow level:** Security, OSV, Bearer, OSSAR, Syft, PSScriptAnalyzer, Hadolint, DevSkim and Defender exact-head runs: 51406411056, 51406412789, 51406411038, 51406411234, 51406411110, 51406410985, 51406411015, 51406411085 and 51406411057.
+- **NOT CLEAN / PARTIAL:** Codacy run 51406411121 reports 20 findings and 2 scanner errors: Checkov 6, Lizard 11, Prospector 2, ShellCheck 1; Semgrep partial analysis/error; PMD7 error; seven files ignored. ShellCheck 0.9.0 is below the scanner's stated 0.11.0 requirement. No suppression applied.
+- **BLOCKED:** independent human specialist review and agent session execution; CodeAgent lists five managed agents but no session exists, and the connector cannot create one. Wallet USD 0.50 untouched.
+- PR #75 remains Draft. No merge, main update, deployment, release, branch deletion or secret/infrastructure change. Cross-runtime replay, platform exports, devices and performance/soak gates remain open.
