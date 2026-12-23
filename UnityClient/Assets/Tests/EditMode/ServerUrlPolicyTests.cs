@@ -6,6 +6,23 @@ namespace ArenaStrike.Client.Tests
     public sealed class ServerUrlPolicyTests
     {
         [Test]
+        public void AllowsInsecureTransportOnlyInEditorOrDesktopDevelopmentBuilds()
+        {
+            Assert.IsTrue(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(true, false, false));
+            Assert.IsTrue(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, true, false));
+            Assert.IsFalse(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, true, true));
+            Assert.IsFalse(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, false, false));
+        }
+
+        [Test]
+        public void MobileDevelopmentBuildStillRequiresWss()
+        {
+            bool allowInsecure = ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, true, true);
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", allowInsecure));
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", allowInsecure));
+        }
+
+        [Test]
         public void RequiresWssOutsideDevelopmentBuilds()
         {
             Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", false));

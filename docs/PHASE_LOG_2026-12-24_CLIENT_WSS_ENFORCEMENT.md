@@ -45,3 +45,32 @@ The Unity transport previously called `ClientWebSocket.ConnectAsync(new Uri(Serv
 ## Next step
 
 Inspect exact-head CI/Unity and code-scanning results. Keep PR #75 Draft and do not merge this change without the required independent CODEOWNER review.
+
+
+## Platform-specific development transport refinement — 2026-12-24
+
+### Review finding
+
+The initial exception allowed `ws://` in every Unity Development Build. The checked-in Android manifest sets `android:usesCleartextTraffic="false"` for all configurations. Therefore Android Development Builds would pass client URL validation but still be blocked by the platform network policy. No cleartext manifest exception is justified.
+
+### Corrective change
+
+- Introduce `ServerUrlPolicy.AllowsInsecureDevelopmentTransport(isEditor, isDevelopmentBuild, isMobilePlatform)`.
+- Allow plain WebSocket only in the Unity Editor or a non-mobile Development Build.
+- Require WSS for Android and iOS builds regardless of Development Build flag.
+- Add EditMode regression tests for the platform decision and mobile Development Build rejection.
+- Update the Unity README and SECURITY policy.
+
+### Exact-head evidence before this refinement
+
+On code head `3a00ef8aa4b5df375815117f1eb9683a244a3d4a`:
+- CI [51454230272](https://github.com/live-egypt/ArenaStrike/actions/runs/51454230272): **PASS** — Release build 0 warnings/errors, NUnit 44/44, repository verification, asset catalog, real Kestrel/WebSocket smoke and Policy Gate.
+- Unity [51454230439](https://github.com/live-egypt/ArenaStrike/actions/runs/51454230439): **PASS** — EditMode 24/24, PlayMode 1/1, 0 failures and 0 skipped tests. Result artifact [17715285140](https://github.com/live-egypt/ArenaStrike/actions/runs/51454230439), SHA-256 `7db2b55a41dd66bc517306307bdf2de2945c9993b04a13e193d7c973cc261efd`.
+- Android APK/iOS Xcode exports: **NOT RUN**; PR event skipped the platform jobs.
+- Codacy run [51454230258](https://github.com/live-egypt/ArenaStrike/actions/runs/51454230258): workflow **PASS**, scan **NOT CLEAN / PARTIAL** — 20 issues and 2 analysis errors. Checkov 6, Lizard 11 across 8 files, Prospector 2, ShellCheck 1; Semgrep partial analysis/error with 7 ignored files; PMD7 one analysis error; ShellCheck 0.9.0 marked outdated versus 0.11.0. Tools were installed dynamically during the scan.
+- Security, OSV, Bandit, OSSAR, Defender, DevSkim workflow, Bearer, Hadolint, Syft and PSScriptAnalyzer jobs completed **PASS** at workflow/job level. GHAS code-scanning Checkov and DevSkim checks still report findings; those are not waived by the green workflows.
+
+### Verification after this refinement
+
+- Exact-head Unity EditMode/PlayMode: **PENDING** until this new source head completes its own run.
+- No Android/iOS export, physical-device validation, ruleset change, merge or production action is authorized by this phase.

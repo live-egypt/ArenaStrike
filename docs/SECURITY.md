@@ -63,7 +63,8 @@ word `PUBLISH`. This repository has not authorized an actual publication.
 ## Unity client transport policy
 
 - A non-development Unity build must connect only to an absolute `wss://` endpoint.
-- Plain `ws://` is accepted only in the Unity Editor or a Unity Development Build. The transport validates the URL again immediately before opening the socket; it does not trust the UI or PlayerPrefs.
+- Plain `ws://` is accepted only in the Unity Editor or a **desktop** Development Build. Android/iOS builds require `wss://` even when built with development flags; Android cleartext traffic is disabled in the manifest for all build configurations.
+- The transport validates the URL again immediately before opening the socket; it does not trust the UI or PlayerPrefs.
 - Reject malformed URLs, non-WebSocket schemes, URI user-info and fragments. Do not embed tokens or credentials in a WebSocket URL.
 - The client endpoint defaults to unset. Mobile clients retain the Offline AI Trial when no endpoint or only a loopback endpoint is configured; desktop builds show the connection panel until an endpoint is supplied.
 - This client-side transport rule complements, but does not replace, production TLS termination, trusted-proxy configuration, Origin policy, authentication and edge/application limits.

@@ -655,3 +655,13 @@ The immutable references were checked against the upstream Git reference/tag API
 - Other workflow-level scans: Security, OSV, OSSAR, Defender, DevSkim, Bearer, Hadolint, Syft and PSScriptAnalyzer PASS.
 - Remaining blockers: Codacy 20 issues / 2 analysis errors; GHAS Checkov 1 error + 1 warning; GHAS DevSkim 3 errors + 8 notes; code-scanning configuration parity warnings for Defender/OSSAR. Android/iOS exports and device evidence are still absent.
 - The active main ruleset requires one approving review, CODEOWNER review, last-push approval and resolved threads. Current CODEOWNERS names only `@live-egypt`; independent review is not yet available.
+
+
+## Unity transport platform-policy refinement — 2026-12-24
+
+- The first WSS enforcement commit `3a00ef8` passed CI and Unity Editor tests: Release build 0 warnings/errors, NUnit 44/44, live Kestrel/WebSocket smoke and Policy Gate PASS; EditMode 24/24 and PlayMode 1/1, zero failed/skipped tests (Unity run 51454230439, artifact 17715285140, SHA-256 `7db2b55a41dd66bc517306307bdf2de2945c9993b04a13e193d7c973cc261efd`).
+- A subsequent compatibility review found Android cleartext traffic is disabled in the checked-in manifest for all configurations. The initial policy therefore allowed desktop-style `ws://` in mobile Development Builds even though the Android platform would block it.
+- Refined the policy: plain `ws://` is accepted only in the Unity Editor or non-mobile Development Builds. Android/iOS require `wss://` in every build configuration. Added regression tests for the mobile Development Build case; exact-head CI/Unity validation for this new change is pending.
+- Codacy on the preceding code head 3a00ef8: workflow PASS, scan NOT CLEAN/PARTIAL — 20 issues, 2 analysis errors (Checkov 6, Lizard 11 in 8 files, Prospector 2, ShellCheck 1; Semgrep partial plus 7 ignored files; PMD7 one error; ShellCheck 0.9.0 below required 0.11.0). Scanner tools were dynamically installed during the run. Do not treat green workflow status as a clean scan.
+- GHAS checks still report Checkov and DevSkim annotations. The standalone DevSkim workflow is green; its separate code-scanning check fails with 3 errors and 10 notes. These test-literal and GitHub-secret-reference findings require contextual human disposition, not suppression or weakened tests.
+- Android APK, iOS Xcode export, physical-device validation, mobile performance/thermal/battery, cross-runtime replay and independent security/Unity review remain NOT RUN/BLOCKED. PR #75 remains Draft; no merge or main update.

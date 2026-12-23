@@ -152,7 +152,10 @@ namespace ArenaStrike.Client
                 _net = null;
             }
 
-            bool allowInsecureDevelopmentTransport = Application.isEditor || Debug.isDebugBuild;
+            bool allowInsecureDevelopmentTransport = ServerUrlPolicy.AllowsInsecureDevelopmentTransport(
+                Application.isEditor,
+                Debug.isDebugBuild,
+                Application.isMobilePlatform);
             if (!ServerUrlPolicy.IsAllowedWebSocketUrl(serverUrl, allowInsecureDevelopmentTransport))
             {
                 _statusKey = "offline_err";
