@@ -6,38 +6,35 @@ namespace ArenaStrike.Client.Tests
     public sealed class ServerUrlPolicyTests
     {
         [Test]
-        public void AllowsInsecureTransportOnlyInEditorOrDesktopDevelopmentBuilds()
+        public void RequiresWssOutsideDevelopmentBuilds()
         {
-            Assert.IsTrue(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(true, false, false));
-            Assert.IsTrue(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, true, false));
-            Assert.IsFalse(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, true, true));
-            Assert.IsFalse(ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, false, false));
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", false, false, false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://arena.example.com/ws", false, false, false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", false, false, false));
+        }
+
+        [Test]
+        public void AllowsPlainWebSocketsOnlyInEditorOrDesktopDevelopmentBuilds()
+        {
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://localhost:8080/ws", true, false, false));
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", false, true, false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", false, true, true));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://localhost:8080/ws", false, false, false));
         }
 
         [Test]
         public void MobileDevelopmentBuildStillRequiresWss()
         {
-            bool allowInsecure = ServerUrlPolicy.AllowsInsecureDevelopmentTransport(false, true, true);
-            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", allowInsecure));
-            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", allowInsecure));
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", false, true, true));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", false, true, true));
         }
 
         [Test]
-        public void RequiresWssOutsideDevelopmentBuilds()
+        public void RejectsNonWebSocketSchemesAndCredentialBearingUrls()
         {
-            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", false));
-            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://arena.example.com/ws", false));
-            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", false));
-        }
-
-        [Test]
-        public void AllowsPlainWebSocketsOnlyWhenDevelopmentTransportIsEnabled()
-        {
-            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://localhost:8080/ws", true));
-            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", true));
-            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("http://localhost:8080/ws", true));
-            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://user:password@arena.example.com/ws", true));
-            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws#fragment", true));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("http://localhost:8080/ws", true, true, false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://user:password@arena.example.com/ws", true, true, false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws#fragment", true, true, false));
         }
 
         [Test]

@@ -9,22 +9,21 @@ namespace ArenaStrike.Client
     /// </summary>
     public static class ServerUrlPolicy
     {
-        public static bool AllowsInsecureDevelopmentTransport(
+        public static bool IsAllowedWebSocketUrl(
+            string serverUrl,
             bool isEditor,
             bool isDevelopmentBuild,
             bool isMobilePlatform)
-        {
-            // Android cleartext traffic is disabled in the manifest for all configurations.
-            // Keep ws:// on the Editor and desktop Development Builds only.
-            return isEditor || (isDevelopmentBuild && !isMobilePlatform);
-        }
-
-        public static bool IsAllowedWebSocketUrl(string serverUrl, bool allowInsecureDevelopmentTransport)
         {
             if (!TryParseWebSocketUrl(serverUrl, out Uri uri))
             {
                 return false;
             }
+
+            // Android cleartext traffic is disabled in the manifest for all configurations.
+            // Keep ws:// on the Editor and desktop Development Builds only.
+            bool allowInsecureDevelopmentTransport =
+                isEditor || (isDevelopmentBuild && !isMobilePlatform);
 
             return string.Equals(uri.Scheme, "wss", StringComparison.OrdinalIgnoreCase) ||
                 allowInsecureDevelopmentTransport;

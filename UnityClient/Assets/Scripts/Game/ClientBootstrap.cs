@@ -152,11 +152,11 @@ namespace ArenaStrike.Client
                 _net = null;
             }
 
-            bool allowInsecureDevelopmentTransport = ServerUrlPolicy.AllowsInsecureDevelopmentTransport(
-                Application.isEditor,
-                Debug.isDebugBuild,
-                Application.isMobilePlatform);
-            if (!ServerUrlPolicy.IsAllowedWebSocketUrl(serverUrl, allowInsecureDevelopmentTransport))
+            bool isEditor = Application.isEditor;
+            bool isDevelopmentBuild = Debug.isDebugBuild;
+            bool isMobilePlatform = Application.isMobilePlatform;
+            if (!ServerUrlPolicy.IsAllowedWebSocketUrl(
+                serverUrl, isEditor, isDevelopmentBuild, isMobilePlatform))
             {
                 _statusKey = "offline_err";
                 _statusSuffix = "Invalid server URL. Non-development builds require wss://.";
@@ -173,7 +173,9 @@ namespace ArenaStrike.Client
             {
                 ServerUrl = serverUrl,
                 PlayerName = playerName,
-                AllowInsecureDevelopmentTransport = allowInsecureDevelopmentTransport
+                IsEditor = isEditor,
+                IsDevelopmentBuild = isDevelopmentBuild,
+                IsMobilePlatform = isMobilePlatform
             };
 
             try
