@@ -16,10 +16,12 @@ Thin rendering + input client. No gameplay authority, no networking library.
 2. Open `UnityClient/` in Unity Hub / Unity 6.3.
 3. Menu **ArenaStrike > Setup Arena Scene**.
 4. Open `Assets/Scenes/Arena.unity`, press Play.
-5. The client uses `ws://localhost:8080/ws` as its desktop/local-development default.
-   On Android/iOS, configure a reachable server URL; public/mobile deployments must
-   use `wss://`. The production Android manifest disables cleartext traffic.
-   The mobile app starts the offline AI trial when the default localhost URL is used.
+5. The connection URL starts unset. In Unity Editor or a Development Build, enter
+   `ws://localhost:8080/ws` for a server on the same machine (or a reachable LAN
+   server URL). Non-development builds reject plain `ws://` and require an absolute
+   `wss://` endpoint. On mobile, an unset or loopback URL starts the Offline AI Trial;
+   configure a reachable `wss://` endpoint for online play. The production Android
+   manifest also disables cleartext traffic.
 
 ## What lives here
 

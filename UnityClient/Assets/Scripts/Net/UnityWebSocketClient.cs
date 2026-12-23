@@ -46,7 +46,8 @@ namespace ArenaStrike.Client
         }
 
         public string TransportFault { get { return _transportFault; } }
-        public string ServerUrl { get; set; } = "ws://localhost:8080/ws";
+        public string ServerUrl { get; set; } = string.Empty;
+        internal bool AllowInsecureDevelopmentTransport { get; set; }
         public string PlayerName { get; set; } = "Player";
 
         // Called by Unity's main thread. Control messages are drained before
@@ -74,6 +75,12 @@ namespace ArenaStrike.Client
         public async Task ConnectAsync()
         {
             if (_socket != null) throw new InvalidOperationException("Transport is already initialized.");
+            if (!ServerUrlPolicy.IsAllowedWebSocketUrl(ServerUrl, AllowInsecureDevelopmentTransport))
+            {
+                throw new InvalidOperationException(
+                    "ServerUrl must be an absolute WebSocket URL without credentials; ws:// is development-only.");
+            }
+
             _cts = new CancellationTokenSource();
             _socket = new ClientWebSocket();
             await _socket.ConnectAsync(new Uri(ServerUrl), _cts.Token);

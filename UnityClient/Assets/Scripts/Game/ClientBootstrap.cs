@@ -18,7 +18,7 @@ namespace ArenaStrike.Client
         private const string PrefPlayerName = "ArenaStrike.PlayerName";
 
         [Header("Connection")]
-        public string serverUrl = "ws://localhost:8080/ws";
+        public string serverUrl = string.Empty;
         public string playerName = "Player";
 
         [Header("Startup")]
@@ -90,11 +90,21 @@ namespace ArenaStrike.Client
             _touchOverlay = new TouchControlsOverlay();
             _minimap = new MinimapOverlay();
 
-            if (startOfflineTrialOnAwake || (Application.isMobilePlatform && ServerUrlPolicy.IsLoopbackWebSocketUrl(serverUrl)))
+            if (startOfflineTrialOnAwake ||
+                (Application.isMobilePlatform &&
+                    (string.IsNullOrWhiteSpace(serverUrl) || ServerUrlPolicy.IsLoopbackWebSocketUrl(serverUrl))))
             {
                 // Explicit startup selection also makes the same offline path testable in Editor/CI.
-                // On mobile without a LAN server configured yet, preserve the existing fallback.
+                // A mobile build with no production endpoint stays in the local offline trial.
                 StartOfflineAiTrial();
+                _showConnectionPanel = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(serverUrl))
+            {
+                _statusKey = "offline_err";
+                _statusSuffix = "Server URL is not configured. Production builds require wss://.";
                 _showConnectionPanel = true;
                 return;
             }
@@ -142,12 +152,26 @@ namespace ArenaStrike.Client
                 _net = null;
             }
 
+            bool allowInsecureDevelopmentTransport = Application.isEditor || Debug.isDebugBuild;
+            if (!ServerUrlPolicy.IsAllowedWebSocketUrl(serverUrl, allowInsecureDevelopmentTransport))
+            {
+                _statusKey = "offline_err";
+                _statusSuffix = "Invalid server URL. Non-development builds require wss://.";
+                _showConnectionPanel = true;
+                return;
+            }
+
             _localPlayerId = 0;
             _pendingInputs.Clear();
             _pendingIds.Clear();
             _statusKey = "connecting";
             _statusSuffix = "";
-            _net = new UnityWebSocketClient { ServerUrl = serverUrl, PlayerName = playerName };
+            _net = new UnityWebSocketClient
+            {
+                ServerUrl = serverUrl,
+                PlayerName = playerName,
+                AllowInsecureDevelopmentTransport = allowInsecureDevelopmentTransport
+            };
 
             try
             {

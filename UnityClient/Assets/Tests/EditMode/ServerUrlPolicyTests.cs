@@ -6,6 +6,24 @@ namespace ArenaStrike.Client.Tests
     public sealed class ServerUrlPolicyTests
     {
         [Test]
+        public void RequiresWssOutsideDevelopmentBuilds()
+        {
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws", false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://arena.example.com/ws", false));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", false));
+        }
+
+        [Test]
+        public void AllowsPlainWebSocketsOnlyWhenDevelopmentTransportIsEnabled()
+        {
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://localhost:8080/ws", true));
+            Assert.IsTrue(ServerUrlPolicy.IsAllowedWebSocketUrl("ws://192.168.1.10:8080/ws", true));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("http://localhost:8080/ws", true));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://user:password@arena.example.com/ws", true));
+            Assert.IsFalse(ServerUrlPolicy.IsAllowedWebSocketUrl("wss://arena.example.com/ws#fragment", true));
+        }
+
+        [Test]
         public void RecognizesLocalhostWebSocketUrls()
         {
             Assert.IsTrue(ServerUrlPolicy.IsLoopbackWebSocketUrl("ws://localhost:8080/ws"));
