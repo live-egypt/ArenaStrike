@@ -546,3 +546,11 @@ The immutable references were checked against the upstream Git reference/tag API
 - Codacy FAIL: no configured pmd-legacy/ESLint rules followed by a SARIF `MalformedInputException`; no valid result. Scanner configuration/runtime remains unresolved and must not be suppressed.
 - Unity EditMode/PlayMode is still IN PROGRESS at this checkpoint. Android/iOS exports NOT RUN.
 - CODEOWNERS currently names only `@live-egypt`; independent human review is a governance blocker.
+
+
+### 2026-12-23 — Unity mobile loopback URL hardening (PR #75 candidate)
+
+- Replaced substring-based localhost detection with strict absolute WebSocket URI parsing, rejection of user-info/non-WebSocket schemes, and `Uri.IsLoopback`.
+- Added EditMode regression coverage for localhost, IPv4/IPv6 loopback, hostname lookalikes, malformed values, credentials and non-loopback hosts.
+- Scope: UnityClient only; Core, Server, protocol, authority and runtime dependencies unchanged.
+- Exact-head validation and specialist review are pending; do not merge on source inspection alone.

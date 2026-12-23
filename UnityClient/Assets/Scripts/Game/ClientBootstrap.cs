@@ -90,7 +90,7 @@ namespace ArenaStrike.Client
             _touchOverlay = new TouchControlsOverlay();
             _minimap = new MinimapOverlay();
 
-            if (startOfflineTrialOnAwake || (Application.isMobilePlatform && serverUrl.Contains("localhost")))
+            if (startOfflineTrialOnAwake || (Application.isMobilePlatform && ServerUrlPolicy.IsLoopbackWebSocketUrl(serverUrl)))
             {
                 // Explicit startup selection also makes the same offline path testable in Editor/CI.
                 // On mobile without a LAN server configured yet, preserve the existing fallback.
