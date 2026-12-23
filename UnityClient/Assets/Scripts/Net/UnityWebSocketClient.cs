@@ -81,7 +81,7 @@ namespace ArenaStrike.Client
                 ServerUrl, IsEditor, IsDevelopmentBuild, IsMobilePlatform))
             {
                 throw new InvalidOperationException(
-                    "ServerUrl must be an absolute WebSocket URL without credentials; ws:// is development-only.");
+                    "ServerUrl must be an absolute WebSocket URL without credentials; ws:// is limited to the Editor and desktop Development Builds.");
             }
 
             _cts = new CancellationTokenSource();

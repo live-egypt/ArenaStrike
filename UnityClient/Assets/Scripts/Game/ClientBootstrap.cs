@@ -104,7 +104,7 @@ namespace ArenaStrike.Client
             if (string.IsNullOrWhiteSpace(serverUrl))
             {
                 _statusKey = "offline_err";
-                _statusSuffix = "Server URL is not configured. Production builds require wss://.";
+                _statusSuffix = "Enter a server URL. Mobile builds require wss://; ws:// is allowed only for desktop development.";
                 _showConnectionPanel = true;
                 return;
             }
@@ -159,7 +159,7 @@ namespace ArenaStrike.Client
                 serverUrl, isEditor, isDevelopmentBuild, isMobilePlatform))
             {
                 _statusKey = "offline_err";
-                _statusSuffix = "Invalid server URL. Non-development builds require wss://.";
+                _statusSuffix = "Invalid server URL. Mobile builds require wss://; ws:// is allowed only for desktop development.";
                 _showConnectionPanel = true;
                 return;
             }

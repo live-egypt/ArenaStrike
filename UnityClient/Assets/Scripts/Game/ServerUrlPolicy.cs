@@ -3,9 +3,9 @@ using System;
 namespace ArenaStrike.Client
 {
     /// <summary>
-    /// Validates WebSocket endpoints before transport startup. Production builds
-    /// must use WSS; cleartext WS is allowed only when the caller explicitly
-    /// identifies an Editor or Development Build.
+    /// Validates WebSocket endpoints before transport startup. Production and
+    /// mobile builds must use WSS; cleartext WS is limited to the Editor and
+    /// desktop Development Builds.
     /// </summary>
     public static class ServerUrlPolicy
     {
