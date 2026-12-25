@@ -1,0 +1,23 @@
+# Local development only. Production uses the image built from
+# src/ArenaStrike.Server/Dockerfile behind a TLS-terminating reverse
+# proxy (see docs/RUNBOOK.md). No database, no cache: v1 state is in-memory.
+services:
+  server:
+    build:
+      context: .
+      dockerfile: src/ArenaStrike.Server/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+    # No HEALTHCHECK: the chiseled image has no shell. Probe from outside:
+    #   curl -f http://localhost:8080/health
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1654:1654"
+    restart: unless-stopped

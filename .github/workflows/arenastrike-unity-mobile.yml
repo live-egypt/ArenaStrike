@@ -1,0 +1,176 @@
+name: Unity Mobile Build (Android 12+ & iOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "src/ArenaStrike.Core/**"
+      - "UnityClient/**"
+      - ".github/workflows/arenastrike-unity-mobile.yml"
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  unity-test:
+    name: Unity EditMode and PlayMode tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Cache Unity Library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: UnityClient/Library
+          key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-library-
+
+      - name: Build ArenaStrike.Core.dll for Unity
+        run: bash tools/build-core-dll.sh
+
+      - name: Validate Unity Personal activation secrets
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HAS_UNITY_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_UNITY_EMAIL: ${{ secrets.UNITY_EMAIL != '' }}
+          HAS_UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD != '' }}
+        shell: bash
+        run: |
+          if [[ "$HAS_UNITY_LICENSE" != "true" || "$HAS_UNITY_EMAIL" != "true" || "$HAS_UNITY_PASSWORD" != "true" ]]; then
+            echo "::error::Unity Personal activation is incomplete. Add all three repository Actions secrets: UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD. Secret values are never printed."
+            exit 1
+          fi
+          echo "All required Unity Personal secret names are configured; secret values are not printed."
+
+      - name: Run Unity EditMode & PlayMode tests
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4.4.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityClient
+          unityVersion: "6000.3.30f1"
+          cliVersion: "v0.1.77"
+          containerRegistryImageVersion: "4"
+          testMode: all
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Unity test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unity-test-results
+          path: artifacts
+
+  build-android-apk:
+    needs: unity-test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: UnityClient/Library
+          key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-library-
+
+      - name: Build ArenaStrike.Core.dll for Unity
+        run: bash tools/build-core-dll.sh
+
+      - name: Build Android 12+ APK
+        uses: game-ci/unity-builder@81ed299e10d0ca8f55616c5c74505ffce511163c # v4.4.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityClient
+          targetPlatform: Android
+          unityVersion: "6000.3.30f1"
+          cliVersion: "v0.1.77"
+          containerRegistryImageVersion: "4"
+          buildsPath: Build
+          androidExportType: androidPackage
+          buildMethod: ArenaStrike.Client.Editor.MobileBuild.BuildAndroidApk
+          allowDirtyBuild: true
+
+      - name: Verify Android output
+        shell: pwsh
+        run: if (!(Test-Path -Path "Build/Android/ArenaStrike.apk" -PathType Leaf)) { throw "Android APK was not created" }
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ArenaStrike-Android12-APK
+          path: Build/Android/ArenaStrike.apk
+
+  build-ios-xcode:
+    needs: unity-test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: UnityClient/Library
+          key: unity-library-${{ hashFiles('UnityClient/Packages/manifest.json', 'UnityClient/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            unity-library-
+
+      - name: Build ArenaStrike.Core.dll for Unity
+        run: bash tools/build-core-dll.sh
+
+      - name: Export iOS Xcode project
+        uses: game-ci/unity-builder@81ed299e10d0ca8f55616c5c74505ffce511163c # v4.4.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityClient
+          targetPlatform: iOS
+          unityVersion: "6000.3.30f1"
+          cliVersion: "v0.1.77"
+          containerRegistryImageVersion: "4"
+          buildsPath: Build
+          buildMethod: ArenaStrike.Client.Editor.MobileBuild.BuildIosProject
+          allowDirtyBuild: true
+
+      - name: Verify iOS export
+        run: test -d Build/iOS && test -n "$(find Build/iOS -type f -print -quit)"
+
+      - name: Upload iOS Xcode project artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ArenaStrike-iOS-Xcode
+          path: Build/iOS

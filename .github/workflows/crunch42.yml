@@ -1,0 +1,52 @@
+name: 42Crunch API contract audit (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorized:
+        description: "Confirm that the API contract belongs to ArenaStrike and may be uploaded to 42Crunch"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  rest-api-static-security-testing:
+    if: inputs.authorized == true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check API contract and 42Crunch configuration
+        id: config
+        shell: bash
+        env:
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$API_TOKEN" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "42Crunch scan NOT RUN: API_TOKEN is not configured."
+            exit 0
+          fi
+          if ! git grep -l -E '^[[:space:]]*(openapi|swagger):|["]openapi["][[:space:]]*:' -- '*.yaml' '*.yml' '*.json' >/dev/null; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "42Crunch scan NOT RUN: no OpenAPI contract was found in the repository."
+            exit 0
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: 42Crunch REST API Static Security Testing
+        if: steps.config.outputs.enabled == 'true'
+        uses: 42Crunch/api-security-audit-action@fc01ea7a89e6268875868f9d89598af7a9899ae0
+        with:
+          api-token: ${{ secrets.API_TOKEN }}
+          min-score: 75
+          upload-to-code-scanning: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}

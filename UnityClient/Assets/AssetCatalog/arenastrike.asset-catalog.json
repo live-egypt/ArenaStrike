@@ -1,0 +1,1324 @@
+{
+  "schema": "arenastrike.asset-catalog/v1",
+  "catalogVersion": 1,
+  "project": "ArenaStrike",
+  "status": "design-seed-library",
+  "designPolicy": {
+    "originalIdentityRequired": true,
+    "noRealUnitInsigniaOrBranding": true,
+    "noUnlicensedReferenceTracing": true,
+    "gameplayEffectsEnabled": false,
+    "note": "All numeric designAxes are art-direction intent only. They are not stats, buffs, hitboxes, movement modifiers, damage, armor, abilities, or server rules."
+  },
+  "variantSystem": {
+    "generator": "stable-seeded-combinatorial",
+    "seedPolicy": "A variant is reproducible from catalogVersion + stable asset IDs + explicit integer seed; never use wall-clock randomness for saved asset generation.",
+    "dimensions": {
+      "faction": [
+        "Breakwater",
+        "Glassline",
+        "Foundry",
+        "QuietCurrent"
+      ],
+      "bodySilhouette": [
+        "bulkhead",
+        "needle",
+        "ribbon",
+        "forge",
+        "tide",
+        "relay"
+      ],
+      "outerwear": [
+        "plate-set",
+        "softshell",
+        "utility-rig",
+        "layered-field",
+        "comms-harness",
+        "rain-shell",
+        "urban-coat",
+        "reinforced-vest"
+      ],
+      "footwear": [
+        "anchorstep",
+        "glassline-runner",
+        "foundry-grip",
+        "tidewalker",
+        "urban-flex",
+        "all-terrain"
+      ],
+      "headgear": [
+        "breakwater-shell",
+        "glassline-hood",
+        "foundry-faceguard",
+        "relay-comms",
+        "open-cap",
+        "weather-visor"
+      ],
+      "equipment": [
+        "foldline-pack",
+        "beacon-kit",
+        "fieldcare-module",
+        "surveyor-case",
+        "compact-pouch",
+        "utility-belt",
+        "sensor-sleeve",
+        "hydration-rig"
+      ],
+      "palette": [
+        "navy-copper",
+        "slate-blue",
+        "charcoal-amber",
+        "teal-fog",
+        "violet-cyan",
+        "sand-graphite",
+        "stone-rust",
+        "midnight-white"
+      ],
+      "insignia": [
+        "tidal-knot",
+        "split-chevron",
+        "three-wave",
+        "broken-ring",
+        "north-grid",
+        "relay-mark"
+      ]
+    },
+    "declaredCombinationUpperBound": 2654208,
+    "compatibilityRules": [
+      "Faction identity, team readability and silhouette contrast must remain legible at the gameplay camera scale.",
+      "Heavy outerwear must not be paired with incompatible low-profile harness geometry.",
+      "Footwear must preserve the source rig foot pivot and sole contact plane.",
+      "Headgear must not intersect the approved head/face rig envelope.",
+      "Backpack and shoulder modules must pass animation clipping checks.",
+      "Do not combine emissive accents across both teams in a way that destroys team recognition."
+    ],
+    "generationRule": "Generate only combinations that pass compatibility rules; the upper bound is not a promise that every combination is visually valid or already authored."
+  },
+  "assets": [
+    {
+      "id": "CHR-001",
+      "category": "character",
+      "name": "Nadir — Breakwater",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Heavy rescue-trained anchor; broad shoulder silhouette, segmented ceramic plates, compact rescue harness.",
+        "silhouette": "bulkhead",
+        "palette": [
+          "navy",
+          "oxidized copper",
+          "chalk"
+        ],
+        "materials": [
+          "ceramic composite",
+          "ripstop",
+          "brushed alloy"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 4,
+        "mobility": 2,
+        "defense": 5,
+        "resolve": 5,
+        "awareness": 3,
+        "utility": 2
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "CHR-002",
+      "category": "character",
+      "name": "Mira — Glassline",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Recon observer; narrow layered silhouette, offset shoulder cape, high-contrast optic frame.",
+        "silhouette": "needle",
+        "palette": [
+          "slate",
+          "glacier blue",
+          "pale sand"
+        ],
+        "materials": [
+          "softshell",
+          "carbon weave",
+          "matte polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 2,
+        "mobility": 5,
+        "defense": 2,
+        "resolve": 4,
+        "awareness": 5,
+        "utility": 4
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "CHR-003",
+      "category": "character",
+      "name": "Sami — Switchback",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Mobile courier and flanker; asymmetrical waist rig, articulated knee panels, low-profile pack.",
+        "silhouette": "ribbon",
+        "palette": [
+          "graphite",
+          "signal orange",
+          "dust"
+        ],
+        "materials": [
+          "stretch textile",
+          "rubberized fabric",
+          "anodized aluminum"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 3,
+        "mobility": 5,
+        "defense": 2,
+        "resolve": 3,
+        "awareness": 4,
+        "utility": 3
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "CHR-004",
+      "category": "character",
+      "name": "Rhea — Foundry",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Field engineer; reinforced forearms, tool-loop belt, squared utility silhouette.",
+        "silhouette": "forge",
+        "palette": [
+          "charcoal",
+          "safety amber",
+          "steel"
+        ],
+        "materials": [
+          "aramid textile",
+          "steel mesh",
+          "ceramic paint"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 3,
+        "mobility": 3,
+        "defense": 4,
+        "resolve": 5,
+        "awareness": 4,
+        "utility": 5
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "CHR-005",
+      "category": "character",
+      "name": "Yusuf — Quiet Current",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Support specialist; soft rounded silhouette, modular medical pouch system, muted surfaces.",
+        "silhouette": "tide",
+        "palette": [
+          "deep teal",
+          "fog gray",
+          "muted lime"
+        ],
+        "materials": [
+          "water-resistant textile",
+          "polymer",
+          "silicone"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 2,
+        "mobility": 3,
+        "defense": 3,
+        "resolve": 5,
+        "awareness": 4,
+        "utility": 5
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "CHR-006",
+      "category": "character",
+      "name": "Tala — Night Relay",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Communications operator; raised collar, compact antenna pack, segmented chest harness.",
+        "silhouette": "relay",
+        "palette": [
+          "midnight violet",
+          "cool white",
+          "cyan"
+        ],
+        "materials": [
+          "woven composite",
+          "rubber",
+          "satin alloy"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 2,
+        "mobility": 4,
+        "defense": 2,
+        "resolve": 4,
+        "awareness": 5,
+        "utility": 5
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "OUT-001",
+      "category": "outfit",
+      "name": "Breakwater Plate Set",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Layered torso armor with broad readable chest planes and replaceable shoulder shells.",
+        "silhouette": "bulkhead",
+        "palette": [
+          "navy",
+          "copper"
+        ],
+        "materials": [
+          "ceramic",
+          "woven aramid",
+          "matte polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "OUT-002",
+      "category": "outfit",
+      "name": "Glassline Softshell",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Low-profile weather shell with asymmetric hood and reflective seam language.",
+        "silhouette": "needle",
+        "palette": [
+          "slate",
+          "glacier blue"
+        ],
+        "materials": [
+          "softshell",
+          "reflective textile",
+          "polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "OUT-003",
+      "category": "outfit",
+      "name": "Foundry Utility Rig",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Modular belt, reinforced sleeves, removable tool sleeves and heat-shield panels.",
+        "silhouette": "forge",
+        "palette": [
+          "charcoal",
+          "amber"
+        ],
+        "materials": [
+          "aramid",
+          "steel mesh",
+          "rubber"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "OUT-004",
+      "category": "outfit",
+      "name": "Quiet Current Layer",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Flexible padded layers, high-visibility medical markers, compact pouch silhouette.",
+        "silhouette": "tide",
+        "palette": [
+          "teal",
+          "fog gray"
+        ],
+        "materials": [
+          "ripstop",
+          "foam laminate",
+          "silicone"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "OUT-005",
+      "category": "outfit",
+      "name": "Night Relay Harness",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Cable-safe chest harness, shoulder-mounted comms shell and clean cable routing.",
+        "silhouette": "relay",
+        "palette": [
+          "violet",
+          "cyan"
+        ],
+        "materials": [
+          "woven composite",
+          "elastomer",
+          "anodized alloy"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "FTW-001",
+      "category": "footwear",
+      "name": "Anchorstep Boot",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Wide stable outsole, protective toe cap, segmented ankle guard.",
+        "silhouette": "stable",
+        "palette": [
+          "navy",
+          "copper"
+        ],
+        "materials": [
+          "rubber",
+          "coated textile",
+          "ceramic toe"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "FTW-002",
+      "category": "footwear",
+      "name": "Glassline Runner",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Low-profile boot with flexible forefoot and high-contrast heel geometry.",
+        "silhouette": "agile",
+        "palette": [
+          "slate",
+          "blue"
+        ],
+        "materials": [
+          "mesh textile",
+          "rubber",
+          "polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "FTW-003",
+      "category": "footwear",
+      "name": "Foundry Grip",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Industrial boot with layered sole blocks and heat-resistant visual treatment.",
+        "silhouette": "industrial",
+        "palette": [
+          "charcoal",
+          "amber"
+        ],
+        "materials": [
+          "rubber",
+          "textile",
+          "brushed metal"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "FTW-004",
+      "category": "footwear",
+      "name": "Tidewalker",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Sealed ankle boot with drainage channels and soft edge profile.",
+        "silhouette": "sealed",
+        "palette": [
+          "teal",
+          "fog"
+        ],
+        "materials": [
+          "waterproof textile",
+          "rubber",
+          "polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "HED-001",
+      "category": "headgear",
+      "name": "Breakwater Shell",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Angular low-profile helmet with replaceable side plates and clear team-color panels.",
+        "silhouette": "angular",
+        "palette": [
+          "navy",
+          "copper"
+        ],
+        "materials": [
+          "composite shell",
+          "polymer",
+          "fabric"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "HED-002",
+      "category": "headgear",
+      "name": "Glassline Hood",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Soft hood and brow shield with a distinctive narrow visor silhouette.",
+        "silhouette": "soft",
+        "palette": [
+          "slate",
+          "blue"
+        ],
+        "materials": [
+          "technical fabric",
+          "polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "HED-003",
+      "category": "headgear",
+      "name": "Foundry Faceguard",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Open lower face guard and modular brow rail; no real-world insignia.",
+        "silhouette": "industrial",
+        "palette": [
+          "charcoal",
+          "amber"
+        ],
+        "materials": [
+          "coated steel",
+          "polymer",
+          "textile"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "HED-004",
+      "category": "headgear",
+      "name": "Relay Comms Crown",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Compact ear cups, short non-functional antenna fins and a bright ID stripe.",
+        "silhouette": "technical",
+        "palette": [
+          "violet",
+          "cyan"
+        ],
+        "materials": [
+          "polymer",
+          "rubber",
+          "alloy"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "GEAR-001",
+      "category": "equipment",
+      "name": "Foldline Utility Pack",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Compact expandable pack with visible compartment hierarchy and quick-release visual tabs.",
+        "silhouette": "modular",
+        "palette": [
+          "graphite",
+          "orange"
+        ],
+        "materials": [
+          "ripstop",
+          "polymer",
+          "webbing"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "GEAR-002",
+      "category": "equipment",
+      "name": "Beacon Marker Kit",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Non-weaponized visual navigation beacons and color-coded status modules.",
+        "silhouette": "signal",
+        "palette": [
+          "white",
+          "cyan"
+        ],
+        "materials": [
+          "diffused polymer",
+          "silicone",
+          "alloy"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "GEAR-003",
+      "category": "equipment",
+      "name": "Fieldcare Module",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Medical pouch cluster with readable color blocks and soft protective casing.",
+        "silhouette": "medical",
+        "palette": [
+          "teal",
+          "white"
+        ],
+        "materials": [
+          "coated textile",
+          "foam",
+          "polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "GEAR-004",
+      "category": "equipment",
+      "name": "Surveyor Sensor Case",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Stylized sensor enclosure, folding legs and protected display housing.",
+        "silhouette": "survey",
+        "palette": [
+          "sand",
+          "slate"
+        ],
+        "materials": [
+          "polymer",
+          "rubber",
+          "anodized alloy"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "ARC-001",
+      "category": "architecture",
+      "name": "Tidal Exchange",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Modular coastal exchange hall with shaded arcades, service cores and roof trusses.",
+        "silhouette": "coastal-modern",
+        "palette": [
+          "limestone",
+          "oxidized metal",
+          "teal"
+        ],
+        "materials": [
+          "concrete",
+          "glass",
+          "weathered metal"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "ARC-002",
+      "category": "architecture",
+      "name": "Relay Substation",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Compact industrial power-transfer building with strong vertical rhythm and cable bridges.",
+        "silhouette": "industrial",
+        "palette": [
+          "graphite",
+          "amber"
+        ],
+        "materials": [
+          "concrete",
+          "steel",
+          "ceramic insulators"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "ARC-003",
+      "category": "architecture",
+      "name": "Old Port Courtyard",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Dense courtyard block with balconies, covered passages and readable roof silhouettes.",
+        "silhouette": "mediterranean",
+        "palette": [
+          "warm plaster",
+          "dark timber",
+          "faded blue"
+        ],
+        "materials": [
+          "plaster",
+          "stone",
+          "timber",
+          "painted steel"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "ENV-001",
+      "category": "environment",
+      "name": "Saltwind Breakwater",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Coastal perimeter kit: sea wall, spray stains, wind flags, rocks and distant water.",
+        "silhouette": "coastal",
+        "palette": [
+          "salt gray",
+          "sea blue"
+        ],
+        "materials": [
+          "concrete",
+          "wet stone",
+          "painted metal"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "ENV-002",
+      "category": "environment",
+      "name": "Dust Market Lane",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Narrow market street kit with fabric awnings, signage shapes and stacked crates.",
+        "silhouette": "urban-organic",
+        "palette": [
+          "sand",
+          "rust",
+          "muted red"
+        ],
+        "materials": [
+          "plaster",
+          "canvas",
+          "timber",
+          "metal"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "ENV-003",
+      "category": "environment",
+      "name": "Blue Transit Vault",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Underground transit set with platform modules, service doors and cool light channels.",
+        "silhouette": "transit",
+        "palette": [
+          "steel",
+          "midnight blue",
+          "cyan"
+        ],
+        "materials": [
+          "tile",
+          "steel",
+          "glass",
+          "rubber"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "VEH-001",
+      "category": "vehicle",
+      "name": "Mule Utility Carrier",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Compact fictional logistics carrier with protected wheel arches and modular cargo bed.",
+        "silhouette": "utility",
+        "palette": [
+          "sand",
+          "charcoal"
+        ],
+        "materials": [
+          "painted steel",
+          "polymer",
+          "rubber"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "VEH-002",
+      "category": "vehicle",
+      "name": "Harbor Response Van",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Fictional emergency support van with clean silhouette, roof modules and large side panels.",
+        "silhouette": "response",
+        "palette": [
+          "white",
+          "teal",
+          "graphite"
+        ],
+        "materials": [
+          "painted steel",
+          "glass",
+          "rubber"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "GEO-001",
+      "category": "geometry",
+      "name": "Faceted Tide Language",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Beveled triangular planes and stepped chamfers for environmental trims and UI frames.",
+        "silhouette": "faceted",
+        "palette": [
+          "teal",
+          "slate",
+          "silver"
+        ],
+        "materials": [
+          "material-agnostic"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "GEO-002",
+      "category": "geometry",
+      "name": "Ribbon Signal Language",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Flowing bands, split chevrons and nested rounded rectangles for identity systems.",
+        "silhouette": "ribbon",
+        "palette": [
+          "orange",
+          "violet",
+          "graphite"
+        ],
+        "materials": [
+          "material-agnostic"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "PRP-001",
+      "category": "prop",
+      "name": "Modular Barrier Family",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Interlocking cover panels with distinct top profiles and readable damage states.",
+        "silhouette": "modular",
+        "palette": [
+          "sand",
+          "graphite"
+        ],
+        "materials": [
+          "concrete",
+          "painted steel"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    },
+    {
+      "id": "PRP-002",
+      "category": "prop",
+      "name": "Civic Street Furniture",
+      "productionState": "concept-only",
+      "design": {
+        "description": "Benches, bollards, bins, lamp posts and tactile paving in a consistent visual family.",
+        "silhouette": "civic",
+        "palette": [
+          "stone",
+          "muted blue"
+        ],
+        "materials": [
+          "stone",
+          "steel",
+          "polymer"
+        ],
+        "readability": "Distinct at gameplay camera distance; no critical silhouette overlap with opposing teams."
+      },
+      "designAxes": {
+        "power": 0,
+        "mobility": 0,
+        "defense": 0,
+        "resolve": 0,
+        "awareness": 0,
+        "utility": 0
+      },
+      "runtimeEffects": [],
+      "provenance": {
+        "kind": "original_concept_brief",
+        "licenseStatus": "pending_asset_creation",
+        "sourceUrl": null
+      }
+    }
+  ],
+  "externalSources": {
+    "policy": "Optional references only; every downloaded file must be individually recorded with exact source URL, author, license/version, acquisition date, modifications and checksum before import.",
+    "approvedCandidates": [
+      {
+        "name": "Poly Haven",
+        "url": "https://polyhaven.com/license",
+        "license": "CC0 for its HDRIs, textures and 3D assets; review the specific asset page and current site terms."
+      },
+      {
+        "name": "Kenney",
+        "url": "https://kenney.nl/support",
+        "license": "Kenney states assets on its asset pages are CC0; preserve the included license file."
+      },
+      {
+        "name": "Quaternius",
+        "url": "https://quaternius.com/license.html",
+        "license": "Per-pack license; current QAL allows commercial use but prohibits standalone asset redistribution; older packs may state CC0."
+      },
+      {
+        "name": "Freesound",
+        "url": "https://freesound.org/help/faq",
+        "license": "Per-file CC0/BY/BY-NC differences; exclude non-commercial files from a commercial game."
+      }
+    ]
+  }
+}

@@ -1,0 +1,453 @@
+using System;
+using System.Text;
+
+namespace ArenaStrike.Core
+{
+    /// <summary>
+    /// Wire protocol v1 (extended with optional stance/lean/sprint/reload/weapon fields).
+    /// Hand-written JSON, fixed field order, integers only, zero dependencies.
+    /// </summary>
+    public static class Wire
+    {
+        // ---------- Encoding ----------
+
+        public static string EncodeHello(string name)
+        {
+            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + name + "\"}";
+        }
+
+        public static string EncodeInput(InputCommand input)
+        {
+            return "{\"v\":1,\"type\":\"input\",\"t\":" + input.Tick.ToString() +
+                ",\"x\":" + input.MoveX.ToString() +
+                ",\"y\":" + input.MoveY.ToString() +
+                ",\"f\":" + (input.Fire ? "1" : "0") +
+                ",\"s\":" + input.Stance.ToString() +
+                ",\"l\":" + input.Lean.ToString() +
+                ",\"sp\":" + (input.Sprint ? "1" : "0") +
+                ",\"r\":" + (input.Reload ? "1" : "0") +
+                ",\"w\":" + input.Weapon.ToString() + "}";
+        }
+
+        public static string EncodePing(uint tick)
+        {
+            return "{\"v\":1,\"type\":\"ping\",\"t\":" + tick.ToString() + "}";
+        }
+
+        public static string EncodePong(uint tick)
+        {
+            return "{\"v\":1,\"type\":\"pong\",\"t\":" + tick.ToString() + "}";
+        }
+
+        public static string EncodeWelcome(int playerId, uint tick)
+        {
+            return "{\"v\":1,\"type\":\"welcome\",\"id\":" + playerId.ToString() + ",\"t\":" + tick.ToString() + "}";
+        }
+
+        public static string EncodeError(string msg)
+        {
+            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + msg + "\"}";
+        }
+
+        public static string EncodeSnapshot(GameState state)
+        {
+            StringBuilder sb = new StringBuilder(1024);
+            sb.Append("{\"v\":1,\"type\":\"snap\",\"t\":");
+            sb.Append(state.Tick.ToString());
+            sb.Append(",\"p\":[");
+            for (int i = 0; i < state.PlayerCount; i++)
+            {
+                PlayerState p = state.Players[i];
+                if (i > 0) sb.Append(',');
+                sb.Append("{\"i\":").Append(p.Id.ToString());
+                sb.Append(",\"x\":").Append(p.X.ToString());
+                sb.Append(",\"y\":").Append(p.Y.ToString());
+                sb.Append(",\"h\":").Append(p.Health.ToString());
+                sb.Append(",\"a\":").Append(p.Alive ? "1" : "0");
+                sb.Append(",\"k\":").Append(p.Kills.ToString());
+                sb.Append(",\"d\":").Append(p.Deaths.ToString());
+                sb.Append(",\"s\":").Append(p.Stance.ToString());
+                sb.Append(",\"l\":").Append(p.Lean.ToString());
+                sb.Append(",\"m\":").Append(p.Ammo.ToString());
+                sb.Append(",\"w\":").Append(p.Weapon.ToString());
+                sb.Append('}');
+            }
+            sb.Append("],\"j\":[");
+            for (int i = 0; i < state.ProjectileCount; i++)
+            {
+                ProjectileState pr = state.Projectiles[i];
+                if (i > 0) sb.Append(',');
+                sb.Append("{\"i\":").Append(pr.Id.ToString());
+                sb.Append(",\"o\":").Append(pr.OwnerId.ToString());
+                sb.Append(",\"x\":").Append(pr.X.ToString());
+                sb.Append(",\"y\":").Append(pr.Y.ToString());
+                sb.Append(",\"vx\":").Append(pr.VelX.ToString());
+                sb.Append(",\"vy\":").Append(pr.VelY.ToString());
+                sb.Append('}');
+            }
+            sb.Append("],\"e\":[");
+            for (int i = 0; i < state.EventCount; i++)
+            {
+                GameEvent ev = state.Events[i];
+                if (i > 0) sb.Append(',');
+                sb.Append("{\"t\":").Append(ev.Type.ToString());
+                sb.Append(",\"p\":").Append(ev.PlayerId.ToString());
+                sb.Append(",\"o\":").Append(ev.OtherId.ToString());
+                sb.Append('}');
+            }
+            sb.Append("]}");
+            return sb.ToString();
+        }
+
+        // ---------- Decoding ----------
+
+        public static bool TryGetMessageType(string json, out string type)
+        {
+            type = "";
+            if (json == null || json.Length == 0) return false;
+            return TryFindString(json, "type", out type);
+        }
+
+        public static bool TryDecodeHello(string json, out string name)
+        {
+            name = "";
+            if (json == null || json.Length > GameConfig.MaxHelloMessageBytes) return false;
+            if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
+            if (!TryFindString(json, "type", out string t) || t != "hello") return false;
+            if (!TryFindString(json, "name", out name)) return false;
+            return Validation.IsValidName(name);
+        }
+
+        public static bool TryDecodeInput(string json, out InputCommand input)
+        {
+            input = default(InputCommand);
+            if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
+            if (!TryFindString(json, "type", out string t) || t != "input") return false;
+            if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
+            if (!TryFindInt(json, "x", out int x)) return false;
+            if (!TryFindInt(json, "y", out int y)) return false;
+            if (!TryFindInt(json, "f", out int f)) return false;
+            if (x < -1 || x > 1) return false;
+            if (y < -1 || y > 1) return false;
+            if (f != 0 && f != 1) return false;
+
+            int stance = 0;
+            if (TryFindInt(json, "s", out int sv) && sv >= 0 && sv <= GameConfig.StanceProne) stance = sv;
+            int lean = 0;
+            if (TryFindInt(json, "l", out int lv) && lv >= -1 && lv <= 1) lean = lv;
+            bool sprint = TryFindInt(json, "sp", out int spv) && spv == 1;
+            bool reload = TryFindInt(json, "r", out int rv) && rv == 1;
+            int weapon = 0;
+            if (TryFindInt(json, "w", out int wv) && wv == GameConfig.WeaponBurst) weapon = wv;
+
+            input = new InputCommand((uint)tick, x, y, f == 1, stance, lean, sprint, reload, weapon);
+            return true;
+        }
+
+        public static bool TryDecodePing(string json, out uint tick)
+        {
+            tick = 0;
+            if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
+            if (!TryFindString(json, "type", out string t) || t != "ping") return false;
+            if (!TryFindInt(json, "t", out int v) || v < 0) return false;
+            tick = (uint)v;
+            return true;
+        }
+
+        public static bool TryDecodeWelcome(string json, out int playerId, out uint tick)
+        {
+            playerId = 0;
+            tick = 0;
+            if (json == null || json.Length > GameConfig.MaxInputMessageBytes) return false;
+            if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
+            if (!TryFindString(json, "type", out string t) || t != "welcome") return false;
+            if (!TryFindInt(json, "id", out playerId) || playerId <= 0) return false;
+            if (!TryFindInt(json, "t", out int tv) || tv < 0) return false;
+            tick = (uint)tv;
+            return true;
+        }
+
+        public static bool TryDecodeSnapshot(string json, GameState state)
+        {
+            if (json == null || json.Length > GameConfig.MaxSnapshotMessageBytes) return false;
+            if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
+            if (!TryFindString(json, "type", out string t) || t != "snap") return false;
+            if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
+
+            if (!TryFindArrayObjects(json, "p", out string[] playerObjs)) return false;
+            if (playerObjs.Length > GameConfig.MaxPlayers) return false;
+            if (!TryFindArrayObjects(json, "j", out string[] projObjs)) return false;
+            if (projObjs.Length > GameConfig.MaxProjectiles) return false;
+            if (!TryFindArrayObjects(json, "e", out string[] eventObjs)) return false;
+            if (eventObjs.Length > GameConfig.MaxEventsPerTick) return false;
+
+            PlayerState[] players = new PlayerState[playerObjs.Length];
+            for (int i = 0; i < playerObjs.Length; i++)
+            {
+                string o = playerObjs[i];
+                if (!TryFindInt(o, "i", out players[i].Id)) return false;
+                if (!TryFindInt(o, "x", out players[i].X)) return false;
+                if (!TryFindInt(o, "y", out players[i].Y)) return false;
+                if (!TryFindInt(o, "h", out players[i].Health)) return false;
+                if (!TryFindInt(o, "a", out int alive)) return false;
+                players[i].Alive = alive == 1;
+                if (!TryFindInt(o, "k", out players[i].Kills)) return false;
+                if (!TryFindInt(o, "d", out players[i].Deaths)) return false;
+                players[i].Stance = TryFindInt(o, "s", out int ps) ? ps : 0;
+                players[i].Lean = TryFindInt(o, "l", out int pl) ? pl : 0;
+                players[i].Ammo = TryFindInt(o, "m", out int pm) ? pm : GameConfig.MagazineSize;
+                players[i].Weapon = TryFindInt(o, "w", out int pw) ? pw : 0;
+                players[i].Stamina = GameConfig.MaxStamina;
+                players[i].FireCooldown = 0;
+                players[i].FacingX = 1;
+                players[i].FacingY = 0;
+                players[i].RespawnTick = 0;
+            }
+            ProjectileState[] projs = new ProjectileState[projObjs.Length];
+            for (int i = 0; i < projObjs.Length; i++)
+            {
+                string o = projObjs[i];
+                if (!TryFindInt(o, "i", out projs[i].Id)) return false;
+                if (!TryFindInt(o, "o", out projs[i].OwnerId)) return false;
+                if (!TryFindInt(o, "x", out projs[i].X)) return false;
+                if (!TryFindInt(o, "y", out projs[i].Y)) return false;
+                if (!TryFindInt(o, "vx", out projs[i].VelX)) return false;
+                if (!TryFindInt(o, "vy", out projs[i].VelY)) return false;
+                projs[i].LifeTicks = GameConfig.ProjectileLifeTicks;
+            }
+            GameEvent[] events = new GameEvent[eventObjs.Length];
+            for (int i = 0; i < eventObjs.Length; i++)
+            {
+                string o = eventObjs[i];
+                if (!TryFindInt(o, "t", out events[i].Type)) return false;
+                if (!TryFindInt(o, "p", out events[i].PlayerId)) return false;
+                if (!TryFindInt(o, "o", out events[i].OtherId)) return false;
+                events[i].Tick = (uint)tick;
+            }
+
+            state.Tick = (uint)tick;
+            state.PlayerCount = players.Length;
+            state.ProjectileCount = projs.Length;
+            state.EventCount = events.Length;
+            Array.Copy(players, state.Players, players.Length);
+            Array.Copy(projs, state.Projectiles, projs.Length);
+            Array.Copy(events, state.Events, events.Length);
+            return true;
+        }
+
+        // ---------- Small JSON helpers ----------
+
+        private static bool TryFindInt(string json, string key, out int value)
+        {
+            value = 0;
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+
+            bool neg = false;
+            if (pos < json.Length && json[pos] == '-') { neg = true; pos++; }
+            long limit = neg ? 2147483648L : 2147483647L;
+            long acc = 0;
+            int digits = 0;
+            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+            {
+                int digit = json[pos] - '0';
+                // Check before multiplying so arbitrarily long input cannot overflow Int64.
+                if (acc > (limit - digit) / 10L) return false;
+                acc = acc * 10L + digit;
+                pos++;
+                digits++;
+            }
+            if (digits == 0 || !IsJsonValueTerminator(json, pos)) return false;
+
+            if (neg) acc = -acc;
+            value = (int)acc;
+            return true;
+        }
+
+        private static bool TryFindString(string json, string key, out string value)
+        {
+            value = "";
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+            if (pos >= json.Length || json[pos] != '"') return false;
+
+            pos++;
+            StringBuilder decoded = new StringBuilder();
+            while (pos < json.Length)
+            {
+                char c = json[pos++];
+                if (c == '"')
+                {
+                    if (!IsJsonValueTerminator(json, pos)) return false;
+                    value = decoded.ToString();
+                    return true;
+                }
+                if (c < 0x20) return false;
+                if (c != '\\')
+                {
+                    decoded.Append(c);
+                    continue;
+                }
+                if (pos >= json.Length) return false;
+
+                char escape = json[pos++];
+                switch (escape)
+                {
+                    case '"': decoded.Append('"'); break;
+                    case '\\': decoded.Append('\\'); break;
+                    case '/': decoded.Append('/'); break;
+                    case 'b': decoded.Append('\b'); break;
+                    case 'f': decoded.Append('\f'); break;
+                    case 'n': decoded.Append('\n'); break;
+                    case 'r': decoded.Append('\r'); break;
+                    case 't': decoded.Append('\t'); break;
+                    case 'u':
+                        if (pos + 4 > json.Length) return false;
+                        int code = 0;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            int digit = HexValue(json[pos + i]);
+                            if (digit < 0) return false;
+                            code = (code << 4) | digit;
+                        }
+                        pos += 4;
+                        decoded.Append((char)code);
+                        break;
+                    default:
+                        return false;
+                }
+            }
+            return false;
+        }
+
+        private static int HexValue(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return -1;
+        }
+
+        private static bool TryFindValueStart(string json, string key, out int valueStart)
+        {
+            valueStart = 0;
+            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(key)) return false;
+
+            string needle = "\"" + key + "\"";
+            int searchIndex = 0;
+            while (searchIndex < json.Length)
+            {
+                int idx = json.IndexOf(needle, searchIndex, StringComparison.Ordinal);
+                if (idx < 0) return false;
+
+                int previous = idx - 1;
+                while (previous >= 0 && IsJsonWhitespace(json[previous])) previous--;
+                if (previous >= 0 && json[previous] != '{' && json[previous] != ',')
+                {
+                    searchIndex = idx + needle.Length;
+                    continue;
+                }
+
+                int pos = idx + needle.Length;
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                if (pos >= json.Length || json[pos] != ':')
+                {
+                    searchIndex = idx + needle.Length;
+                    continue;
+                }
+
+                pos++;
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                valueStart = pos;
+                return true;
+            }
+            return false;
+        }
+
+        private static bool IsJsonWhitespace(char c)
+        {
+            return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+        }
+
+        private static bool IsJsonValueTerminator(string json, int pos)
+        {
+            while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+            if (pos >= json.Length) return true;
+            char c = json[pos];
+            return c == ',' || c == '}' || c == ']';
+        }
+
+        private static bool TryFindArrayObjects(string json, string key, out string[] objects)
+        {
+            objects = new string[0];
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+            if (pos >= json.Length || json[pos] != '[') return false;
+            pos++;
+
+            while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+            if (pos < json.Length && json[pos] == ']')
+            {
+                return IsJsonValueTerminator(json, pos + 1);
+            }
+
+            System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
+            while (pos < json.Length)
+            {
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                if (pos >= json.Length || json[pos] != '{') return false;
+
+                int objectStart = pos;
+                int depth = 0;
+                bool inString = false;
+                bool escaped = false;
+                bool closed = false;
+
+                for (; pos < json.Length; pos++)
+                {
+                    char current = json[pos];
+                    if (inString)
+                    {
+                        if (escaped) escaped = false;
+                        else if (current == '\\') escaped = true;
+                        else if (current == '"') inString = false;
+                        continue;
+                    }
+
+                    if (current == '"')
+                    {
+                        inString = true;
+                    }
+                    else if (current == '{')
+                    {
+                        depth++;
+                    }
+                    else if (current == '}')
+                    {
+                        depth--;
+                        if (depth < 0) return false;
+                        if (depth == 0)
+                        {
+                            pos++;
+                            closed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!closed || inString || escaped) return false;
+                list.Add(json.Substring(objectStart, pos - objectStart));
+
+                while (pos < json.Length && IsJsonWhitespace(json[pos])) pos++;
+                if (pos >= json.Length) return false;
+                if (json[pos] == ']')
+                {
+                    objects = list.ToArray();
+                    return IsJsonValueTerminator(json, pos + 1);
+                }
+                if (json[pos] != ',') return false;
+                pos++;
+            }
+            return false;
+        }
+    }
+}
