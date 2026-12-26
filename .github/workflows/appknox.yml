@@ -15,7 +15,7 @@ jobs:
   appknox:
     name: Validate and scan Android APK with Appknox
     runs-on: ubuntu-24.04
-    environment: security-scans # Environment scope; owner must configure reviewers and move Appknox credentials here.
+    environment: appknox-scan # Environment scope; owner must configure reviewers and move Appknox credentials here.
     permissions:
       contents: read
       actions: read # Read the source Unity run metadata before downloading its artifact.
