@@ -73,6 +73,11 @@ namespace ArenaStrike.Core
         // Abuse limits
         public const int MaxInputsPerSecondPerPlayer = 60;
 
+        // Graceful drain-close fallback (ms): after queueing the final frame
+        // (e.g. the "full" rejection error) the server waits this long for the
+        // client to answer the close handshake before hard-aborting the socket.
+        public const int DrainCloseAbortAfterMs = 5000;
+
         // Symmetric tactical cover blocks (xMin, yMin, xMax, yMax in cm)
         public static readonly int[,] Obstacles = new int[,]
         {
