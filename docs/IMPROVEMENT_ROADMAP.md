@@ -470,3 +470,9 @@ This is a content-production workstream. It does not bypass the current reposito
 - OSV NOT RUN for this stacked PR because the current trigger omits its PR #46 base branch. Unity/IL2CPP replay and device tests NOT RUN.
 - PR #52 remains Draft and stacked on #46; no merge or branch cleanup is authorized by this checkpoint.
 - **Current-head completion for PR #52 SHA `e9ea71d`:** CI / Policy Gate PASS, Release build 0 warnings/errors, NUnit 51/51, verifier and real WebSocket smoke PASS (51894889448). High-ID PlayerId 62 moved from (494,1838) to (514,1838) after input. Gitleaks PASS / zizmor FAIL with 149 findings (51894889381); OSV NOT RUN due stacked-branch trigger coverage. PR #52 remains Draft on PR #46.
+### 2026-12-26 — Smoke close-handshake follow-up
+
+- PR #52 test commit `438a309fbe632d339bf1f7e9d73ee72741551791` adds proper WebSocket close-frame send/receive helpers and closes successful sockets gracefully; invalid-name and rate-limit scenarios acknowledge server close frames.
+- Exact-head CI/Policy Gate PASS (run 51895222258): Release build 0 warnings/errors, NUnit 51/51, verifier, asset catalog and real Kestrel/WebSocket smoke PASS. PlayerId 62 moved from (3208,643) to (3228,643) after real input. Close-handshake assertions passed and the server log contained no unexpected-close warning.
+- Security run 51895222257: Gitleaks PASS, zizmor FAIL (149 findings, 32 high / 29 medium / 88 suppressed / 29 unsafe fixes). OSV NOT RUN because PR #52 base is PR #46's branch and workflow only selects pull_request base `main`.
+- PR #52 remains Draft and stacked on #46. Runtime gameplay code is unchanged by this smoke-harness fix.
