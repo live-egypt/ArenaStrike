@@ -432,3 +432,69 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## 2026-12-11 — Origin header presence hardening (PR #17)
+
+- **Finding:** the /ws middleware previously converted an absent Origin header to an empty string. The policy treated both absent and present-empty values as native-client requests, so malformed present headers were accepted.
+- **Change on PR #17:** pass null only when the HTTP request has no Origin header; reject present empty/whitespace values. Added unit cases and live smoke probes requiring HTTP 403 for empty/whitespace values. Updated RUNBOOK and ingress phase log.
+- **Scope:** ingress middleware/policy/tests/smoke/docs only. No Core simulation, wire protocol, dependency, trusted proxy value, secret, infrastructure, or deployment change.
+- **Validation:** source and test changes verified by re-reading GitHub branch files. **NOT RUN / PENDING** exact-head Actions for the resulting SHA; no test/build pass is claimed for this follow-up. Prior PR #17 CI does not validate this new change.
+- **Acceptance gate:** exact-head .NET CI and live Kestrel smoke must pass; security specialist must review Origin parsing and native-client exception; unresolved PR #17 review threads must receive explicit dispositions. PR remains draft.
+
+
+## 2026-12-12 — PR #17 exact-head CI remediation status
+
+- **PASS (prior head only):** .NET build/test, repository verifier, asset catalog, and real Kestrel/WebSocket smoke on `6f965e04b2625bdbffb8adc9acde0ee14ed9b79e` (run `48980455918`, build-test-verify-smoke job).
+- **Corrected:** ADR-010 now documents why the test project references the server project for pure ingress policy tests; no new runtime dependency or fake transport host was introduced.
+- **Corrected, exact-head rerun pending:** OSV-Scanner reusable workflow upgraded from v1.7.1 to pinned v2.7.1 after run `48980456233` failed before scanning on deprecated upload-artifact v3.
+- **BLOCKED:** zizmor on run `48980455856` found repository-wide unpinned actions, checkout credential persistence, cache-poisoning, dangerous-trigger, and excessive-permission findings. PR #25 is the separate remediation workstream; its Security run `48968348425` passed, but 79 pre-existing suppressed findings still require audit and human security review.
+- **Next gate:** rerun exact-head CI, OSV and Security after the latest commits; inspect findings and test artifacts; do not merge while required checks or specialist review are outstanding.
+
+- **Additional parser hardening:** strict validation now rejects an explicit trailing slash and backslash/path delimiters in the original Origin authority; regression case added. Await exact-head test and Kestrel smoke results.
+
+- **Integration blocker:** PR #17 diverges from current main `4696443740b395a569613226456a4a460edf2bce` (36 ahead / 23 behind; merge base `7cffd78b8495eaf6910969fd2b7e4353e3fe4917`). It also overlaps workflow remediation in PR #25. Reconcile after the workflow/security changes are reviewed; no automatic rebase was attempted.
+
+
+## Current evidence update — 2026-12-12
+
+- PR #17 inspected at head `436a05ee6c09fea801b8a192403626760eb216ba`: Policy Gate and `build-test-verify-smoke` PASS (run [49002021984](https://github.com/live-egypt/ArenaStrike/actions/runs/49002021984)).
+- The Security workflow remains FAIL because the `zizmor` step failed (run [49002021947](https://github.com/live-egypt/ArenaStrike/actions/runs/49002021947)); Gitleaks passed. The exact current zizmor finding details were not available from the read-only result, so the root finding set is not asserted here.
+- Other current PR #17 scan jobs completed successfully, but DevSkim reported four new warnings in negative-test URL literals; those require explicit contextual disposition, not suppression.
+- PR #25 is the separate workflow-remediation candidate. It remains Draft and reports `mergeable=false`; its Security pass does not authorize merging or imply that its changes are present in PR #17.
+- PR #17 is still Draft and based on an older main SHA. Reconcile it with current main and PR #25's overlapping workflow changes before any merge.
+- Independent network/security specialist review, deployment-specific proxy/origin values, production WSS/edge controls, authentication, device tests, cross-runtime replay, and load/soak evidence remain open gates.
+## Drain-close cancellation remediation — PR #17 — 2026-12-26
+
+- Root cause: `RequestDrainClose` timed out `_closeCts`, but the original send loop passed only the host token into `SendAsync`. A slow reader could leave the send task blocked after the receive-side timeout.
+- Commits `73242470167185db201778c1e2148fa34bdad860` and `c72dfce71cb67acfd0d628442e4e3852795a3749` link send operations to connection cancellation and extend real WebSocket smoke to require `error full` followed by a completed server-close handshake.
+- Exact-head CI/Policy Gate PASS run 51895464819: build 0 warnings/errors, NUnit 86/86, repository verifier, asset catalog and live Kestrel/WebSocket smoke PASS. Server log had no unexpected close-handshake warning.
+- OSV PASS run 51895465288 (pinned v2.7.1); Gitleaks PASS / zizmor FAIL with 149 findings (32 high, 28 medium, 89 suppressed, 29 unsafe fixes) run 51895464836.
+- Unity preflight FAIL because UNITY_LICENSE is absent (51895464859); Editor tests did not run and Android/iOS jobs were skipped.
+- The smoke verifies graceful rejection but does not intentionally saturate the send buffer to test the 5-second slow-reader fallback. That remains NOT RUN.
+- PR #17 remains based on old main SHA 4625e41..., with 4 unresolved DevSkim test-literal review threads and no independent specialist approval. No merge or branch deletion.
+### 2026-12-26 — Production ingress runbook alignment
+
+- Commit `c69f8e15e0f2e18ab5bc17361f6f78c9b5e7dd70` clarifies that production must set deployment-specific trusted proxy IPs/CIDRs and exact browser origins before public exposure. “No application auth secrets required in v1” is no longer conflated with “no ingress env/config required”.
+- Real topology values remain deployment-owner inputs; placeholders only, no production configuration or infrastructure changed.
+- Exact-head CI after this docs-only commit: PENDING / NOT RUN at checkpoint.
+## Application ingress token buckets — PR #17 — 2026-12-26
+
+- Server now enforces monotonic per-connection token buckets: **120 application-visible inbound data frames/sec**, **60 gameplay inputs/sec**, **10 JSON pings/sec**. Frame bucket counts data frames including fragmented/binary/unknown; transport-level control frames remain the WebSocket implementation's responsibility. Per-IP and aggregate admission/bandwidth controls remain at the proxy.
+- Rate-limit breaches use graceful `RequestDrainClose`, waiting for peer Close acknowledgement with a five-second fallback.
+- Exact source head `a59f979e22dc9f9d59f1e95ab78320f991485745`: Release build 0 warnings/errors, NUnit 86/86, Policy Gate, verifier, asset catalog and real Kestrel/WebSocket smoke PASS (run 51896448468). Smoke proves input, general frame and JSON-ping floods each receive/acknowledge Close, and arena-full rejection still delivers `full` first.
+- OSV PASS 51896448797, Gitleaks PASS / zizmor FAIL (149 findings: 32 high, 28 medium, 89 suppressed, 29 unsafe fixes) 51896448450; Bearer PASS 51896448506.
+- Unity Core DLL build PASS but Personal activation FAIL because UNITY_LICENSE is absent (51896448460); Editor tests NOT RUN, Android/iOS skipped. Slow-reader socket-buffer saturation remains NOT RUN.
+- PR #17 is based on `4625e41...`, while current main is `44e4dad...`; rebase/reconcile and qualified independent network/security review remain required. No merge.
+
+
+## 2026-12-26 — Exact-head checkpoint for PR #17 documentation head
+
+- Head validated: `11bbc3970e05443639d89397d2fd1e5cb495715b`.
+- **PASS:** Release build (0 warnings/errors), NUnit 86/86, repository verifier, asset catalog, Policy Gate and real Kestrel/WebSocket smoke — CI [51896708156](https://github.com/live-egypt/ArenaStrike/actions/runs/51896708156).
+- **PASS:** OSV-Scanner [51896708455](https://github.com/live-egypt/ArenaStrike/actions/runs/51896708455), Gitleaks and the other completed scanner workflows (Bearer, OSSAR, Hadolint, DevSkim, Defender, Codacy, MobSF, PSScriptAnalyzer, Bandit, Syft).
+- **FAIL:** zizmor [51896707968](https://github.com/live-egypt/ArenaStrike/actions/runs/51896707968), 149 findings: 32 high, 28 medium, 89 suppressed, 29 unsafe fixes. Root categories include unpinned action references, checkout credential persistence and excessive permissions. Do not blanket-suppress or apply unsafe fixes.
+- **FAIL / BLOCKED:** Unity preflight [51896707986](https://github.com/live-egypt/ArenaStrike/actions/runs/51896707986): `UNITY_LICENSE` secret is unavailable; Unity Editor tests did not start; Android/iOS jobs skipped.
+- Current main `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #17 base remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`; compare reports 65 ahead / 3 behind. PR #79 added only `docs/PRODUCTION_READINESS_MANIFEST.md` to main. Branch synchronization remains pending; no rebase/update-branch performed.
+- Four DevSkim Origin-test review threads remain unresolved; two older threads are resolved/outdated. No independent specialist approval. Slow-reader saturation, device, impairment, load/soak and cross-runtime replay remain NOT RUN.
+- The follow-up evidence update is documentation-only; exact-head checks must run again on the resulting commit before treating the new head as validated.

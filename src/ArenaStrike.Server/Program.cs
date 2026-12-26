@@ -1,8 +1,11 @@
+using System.Net;
+using System.Net.NetworkInformation;
 using ArenaStrike.Core;
 using ArenaStrike.Server;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -25,10 +28,33 @@ builder.WebHost.UseUrls("http://+:8080");
 
 var app = builder.Build();
 
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+// X-Forwarded-* is honored only from explicitly configured proxies/networks.
+// Unconfigured values keep ASP.NET's default (loopback only); production
+// deployments must list their real proxy in appsettings.Production.json.
+// Anything forwarded by an unknown peer is ignored, not trusted.
+var forwardedOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+};
+foreach (string entry in ForwardedHeadersConfig.ReadEntries(builder.Configuration, "ForwardedHeaders:KnownProxies"))
+{
+    if (!IPAddress.TryParse(entry, out IPAddress? proxyIp))
+    {
+        throw new InvalidOperationException($"Invalid ForwardedHeaders:KnownProxies entry: '{entry}'.");
+    }
+    forwardedOptions.KnownProxies.Add(proxyIp);
+}
+foreach (string entry in ForwardedHeadersConfig.ReadEntries(builder.Configuration, "ForwardedHeaders:KnownNetworks"))
+{
+    if (!System.Net.IPNetwork.TryParse(entry, out System.Net.IPNetwork proxyNetwork))
+    {
+        throw new InvalidOperationException($"Invalid ForwardedHeaders:KnownNetworks CIDR: '{entry}'.");
+    }
+    forwardedOptions.KnownIPNetworks.Add(proxyNetwork);
+}
+app.UseForwardedHeaders(forwardedOptions);
+
+var allowedOrigins = builder.Configuration["WebSocket:AllowedOrigins"];
 
 app.UseWebSockets(new WebSocketOptions
 {
@@ -54,6 +80,16 @@ app.MapGet("/api/info", (GameHost host) =>
 
 app.Map("/ws", async (HttpContext context, ConnectionManager connections, GameHost host) =>
 {
+    // Cross-site WebSocket hijacking guard. Browsers always send Origin;
+    // native clients do not, so a missing header is allowed.
+    string? origin = context.Request.Headers.ContainsKey("Origin")
+        ? context.Request.Headers.Origin.ToString()
+        : null;
+    if (!IngressPolicy.IsOriginAllowed(origin, allowedOrigins))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
     if (!context.WebSockets.IsWebSocketRequest)
     {
         context.Response.StatusCode = StatusCodes.Status400BadRequest;

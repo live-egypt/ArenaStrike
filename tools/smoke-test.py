@@ -41,15 +41,17 @@ def check_http():
     print(f"SMOKE: /health ok, /api/info ok: {info}")
     conn.close()
 
-def ws_handshake(sock):
+def ws_handshake(sock, origin=None, expected_status=101):
     key = base64.b64encode(os.urandom(16)).decode()
+    origin_header = f"Origin: {origin}\r\n" if origin is not None else ""
     req = (
         f"GET /ws HTTP/1.1\r\n"
         f"Host: {HOST}:{PORT}\r\n"
         f"Upgrade: websocket\r\n"
         f"Connection: Upgrade\r\n"
         f"Sec-WebSocket-Key: {key}\r\n"
-        f"Sec-WebSocket-Version: 13\r\n\r\n"
+        f"Sec-WebSocket-Version: 13\r\n"
+        f"{origin_header}\r\n"
     )
     sock.sendall(req.encode())
     resp = b""
@@ -59,18 +61,72 @@ def ws_handshake(sock):
         if not chunk:
             fail("WebSocket handshake: connection closed")
         resp += chunk
-    if b"101" not in resp.split(b"\r\n")[0]:
-        fail(f"WebSocket handshake failed: {resp[:200]}")
-    print("SMOKE: WebSocket handshake ok")
+    status_line = resp.split(b"\r\n", 1)[0]
+    parts = status_line.split()
+    status = int(parts[1]) if len(parts) > 1 else 0
+    if status != expected_status:
+        fail(f"WebSocket handshake expected HTTP {expected_status}, got: {resp[:200]}")
+    if expected_status == 101:
+        print("SMOKE: WebSocket handshake ok")
+    else:
+        print(f"SMOKE: WebSocket Origin rejection ok (HTTP {status})")
 
-def ws_send(sock, text):
+def check_origin_policy():
+    denied = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(denied, origin="https://evil.example", expected_status=403)
+    finally:
+        denied.close()
+
+    # Origin is a serialized origin tuple, not a general URI. Reject
+    # credentials, fragments and queries before the WebSocket upgrade.
+    for malformed_origin in (
+        "https://user:pass@allowed.example",
+        "https://allowed.example#fragment",
+        "https://allowed.example?query=1",
+        "",
+        "   ",
+    ):
+        malformed = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(malformed, origin=malformed_origin, expected_status=403)
+        finally:
+            malformed.close()
+
+    allowed = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(allowed, origin="https://allowed.example", expected_status=101)
+    finally:
+        allowed.close()
+
+    native = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(native, expected_status=101)
+    finally:
+        native.close()
+    print("SMOKE: allowed browser origin and native no-Origin policy ok")
+
+def ws_encode_text_frame(text):
     data = text.encode()
+    if len(data) >= 126:
+        fail(f"Smoke text frame unexpectedly exceeds short-frame limit: {len(data)}")
     # FIN + text opcode 0x81, masked, len < 126
     frame = bytearray([0x81, 0x80 | len(data)])
     mask = os.urandom(4)
     frame += mask
-    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-    frame += masked
+    frame += bytes(value ^ mask[index % 4] for index, value in enumerate(data))
+    return bytes(frame)
+
+def ws_send(sock, text):
+    sock.sendall(ws_encode_text_frame(text))
+
+def ws_send_control(sock, opcode, payload=b""):
+    if opcode < 8 or opcode > 10 or len(payload) > 125:
+        fail(f"Invalid WebSocket control frame: opcode={opcode}, length={len(payload)}")
+    frame = bytearray([0x80 | opcode, 0x80 | len(payload)])
+    mask = os.urandom(4)
+    frame += mask
+    frame += bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
     sock.sendall(bytes(frame))
 
 def ws_recv(sock, timeout=5):
@@ -96,6 +152,57 @@ def ws_recv(sock, timeout=5):
         fail("WebSocket: server closed the connection")
     return payload.decode()
 
+def raw_ws_recv(sock, timeout=5):
+    """Return (opcode, payload) or None on timeout/reset. Tolerates close frames."""
+    sock.settimeout(timeout)
+    try:
+        hdr = sock.recv(2)
+    except (socket.timeout, ConnectionResetError, OSError):
+        return None
+    if len(hdr) < 2:
+        return None
+    b1, b2 = hdr[0], hdr[1]
+    opcode = b1 & 0x0F
+    length = b2 & 0x7F
+    if length == 126:
+        ext = b""
+        while len(ext) < 2:
+            chunk = sock.recv(2 - len(ext))
+            if not chunk:
+                return None
+            ext += chunk
+        length = struct.unpack(">H", ext)[0]
+    elif length == 127:
+        ext = b""
+        while len(ext) < 8:
+            chunk = sock.recv(8 - len(ext))
+            if not chunk:
+                return None
+            ext += chunk
+        length = struct.unpack(">Q", ext)[0]
+    payload = b""
+    while len(payload) < length:
+        try:
+            chunk = sock.recv(length - len(payload))
+        except (socket.timeout, ConnectionResetError, OSError):
+            return None
+        if not chunk:
+            break
+        payload += chunk
+    return (opcode, payload)
+
+def ws_ack_server_close(sock, timeout=5):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        pkt = raw_ws_recv(sock, timeout=max(0.1, deadline - time.monotonic()))
+        if pkt is None:
+            return False
+        opcode, payload = pkt
+        if opcode == 8:
+            ws_send_control(sock, 8, payload)
+            return True
+    return False
+
 def get_info():
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
     conn.request("GET", "/api/info")
@@ -106,6 +213,7 @@ def get_info():
 
 def main():
     check_http()
+    check_origin_policy()
 
     # A socket that has not completed hello must not receive world snapshots.
     unjoined_sock = socket.create_connection((HOST, PORT), timeout=5)
@@ -184,6 +292,73 @@ def main():
     finally:
         bad_sock.close()
 
+    # Fill the arena and verify the reject path delivers the "full" error
+    # frame before the close handshake. Regression guard: the reject path
+    # used to cancel a pending ReceiveAsync, hard-aborting the socket and
+    # leaving clients with a bare TCP reset and no error frame.
+    filler_socks = []
+    reject_sock = None
+    try:
+        for i in range(16):
+            s = socket.create_connection((HOST, PORT), timeout=5)
+            ws_handshake(s)
+            ws_send(s, json.dumps({"v": 1, "type": "hello", "name": f"Filler{i}"}))
+            filler_socks.append(s)
+            time.sleep(0.02)
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if get_info().get("players", 0) >= 16:
+                break
+            time.sleep(0.1)
+        if get_info().get("players", 0) < 16:
+            fail(f"Arena did not fill to 16 players: {get_info()}")
+        print("SMOKE: arena filled to 16 players")
+
+        reject_sock = socket.create_connection((HOST, PORT), timeout=5)
+        ws_handshake(reject_sock)
+        ws_send(reject_sock, json.dumps({"v": 1, "type": "hello", "name": "RejectedOne"}))
+        got_full_error = False
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            pkt = raw_ws_recv(reject_sock, timeout=2)
+            if pkt is None:
+                break
+            opcode, payload = pkt
+            if opcode == 0x1 and b'"full"' in payload:
+                got_full_error = True
+                break
+            if opcode == 0x8:
+                break
+        if not got_full_error:
+            fail("Rejected join did not receive the 'full' error frame before close")
+        got_close = False
+        close_deadline = time.time() + 5
+        while time.time() < close_deadline:
+            pkt = raw_ws_recv(reject_sock, timeout=max(0.1, close_deadline - time.time()))
+            if pkt is None:
+                break
+            opcode, payload = pkt
+            if opcode == 8:
+                ws_send_control(reject_sock, 8, payload)
+                got_close = True
+                break
+        if not got_close:
+            fail("Rejected join did not complete its WebSocket close handshake")
+        print("SMOKE: arena-full rejection delivers 'full' error then completes close handshake")
+    finally:
+        for s in filler_socks:
+            try:
+                s.close()
+            except OSError:
+                pass
+        if reject_sock is not None:
+            reject_sock.close()
+    # Fillers disconnecting must leave no ghost players behind.
+    time.sleep(0.5)
+    if get_info().get("players", 0) != 0:
+        fail(f"Disconnected fillers left ghost players: {get_info()}")
+    print("SMOKE: filler disconnect leaves no ghost players")
+
     # Verify rate limit (>60 inputs/sec) disconnects flooder
     flood_sock = socket.create_connection((HOST, PORT), timeout=5)
     try:
@@ -191,23 +366,61 @@ def main():
         ws_send(flood_sock, json.dumps({"v": 1, "type": "hello", "name": "FloodCheck"}))
         w = json.loads(ws_recv(flood_sock))
         base_t = w.get("t", 0) + 1
-        for k in range(70):
-            ws_send(flood_sock, json.dumps({"v": 1, "type": "input", "t": base_t + k, "x": 1, "y": 0, "f": 0}))
-        flood_sock.settimeout(3)
-        closed = False
-        try:
-            while True:
-                pkt = flood_sock.recv(1024)
-                if not pkt or (pkt[0] & 0x0F == 8):
-                    closed = True
-                    break
-        except (ConnectionResetError, BrokenPipeError, socket.timeout):
-            closed = True
-        if not closed:
-            fail("Expected flooder connection to be closed")
-        print("SMOKE: rate-limit enforcement ok")
+        input_burst = b"".join(
+            ws_encode_text_frame(json.dumps({
+                "v": 1, "type": "input",
+                "t": base_t + index, "x": 1, "y": 0, "f": 0
+            }))
+            for index in range(70)
+        )
+        flood_sock.sendall(input_burst)
+        if not ws_ack_server_close(flood_sock, timeout=5):
+            fail("Expected input-rate enforcement with a completed WebSocket close handshake")
+        print("SMOKE: input rate-limit enforcement and close handshake ok")
     finally:
         flood_sock.close()
+
+    # Bound non-input traffic too: unknown text messages remain compatible
+    # at normal rates, but cannot be used as an unbounded parser/CPU flood.
+    frame_flood_sock = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(frame_flood_sock)
+        ws_send(frame_flood_sock, json.dumps({"v": 1, "type": "hello", "name": "FrameFlood"}))
+        ws_recv(frame_flood_sock)
+        frame_burst = b"".join(
+            ws_encode_text_frame(json.dumps({
+                "v": 1, "type": "future-noop", "n": index
+            }))
+            for index in range(150)
+        )
+        frame_flood_sock.sendall(frame_burst)
+        if not ws_ack_server_close(frame_flood_sock, timeout=5):
+            fail("Expected per-connection WebSocket frame-rate enforcement")
+        print("SMOKE: general WebSocket frame-rate limit ok")
+    finally:
+        frame_flood_sock.close()
+
+    # JSON pings are control traffic, so enforce a tighter application limit.
+    ping_flood_sock = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(ping_flood_sock)
+        ws_send(ping_flood_sock, json.dumps({"v": 1, "type": "hello", "name": "PingFlood"}))
+        ws_recv(ping_flood_sock)
+        # Concatenate individually valid masked text frames into one TCP
+        # write so the test is a deterministic burst, not 20 scheduler-paced
+        # socket.sendall calls that may refill the token bucket between pings.
+        ping_burst = b"".join(
+            ws_encode_text_frame(json.dumps({
+                "v": 1, "type": "ping", "t": tick
+            }))
+            for tick in range(20)
+        )
+        ping_flood_sock.sendall(ping_burst)
+        if not ws_ack_server_close(ping_flood_sock, timeout=5):
+            fail("Expected per-connection JSON ping-rate enforcement")
+        print("SMOKE: JSON ping-rate limit ok")
+    finally:
+        ping_flood_sock.close()
 
     print("SMOKE: all checks passed")
 

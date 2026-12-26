@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using ArenaStrike.Core;
@@ -14,6 +15,10 @@ namespace ArenaStrike.Server
     public sealed class ConnectionManager
     {
         private const int MaxConcurrentConnections = 64;
+        // Bound all inbound WebSocket frames, including fragmented and unknown
+        // messages. Keep protocol-specific limits tighter where appropriate.
+        private const int MaxWebSocketFramesPerSecondPerConnection = 120;
+        private const int MaxPingsPerSecondPerConnection = 10;
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
         private int _activeConnectionCount;
@@ -89,13 +94,48 @@ namespace ArenaStrike.Server
             }
         }
 
+        private static bool TryConsumeRateToken(
+            ref long tokens,
+            ref long lastTimestamp,
+            int maxPerSecond)
+        {
+            if (maxPerSecond <= 0) return false;
+
+            long now = Stopwatch.GetTimestamp();
+            long elapsed = now - lastTimestamp;
+            long capacity = (long)maxPerSecond * Stopwatch.Frequency;
+
+            if (elapsed > 0)
+            {
+                // Cap elapsed time at one second before multiplying, avoiding
+                // overflow after long pauses or process suspension.
+                long refill = elapsed >= Stopwatch.Frequency
+                    ? capacity
+                    : elapsed * maxPerSecond;
+                long missing = capacity - tokens;
+                tokens += refill >= missing ? missing : refill;
+                lastTimestamp = now;
+            }
+
+            if (tokens < Stopwatch.Frequency) return false;
+            tokens -= Stopwatch.Frequency;
+            return true;
+        }
+
         private static async Task RunReceiveLoopAsync(WebSocket socket, Connection connection, GameHost host, CancellationToken ct)
         {
             byte[] buffer = new byte[4096];
             using var message = new MemoryStream();
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, connection.CloseToken);
-            int inputCountInWindow = 0;
-            DateTimeOffset windowStart = DateTimeOffset.UtcNow;
+            // Token buckets provide a bounded burst and a true rolling refill
+            // rate. The monotonic Stopwatch clock avoids wall-clock adjustments
+            // and fixed-window boundary bursts.
+            long frameTokens = (long)MaxWebSocketFramesPerSecondPerConnection * Stopwatch.Frequency;
+            long inputTokens = (long)GameConfig.MaxInputsPerSecondPerPlayer * Stopwatch.Frequency;
+            long pingTokens = (long)MaxPingsPerSecondPerConnection * Stopwatch.Frequency;
+            long frameLastTimestamp = Stopwatch.GetTimestamp();
+            long inputLastTimestamp = frameLastTimestamp;
+            long pingLastTimestamp = frameLastTimestamp;
             DateTimeOffset connectedAt = DateTimeOffset.UtcNow;
 
             while (!linkedCts.IsCancellationRequested && socket.State == WebSocketState.Open && !connection.CloseRequested)
@@ -121,6 +161,24 @@ namespace ArenaStrike.Server
                     break;
                 }
                 if (result.MessageType == WebSocketMessageType.Close) break;
+
+                // Once a rate limit is exceeded, stop processing input but keep
+                // receiving until the peer acknowledges the server Close frame.
+                // RequestDrainClose completes the outgoing queue and arms a
+                // bounded five-second abort fallback.
+                if (connection.DrainCloseRequested) continue;
+
+                // Count frames before decoding so fragmented, binary and
+                // unknown-message traffic all consume the same bounded budget.
+                if (!TryConsumeRateToken(
+                    ref frameTokens,
+                    ref frameLastTimestamp,
+                    MaxWebSocketFramesPerSecondPerConnection))
+                {
+                    connection.RequestDrainClose();
+                    continue;
+                }
+
                 if (result.MessageType != WebSocketMessageType.Text) continue;
 
                 int maxBytes = connection.PlayerId == 0
@@ -153,21 +211,29 @@ namespace ArenaStrike.Server
                 if (type == "input")
                 {
                     if (connection.PlayerId == 0) continue; // Not joined yet.
-                    // Per-connection rate limit: 60 inputs/sec. Flooders are dropped.
-                    DateTimeOffset now = DateTimeOffset.UtcNow;
-                    if (now - windowStart > TimeSpan.FromSeconds(1))
+                    // Per-connection gameplay-input rate limit remains 60/sec.
+                    if (!TryConsumeRateToken(
+                        ref inputTokens,
+                        ref inputLastTimestamp,
+                        GameConfig.MaxInputsPerSecondPerPlayer))
                     {
-                        windowStart = now;
-                        inputCountInWindow = 0;
+                        connection.RequestDrainClose();
+                        continue;
                     }
-                    inputCountInWindow++;
-                    if (inputCountInWindow > GameConfig.MaxInputsPerSecondPerPlayer) break;
                     if (!Wire.TryDecodeInput(text, out InputCommand input)) continue;
                     host.TryEnqueueInput(new InputEnvelope(connection.PlayerId, Validation.ClampInput(input)));
                     continue;
                 }
                 if (type == "ping")
                 {
+                    if (!TryConsumeRateToken(
+                        ref pingTokens,
+                        ref pingLastTimestamp,
+                        MaxPingsPerSecondPerConnection))
+                    {
+                        connection.RequestDrainClose();
+                        continue;
+                    }
                     if (Wire.TryDecodePing(text, out uint tick))
                     {
                         connection.TrySend(Wire.EncodePong(tick));

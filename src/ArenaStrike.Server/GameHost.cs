@@ -121,13 +121,13 @@ namespace ArenaStrike.Server
                 if (_state.PlayerCount >= GameConfig.MaxPlayers)
                 {
                     join.Connection.TrySend(Wire.EncodeError("full"));
-                    join.Connection.RequestClose();
+                    join.Connection.RequestDrainClose();
                     continue;
                 }
                 if (!Simulation.TryAddPlayer(_state, out int playerId))
                 {
                     join.Connection.TrySend(Wire.EncodeError("full"));
-                    join.Connection.RequestClose();
+                    join.Connection.RequestDrainClose();
                     continue;
                 }
                 if (!join.Connection.TryAssignPlayerId(playerId))

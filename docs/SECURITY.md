@@ -7,7 +7,7 @@
 | Modified client sends fake results (health, kills, position) | Server is authoritative. Client sends intent only. Server decides all outcomes. | `ARCHITECTURE.md`, `Simulation.cs` |
 | Malformed / oversize messages crash the server | Size limits enforced before parsing. Malformed `input` dropped, oversize frames close the connection. No exceptions escape the receive loop. | `ConnectionManager.cs`, `Wire.cs` |
 | Concurrent socket exhaustion | Hard cap of 64 active connections in the server; reverse proxy must also enforce per-IP limits. | `ConnectionManager.cs`, reverse proxy |
-| Input flood (DoS) | 60 inputs/sec per connection. Flooders are dropped. Outbound is bounded (capacity 4, DropOldest) so a slow client cannot stall the tick loop. Connection attempts and aggregate connection rates still require proxy-level controls. | `ConnectionManager.cs`, `Connection.cs`, reverse proxy |
+| Inbound WebSocket flood (DoS) | Per connection, monotonic token buckets cap application-visible inbound data frames at 120/sec (including fragmented, binary and unknown-message frames), gameplay `input` messages at 60/sec, and JSON `ping` messages at 10/sec. Exceeding a budget initiates a graceful drain-close with a five-second abort fallback. Outbound snapshots remain bounded (capacity 4, DropOldest). Per-IP connection attempts, aggregate connection rates and bandwidth still require proxy/cloud-LB controls. | `ConnectionManager.cs`, `Connection.cs`, reverse proxy |
 | Tick manipulation (future/stale inputs) | `Validation.IsTickPlausible`: reject >30 ticks future, >300 ticks stale. | `Validation.cs` |
 | Name injection (HTML / JSON / log injection) | Names validated to `[A-Za-z0-9_-]{1,16}`. No HTML, no quotes, no newlines. Names are never logged with raw user input beyond the validated name. | `Validation.cs` |
 | Secrets in the repo | Gitleaks + `verify-repo.sh` tripwire. No secrets are ever committed. | `.github/workflows/arenastrike-security.yml`, `tools/verify-repo.sh` |
@@ -27,10 +27,13 @@
 - **No encryption in the app.** TLS terminates at the reverse proxy
   (ADR-008). Local dev is plain `ws://`. Production must be `wss://`
   at the proxy. Do not ship production on plain `ws://`.
-- **No connection-level rate limiting in the app.** The app limits inputs per
-  established connection (60/sec). A distributed flood (many connections) is a
-  proxy / cloud-LB concern. Add connection limits and rate limiting
-  before any public launch (see RUNBOOK.md checklist).
+- **No per-IP or aggregate connection-admission rate limiting in the app.**
+  The application enforces per-connection token buckets: 120 application-
+  visible inbound data frames/sec, 60 gameplay inputs/sec, and 10 JSON pings/sec.
+  These limits do not stop a distributed flood using many sockets or guarantee
+  aggregate bandwidth limits. The reverse proxy/cloud load balancer must enforce
+  per-IP connection count/rate and aggregate bandwidth limits before public
+  launch (see RUNBOOK.md checklist).
 
 ## CI / workflow rules (must never be broken)
 

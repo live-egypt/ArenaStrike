@@ -215,5 +215,41 @@ namespace ArenaStrike.Tests
             Assert.That(decoded.ProjectileCount, Is.EqualTo(GameConfig.MaxProjectiles));
             Assert.That(decoded.EventCount, Is.EqualTo(GameConfig.MaxEventsPerTick));
         }
+
+        [Test]
+        public void EncodeHello_SpecialCharacters_AreEscapedToJsonSafe()
+        {
+            string json = Wire.EncodeHello("a\"b\\c");
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"hello\",\"name\":\"a\\\"b\\\\c\"}"));
+        }
+
+        [Test]
+        public void EncodeHello_ControlCharacters_AreUnicodeEscaped()
+        {
+            string json = Wire.EncodeHello("a\nb\tc");
+            Assert.That(json, Does.Not.Contain("\n"));
+            Assert.That(json, Does.Not.Contain("\t"));
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"hello\",\"name\":\"a\\nb\\tc\"}"));
+        }
+
+        [Test]
+        public void EncodeError_SpecialCharacters_AreEscapedToJsonSafe()
+        {
+            string json = Wire.EncodeError("quote\" backslash\\ end");
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"error\",\"msg\":\"quote\\\" backslash\\\\ end\"}"));
+        }
+
+        [Test]
+        public void EncodeError_NullMessage_ProducesEmptyJsonString()
+        {
+            string json = Wire.EncodeError(null);
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"error\",\"msg\":\"\"}"));
+        }
+
+        [Test]
+        public void EscapeJsonString_PlainName_IsUnchanged()
+        {
+            Assert.That(Wire.EscapeJsonString("Player_1-OK"), Is.EqualTo("Player_1-OK"));
+        }
     }
 }
