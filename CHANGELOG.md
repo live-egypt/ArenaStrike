@@ -12,8 +12,9 @@ All notable changes to **ArenaStrike** are documented in this file.
 - Arena-full join rejections now deliver the `error full` wire frame before the
   close handshake (`Connection.RequestDrainClose`). Previously the queued error
   was silently dropped: cancelling the pending `ReceiveAsync` hard-aborted the
-  WebSocket, leaving rejected clients with a bare TCP reset. Verified live
-  (smoke test + 54/54 rejected probe sockets receiving the frame).
+  WebSocket, leaving rejected clients with a bare TCP reset. The real Kestrel/
+  WebSocket smoke now verifies the 17th player receives `error full` and the
+  server/client complete the close handshake.
 
 ## [1.1.0] - 2026-12-08
 ### Added
