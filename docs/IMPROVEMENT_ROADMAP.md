@@ -432,3 +432,87 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+## Live engineering revalidation — 2026-12-16
+
+### Core simulation and spawn safety
+- Integrate the boundary correction in PR #47 together with the fail-closed and 300 cm player-separation correction in PR #53. Do not merge #47 as a standalone intermediate state.
+- Before closing the spawn/performance gate, measure fallback behavior at 16-player capacity and under queued joins. The deterministic 10 cm scan can inspect up to 113,100 candidate points in one full scan; current 53-test CI does not establish worst-case fallback latency or server tick impact.
+- Keep fallback behavior fail-closed. Any optimization must preserve obstacle clearance, 300 cm separation, deterministic ordering, and transactional join / deferred respawn / all-or-nothing match reset.
+
+### Server input lifecycle
+- Integrate PR #46 deterministic input ordering together with PR #52's bounded active-player slot map. Do not merge #46 alone: lifetime-monotonic PlayerIds can exceed the concurrent-player limit.
+- Add a real GameHost lifecycle integration test that performs more than 16 cumulative joins/leaves and proves that active players with large PlayerIds continue to have their inputs applied in ascending PlayerId order.
+
+### Unity Personal and mobile CI
+- Prefer the Buildalon runner-time Personal activation path, validated on PR #21 (EditMode 11/11, PlayMode 1/1), and carried into the mobile workflow candidate in PR #51.
+- Standardize the Buildalon workflow's account-email secret reference to `UNITY_EMAIL` (the action input remains named `username`) and `UNITY_PASSWORD`. Do not require a manually supplied `UNITY_LICENSE` file if the final workflow uses Buildalon activation.
+- PR #21's passing run is route evidence on its own older branch, not proof for current main or PR #51. Require exact-head Unity tests after the workflow is consolidated, then separate Android APK and iOS Xcode export validation and physical-device tests.
+
+### Repository governance
+- PR #54's current exact head has passing Policy Gate, .NET build/test/smoke, Security and OSV results; Unity GameCI remains blocked by the separate `UNITY_LICENSE` preflight.
+- Keep the active `Protect main` ruleset and independent-review requirement intact. No automated merge or bypass.
+- Continue toward a single surviving `main` branch only after dependent changes are safely integrated, validated and reviewed; do not delete branches that remain PR bases.
+
+
+## Live repository governance revalidation — 2026-12-26
+
+- Baseline: main = 44e4dad43b583edd414f93deef634ba1e07b9d07; 73 branches; 46 open PRs.
+- Active Protect main ruleset requires one approval, CODEOWNER review, approval after the latest push, resolution of review threads, and strict required status checks. .github/CODEOWNERS currently names only @live-egypt; independent review remains a merge blocker.
+- PR #75 is the current aggregate candidate for CI/security/Unity work, but it is 3 commits behind main, changes 54 files, has 19 review threads, has no independent human approval, and its Android/iOS jobs were skipped. It is not merge-ready.
+- PR #73 and #54 overlap heavily with #75. Do not merge these candidates in parallel or close #73 until its unique content is reconciled.
+- Keep #46+#52 and #47+#53 as paired integration units. PR #17 remains a separate ingress/security unit.
+- main .NET build/tests/smoke passed (44/44), while Security, Unity Mobile and Frogbot failed on the inspected SHA. Platform builds and physical-device validation remain incomplete.
+- No branches are approved for deletion. Preserve all branches until ancestry, unique file changes, open-PR base use and accepted integration are verified.
+- Phase A remains open pending complete 46-PR disposition, branch-retention analysis, independent reviewer arrangement, and exact-head revalidation.
+
+
+## Open PR file-scope triage — 2026-12-26
+
+- A first-pass classification of all 46 open PRs is recorded in the Phase A execution log.
+- Highest-risk overlaps: #75/#73/#54/#56 CI/Unity; #75/#59 UnityWebSocketClient and repository verifier; #30/#45 MobileBuild; #17/#46 GameHost; #17/#57 Wire; #39/#47 Simulation/GameConfig; #13/#44 ConnectionManager; #12/#69 BotBrain; #48/#27/#49 ADR/licensing; #10/#11/#78 package manifest.
+- PR #61 adds a root SECURITY.md alongside canonical docs/SECURITY.md; PR #68 adds alternate ROADMAP/README documents alongside the canonical improvement roadmap. Resolve duplicate policy sources before accepting either.
+- PR #55 exact head 9d3f2530: CI 44/44 + live smoke PASS; Gitleaks PASS; zizmor FAIL (149 findings); OSV FAIL before scan startup due actions/upload-artifact v3. This evidence applies only to that SHA.
+- File-scope triage is complete; code-level review, exact-head CI for integration candidates, reviewer arrangement and branch-retention decisions remain open.
+
+
+## Closed PR and branch retention audit — 2026-12-26
+
+- GitHub reports 29 closed PRs: 4 merged and 25 closed without merge. Closed does not mean integrated.
+- Of 26 non-main branches without an open PR head, 23 correspond to closed/unmerged PR heads; three have no matching closed PR head.
+- The branch fix/unity-editor-compilation-20261213 remains the base of open PR #30 and must be retained.
+- Three refs have zero commits ahead of current main and no open PR head/base usage: docs/agent-capability-matrix-20261213, feature/production-readiness-final, and fix/android-launcher-entry-20261214. They are cleanup candidates only; no deletion was performed.
+- Large retained histories still require content reconciliation: CI branches (#25/#38/#21/#51), Core branches (#14/#16), WebSocket branch (#20), and security branches (#40/#50).
+- Phase A remains open until unique changes from the 25 unmerged closed PRs are accounted for and a maintainer approves any branch cleanup.
+
+
+## Retained-branch tree audit — 2026-12-26
+
+- Compared all 26 non-open-head branch tips against main and compared every changed-path blob SHA with the main tree.
+- Two closed brand branches (#34 and #31) have all changed file blobs matching main; they are content-superseded candidates, not deleted.
+- Three branches with no associated PR have zero commits ahead and zero changed paths: docs/agent-capability-matrix-20261213, feature/production-readiness-final, fix/android-launcher-entry-20261214. They remain pending maintainer confirmation.
+- Large unique deltas remain in CI (#25/#38/#21/#51), Core (#14/#16), Unity editor compilation (#29), WebSocket (#20), and security (#40/#50) branches.
+- Keep fix/unity-editor-compilation-20261213 because it remains the base of open PR #30.
+- Branch cleanup remains blocked until each differing blob is compared with its successor PR and the maintainer approves ref deletion.
+
+
+## PR #55 post-sync gate — 2026-12-26
+
+- PR #55 is now based on current main SHA 44e4dad43b583edd414f93deef634ba1e07b9d07 and remains a three-file documentation-only diff.
+- Exact head 2284ba974d3b4f7fd76dcdf2d58772fb973b7693: Gitleaks PASS, zizmor FAIL (149 findings), OSV FAIL before scan startup due deprecated upload-artifact v3; CI was still in progress at last poll.
+- The branch is synchronized with main but not merge-ready. Do not weaken required checks or use a bypass; resolve the underlying CI integration and independent-review blockers first.
+## Current-head CI and integration blockers — 2026-12-26
+
+- PR #55 head `d0b562a...`: .NET Release build 0 warnings/errors, NUnit 44/44, repository verifier, asset catalog, real Kestrel/WebSocket smoke and Policy Gate PASS (run 51891254277). Security FAIL (zizmor: 149 findings, 32 high, 29 medium, 88 suppressed, 29 unsafe fixes; run 51891254234). OSV FAIL before scanning because the reusable workflow uses deprecated upload-artifact v3 (run 51891254614).
+- Codacy run 51891254264 is green at workflow level but NOT CLEAN: analyzer containers fail with Docker API client 1.39 against minimum 1.40, and scanner logs reference two missing docs paths.
+- PR #75 live head is `3c275a48...`, Draft. CI/NUnit 44/44, verifier, smoke and Policy Gate PASS (51456722957); Unity EditMode 26/26 and PlayMode 1/1 PASS (51456722774); Android/iOS export jobs skipped. Security 51456722782 and OSV 51456723384 PASS at that head.
+- PR #75 has 19 inline threads: 16 unresolved, 3 resolved/outdated. Unresolved DevSkim/Checkov findings require contextual disposition. Its `docs/PR_BACKLOG_TRIAGE_2026-12-24.md` contains a stale main SHA and stale PR #75 head; correct before using it as current inventory.
+- No independent human CODEOWNER/security/Unity review is recorded. `.github/CODEOWNERS` naming only `@live-egypt` continues to create a governance bottleneck.
+- Do not interpret green scanner workflow jobs as clean analysis when their logs contain tool errors. Do not bypass rules, suppress checks, merge, close or delete branches without the required evidence and explicit authorization.
+## Source integration blockers — 2026-12-26
+
+- PR #55 exact head `055425c...`: CI/Policy Gate PASS (51892034763); Security FAIL, zizmor 149 findings (32 high, 29 medium, 88 suppressed, 29 unsafe fixes; 51892034741); OSV fails before scan startup due upload-artifact v3 (51892035010). Codacy's green workflow is not a clean analysis: Docker API 1.39 is below runner minimum 1.40 and SARIF logs contain MalformedInputException.
+- PR #52 previous code head `bb7ec8a...`: 51/51 NUnit and real Kestrel/WebSocket smoke PASS (51894587744); PlayerId 62 moved authoritatively from (935,2392) to (955,2392). Current docs-only head `e9ea71d...` has CI run 51894889448 still in progress; Policy Gate PASS, Gitleaks PASS, zizmor FAIL (51894889381). OSV NOT RUN because its trigger omits PR #46 base.
+- Source integration constraints: combine #46+#52; #47+#53; #13+#44; #39+#53; #17+#52+#57 where overlapping; #12+#69. Do not merge these stacked/overlapping PRs independently.
+- PR #53 spawn fallback can scan up to 113,100 candidate points in one full-arena search. The blocked round-reset path can repeat that search on each following tick and allocates its scratch placement array per retry; add a bounded worst-case performance/invariant test before acceptance.
+- PR #75 is a CI/Unity workstream, not a full server/Core integration. On head `3c275a48...`, CI/Security/OSV and Unity Editor tests passed (EditMode 26/26, PlayMode 1/1); Android/iOS builds skipped; 16 of 19 review threads remain unresolved. Its base still points to main SHA `4625e41...`, not current main `44e4dad...`.
+- Public competitive launch remains blocked by missing identity/authentication, Origin being transport-only, incomplete per-IP/aggregate bandwidth/ping limits, mobile export/device evidence, and independent specialist/reviewer gates.
