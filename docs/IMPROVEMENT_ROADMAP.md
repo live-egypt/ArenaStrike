@@ -102,6 +102,7 @@ This sequence is the working backlog. A phase is complete only when its acceptan
 - Remove moving `:latest` image tags from all release/publish paths. Use immutable commit/version tags and record the resulting image digest.
 - No automatic container publication on ordinary pushes to `main`; publication requires an explicitly approved release workflow.
 - Pin every third-party workflow action to a verified 40-character commit SHA with a version comment; pin runners to supported explicit images such as `ubuntu-24.04`.
+- Treat Unity Library caches as untrusted runtime artifacts: workflows currently use restore-only cache access (`actions/cache/restore`) and never save PR-generated Library data. Reintroduce cache saving only through a separately audited trusted-push-only path with a proven zizmor-clean guard.
 - Validate workflow permissions, fork behavior, secret exposure, artifact retention, and provenance.
 - Acceptance: workflow lint/security checks pass and a dry-run/release review proves no unintended publishing path exists.
 
@@ -432,3 +433,116 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## CI remediation — exact-head evidence — 2026-12-12
+
+PR #25 exact-head run `48951466845` confirmed the .NET Release build, tests, repository invariants, asset catalog validation, and real Kestrel/WebSocket smoke all passed. Its Policy Gate failed because `.github/workflows/ossar.yml` had a mis-indented `with:` mapping. PR #25 run `48951466837` confirmed Gitleaks passed but zizmor failed on three cache-poisoning findings in the Unity Library cache (shared restore prefix) and one workflow-level `security-events: write` permission in OSV-Scanner. These are corrected on the PR branch: OSSAR checkout YAML indentation fixed; Unity cache keys include `github.ref` and no cross-ref restore prefix is used; OSV write permission is scoped to each reusable-workflow job, with explicit runner selection.
+
+Unity evidence: run `48951466833` successfully built `ArenaStrike.Core.dll` (0 warnings, 0 errors), then stopped at the explicit secret preflight because `UNITY_LICENSE` and `UNITY_EMAIL` were absent; `UNITY_PASSWORD` was present. Unity tests and Android/iOS builds were therefore skipped. This remains BLOCKED; no secrets were read, created, or changed.
+
+OSV-Scanner run `48951467206` on PR #25 still returned `startup_failure` with no job records. PR #22's earlier exact-head run `48950137293` succeeded after the same upstream v2.7.1 migration with explicit `runs-on` and per-job permissions. PR #25 now adopts that working caller contract. Exact-head rerun is required before marking OSV PASS.
+
+
+- Appknox manual dispatch was corrected to require and validate a successful Unity Mobile Build run from this repository's `main` branch before downloading its APK. This prevents the workflow from referencing an absent `workflow_run` event payload and rejects arbitrary PR-originated artifacts. Exact-head validation remains pending.
+
+
+## Merge-result workflow pin correction — 2026-12-12
+
+- Pin the Unity license workflow's .NET SDK setup action to the same immutable v4.3.1 SHA used by the Unity Editor workflow.
+- Keep the Core assembly build before Unity import.
+- Validate the merge-result workflow tree with zizmor; a branch-only source inspection is insufficient when the base branch contributes workflow changes.
+
+
+## Security branch validation trigger — 2026-12-12
+
+- Include the active CI remediation branch in the Security workflow push filter so changes to workflow hardening receive an exact-branch zizmor and Gitleaks run.
+- Keep the pull-request and scheduled security triggers.
+- No scanner suppression or permission expansion was made.
+
+
+## Security workflow remediation evidence — 2026-12-12
+
+- Exact branch Security run 48968165414: Gitleaks PASS and zizmor PASS after pinning setup-dotnet in the merge-result Unity license workflow.
+- Follow-up Security run 48968168358: PASS for both jobs.
+- CodeQL run 48968088140: PASS for C#, Python and GitHub Actions.
+- Zizmor still reports 79 suppressed findings; audit their rationale before treating the entire workflow set as fully clean.
+- OSV dependency coverage remains PARTIAL because centrally managed NUnit references were not resolved by the prior scan; add/validate lockfile-based coverage before claiming a clean dependency audit.
+
+## Scanner removal — Task 3 CI cleanup — 2026-12-14
+
+PR #25 was updated in place (Option 1) to complete the scanner cleanup after merging latest `main` (2026-12-14 Unity-CI changes):
+
+- Merge conflict in `unity-license.yml` resolved by keeping `main`'s buildalon-based Unity Cloud License Activation flow, with all three `buildalon/*` actions newly pinned to full commit SHAs (`unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a` # v3.0.8, `activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e` # v3.0.5, `unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351` # v4.0.4), `actions/setup-dotnet` kept at `67a3573c9a986a3f9c594539f4ab511d57bb3ce9` # v4.3.1, and checkout `persist-credentials: false`. No unpinned `uses:` remains in `.github/workflows/`.
+- Deleted broken / non-C#-Unity scanner workflows: `securitycodescan.yml` (recurring `startup_failure`), `bandit.yml` (Python scanner), `mobsf.yml` (`mobsfscan`; duplicate mobile/Python coverage). `crda.yml`, `debricked.yml`, and `frogbot-scan-and-fix.yml` were already removed on this branch. Duplicate Bandit/Hadolint/Bearer check-run pairs reduce to the Codacy-hosted equivalents once the in-repo Python scanners are gone.
+- Retained C#/Unity-relevant scanners: Bearer, Hadolint, Codacy, DevSkim, OSSAR, Microsoft Defender, Scorecard, OSV-Scanner (reusables at `32d3cd482bdadfb38b186c0ad1b031902d55d932` # v2.7.1, fixing the deprecated `upload-artifact@v3` failure of `scan-pr`), EthicalCheck, APISec, Crunch42, PSScriptAnalyzer.
+- Local verification on the merged branch: `python3 tools/verify-repo.py` PASSED (all invariants); PyYAML parse of all 20 remaining workflow files OK. CI rerun pending on the updated head.
+
+### Addendum — checkov remediation — 2026-12-14
+
+The checkov code-scanning check flagged `appknox.yml:6` (`workflow_dispatch` inputs MUST be empty — build output must not be affected by user parameters). The `unity_run_id` dispatch input was removed: `workflow_dispatch` now takes no inputs and the validation step discovers the latest successful Unity Mobile Build run on `main` via the Actions API, enforcing the same fail-closed invariants (same repository, `main` branch, Unity workflow path, success conclusion, 40-hex head SHA) before any artifact is downloaded. This removes the user-controlled build parameter entirely instead of suppressing the finding.
+
+
+## Workflow supply-chain remediation candidate — 2026-12-15
+
+A dedicated review branch `security/workflow-supply-chain-hardening-20261215` contains a bounded remediation candidate for the exact-head failures seen in PR #32:
+
+- `.github/workflows/securitycodescan.yml`: pin checkout, Microsoft setup-msbuild and CodeQL SARIF upload actions to verified immutable commits; disable checkout credential persistence; declare least-privilege job permissions; use the explicit `windows-2025` runner.
+- `.github/workflows/unity-license.yml`: pin checkout, setup-dotnet and all Buildalon actions to commits resolved from their upstream version tags; set `persist-credentials: false`; use `ubuntu-24.04`; align account input with canonical `UNITY_EMAIL` and `UNITY_PASSWORD` secret names.
+- `.github/workflows/osv-scanner.yml`: move the reusable workflow from v1.7.1 to the verified v2.7.1 commit `32d3cd482bdadfb38b186c0ad1b031902d55d932`, use per-job least-privilege permissions and explicit `ubuntu-24.04`, and remove the obsolete `--skip-git` argument.
+
+The immutable references were checked against the upstream Git reference/tag API before use. This is a candidate only: YAML/policy validation and exact-head CI are pending. It does not resolve every zizmor finding across all workflows, and it does not prove OSV scans are clean. Unity editor/mobile jobs remain dependent on valid owner-configured secrets and actual execution.
+
+
+### Exact-head result — PR #50 candidate — 2026-12-15
+
+- OSV-Scanner **PASS** on tested head `b0dee468f384dc...` (run `49625463173`); the old reusable-workflow artifact-v3 startup failure is resolved on that head.
+- .NET CI / Policy Gate **PASS** (run `49625462530`). Codacy, Hadolint, Bandit, DevSkim, PSScriptAnalyzer, OSSAR, Bearer, Syft, MobSF and Gitleaks also **PASS** on that head.
+- zizmor **FAIL** (run `49625462169`): 138 findings, including 24 high and 25 medium. Remaining findings span other workflows and include cache-poisoning, insecure workflow_run trigger, excessive permissions, unpinned actions and persisted checkout credentials.
+- Microsoft Defender run `49625462345` was still in progress at the evidence snapshot.
+- These results apply only to the tested head `b0dee468f384dac7519a2615781df1a0c7e8d8ad`; the documentation follow-up commit needs its own exact-head checks. PR #50 remains draft and not merge-ready.
+
+
+- **Follow-up:** PR #50 candidate also changes the three Unity mobile workflow cache operations to pinned `actions/cache/restore` only (no runtime cache saves), removes restore-prefix fallback, and disables persisted checkout credentials. This addresses the three reproduced Unity cache-poisoning findings, pending exact-head verification. Other repository-wide zizmor findings remain open.
+
+
+### Workflow supply-chain follow-up — 2026-12-16
+
+- **Completed in PR #50 branch:** Defender for DevOps job now has explicit least-privilege permissions, checkout credential persistence disabled, and a fixed `windows-2025` runner (commit `0ec5d87688aacf23ae012a34a6c05fb3e85224de`).
+- **Verified on prior PR head `7f99ec97ffbf0489d164f96598fc89aa818860a1`:** .NET CI and OSV-Scanner PASS; zizmor FAIL with 132 findings; Unity Mobile Build BLOCKED at secret validation (`UNITY_LICENSE` and `UNITY_EMAIL` absent by presence checks; no values read). These results do not validate the subsequent Defender follow-up commit.
+- **Next gates:** run exact-head CI after the Defender change; pin remaining action references by verified upstream commit; remove checkout credential persistence where unnecessary; design a safe replacement for Appknox's `workflow_run` artifact handoff without weakening source/artifact provenance; inspect DevSkim alert evidence; rerun zizmor and OSV. Unity Editor tests and mobile exports remain blocked until owner configures the required repository secret names.
+- No finding was suppressed, and no main merge, branch deletion, secret change, or deployment was performed.
+
+## Evidence checkpoint — 2026-12-17 (PR #56)
+
+- Unity Editor validation is now green on implementation head `32fa263e937213e29359bb356a3c9b6c85b5ed12`: EditMode 11/11 and PlayMode 1/1 passed; CI and Security also passed on that exact head.
+- The PlayMode regression now explicitly starts Offline Trial in Editor/CI and asserts the expected four-player state and advancing simulation tick. The artifact logs contain no localhost connection error or AudioListener warning.
+- This closes only the Unity Editor test sub-gate. Android ARM64 IL2CPP and iOS Xcode export jobs were skipped because the PR event did not provide the required manual workflow_dispatch inputs. Physical-device, performance, thermal, battery, and independent Unity/mobile specialist checks remain open.
+- Evidence: workflow runs `50084423452`, `50084423450`, `50084423553`; artifact `17131082970` (SHA-256 `d5762c3196848b8b455e95aeecc27631db027603da40be4030cba71858c092d7`). See `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
+- PR #56 remains draft/unmerged. Do not treat Editor CI success as a mobile release gate or merge approval.
+
+## Checkpoint — 2026-12-22 — iOS runner migration (PR #56)
+
+- Identified that the iOS export job still selected `macos-14`, retired by GitHub on 2026-11-02.
+- Updated the iOS job to `macos-15` and explicitly set Buildalon Unity Setup `architecture: arm64`; the pinned action definition supports this input.
+- This is a workflow-source correction only. It is not evidence that the iOS build succeeds.
+- Exact-head CI and manual iOS Xcode export remain pending; signed iOS delivery and device validation remain separate gates.
+- Evidence and scope are recorded in `docs/PHASE_LOG_2026-12-17_UNITY_EDITOR.md`.
+
+
+## Evidence checkpoint — 2026-12-22 — PR #56 updated head
+
+- Exact head `8eee9b061518466d129d65573677dee52a6d74a3` passed CI run `50946423079` (build/test/repository verification/real protocol smoke and Policy Gate), Unity run `50946423021` (Editor setup, Personal activation, EditMode, PlayMode, non-empty suite verification), and Security run `50946423116` (zizmor and Gitleaks).
+- Android and iOS build jobs were skipped on the PR event; mobile export remains NOT RUN. The iOS workflow source now uses `macos-15` with `arm64`, but that path has not executed.
+- Follow-up source audit corrected the earlier diagnosis: Unity 6000.3 `AssetDatabase.CreateAsset` overwrites an existing asset at the same path, creating a destructive replacement risk. PR #56 confines generated outputs to `Assets/Generated/ArenaStrike` and reuses an existing asset only when type, generated name, and explicit `ArenaStrike.GeneratedAsset.v1` AssetDatabase label all match. Unlabelled lookalikes, foreign files, unexpected texture layouts and path traversal fail closed. EditMode tests cover Material/Texture reuse, stable GUIDs, foreign ScriptableObject preservation, and rejection of an unlabelled same-type Material. Exact-head Unity CI remains required before closing this item.
+- PR #56 remains draft/unmerged. No device, performance, signing, or release readiness is implied by the passing editor checks.
+
+
+- **2026-12-22 Unity follow-up:** CI and Security passed on `3fd642514eb43937354fa66d5aad7cf24dfc4d85`, but Unity EditMode failed to compile because the generated-asset path guard contained an invalid multi-character backslash literal (`CS1012`, `SetupArenaScene.cs:372`). The artifact log was inspected; the literal was corrected on PR #56 in `0293a1f6ebf27949a2174e3d8e455878b1945c79`. A fresh exact-head Unity run is required before closing the issue. Android/iOS exports remain NOT RUN.
+
+
+## Checkpoint — 2026-12-22 — Unity generated-asset regression
+
+- Unity run `51059265365` on PR #56 head `07ee48106d78e51792bea5d9e31441bb969a8c72` reported 14/15 EditMode tests passed. The single failure was a test assertion bug: the factory-call flag was set during the expected first asset creation and never reset before checking reuse.
+- The integration candidate PR #73 now uses a call counter and asserts exactly one factory invocation (`04a4d58446d9d4e47ffc541a0eab7bb5497383b4`). Its generated-asset implementation includes ownership labels, logical-name labels, legacy metadata migration and fail-closed handling for foreign assets.
+- Exact-head CI/Unity/Security for the updated PR #73 branch is required; no passing result is claimed yet.
