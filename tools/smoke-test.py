@@ -106,15 +106,19 @@ def check_origin_policy():
         native.close()
     print("SMOKE: allowed browser origin and native no-Origin policy ok")
 
-def ws_send(sock, text):
+def ws_encode_text_frame(text):
     data = text.encode()
+    if len(data) >= 126:
+        fail(f"Smoke text frame unexpectedly exceeds short-frame limit: {len(data)}")
     # FIN + text opcode 0x81, masked, len < 126
     frame = bytearray([0x81, 0x80 | len(data)])
     mask = os.urandom(4)
     frame += mask
-    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-    frame += masked
-    sock.sendall(bytes(frame))
+    frame += bytes(value ^ mask[index % 4] for index, value in enumerate(data))
+    return bytes(frame)
+
+def ws_send(sock, text):
+    sock.sendall(ws_encode_text_frame(text))
 
 def ws_send_control(sock, opcode, payload=b""):
     if opcode < 8 or opcode > 10 or len(payload) > 125:
@@ -403,10 +407,16 @@ def main():
         ws_handshake(ping_flood_sock)
         ws_send(ping_flood_sock, json.dumps({"v": 1, "type": "hello", "name": "PingFlood"}))
         ws_recv(ping_flood_sock)
-        for tick in range(20):
-            ws_send(ping_flood_sock, json.dumps({
+        # Concatenate individually valid masked text frames into one TCP
+        # write so the test is a deterministic burst, not 20 scheduler-paced
+        # socket.sendall calls that may refill the token bucket between pings.
+        ping_burst = b"".join(
+            ws_encode_text_frame(json.dumps({
                 "v": 1, "type": "ping", "t": tick
             }))
+            for tick in range(20)
+        )
+        ping_flood_sock.sendall(ping_burst)
         if not ws_ack_server_close(ping_flood_sock, timeout=5):
             fail("Expected per-connection JSON ping-rate enforcement")
         print("SMOKE: JSON ping-rate limit ok")
