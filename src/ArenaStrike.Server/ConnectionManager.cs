@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using ArenaStrike.Core;
@@ -93,15 +94,48 @@ namespace ArenaStrike.Server
             }
         }
 
+        private static bool TryConsumeRateToken(
+            ref long tokens,
+            ref long lastTimestamp,
+            int maxPerSecond)
+        {
+            if (maxPerSecond <= 0) return false;
+
+            long now = Stopwatch.GetTimestamp();
+            long elapsed = now - lastTimestamp;
+            long capacity = (long)maxPerSecond * Stopwatch.Frequency;
+
+            if (elapsed > 0)
+            {
+                // Cap elapsed time at one second before multiplying, avoiding
+                // overflow after long pauses or process suspension.
+                long refill = elapsed >= Stopwatch.Frequency
+                    ? capacity
+                    : elapsed * maxPerSecond;
+                long missing = capacity - tokens;
+                tokens += refill >= missing ? missing : refill;
+                lastTimestamp = now;
+            }
+
+            if (tokens < Stopwatch.Frequency) return false;
+            tokens -= Stopwatch.Frequency;
+            return true;
+        }
+
         private static async Task RunReceiveLoopAsync(WebSocket socket, Connection connection, GameHost host, CancellationToken ct)
         {
             byte[] buffer = new byte[4096];
             using var message = new MemoryStream();
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, connection.CloseToken);
-            int frameCountInWindow = 0;
-            int inputCountInWindow = 0;
-            int pingCountInWindow = 0;
-            DateTimeOffset windowStart = DateTimeOffset.UtcNow;
+            // Token buckets provide a bounded burst and a true rolling refill
+            // rate. The monotonic Stopwatch clock avoids wall-clock adjustments
+            // and fixed-window boundary bursts.
+            long frameTokens = (long)MaxWebSocketFramesPerSecondPerConnection * Stopwatch.Frequency;
+            long inputTokens = (long)GameConfig.MaxInputsPerSecondPerPlayer * Stopwatch.Frequency;
+            long pingTokens = (long)MaxPingsPerSecondPerConnection * Stopwatch.Frequency;
+            long frameLastTimestamp = Stopwatch.GetTimestamp();
+            long inputLastTimestamp = frameLastTimestamp;
+            long pingLastTimestamp = frameLastTimestamp;
             DateTimeOffset connectedAt = DateTimeOffset.UtcNow;
 
             while (!linkedCts.IsCancellationRequested && socket.State == WebSocketState.Open && !connection.CloseRequested)
@@ -130,16 +164,10 @@ namespace ArenaStrike.Server
 
                 // Count frames before decoding so fragmented, binary and
                 // unknown-message traffic all consume the same bounded budget.
-                DateTimeOffset now = DateTimeOffset.UtcNow;
-                if (now - windowStart >= TimeSpan.FromSeconds(1))
-                {
-                    windowStart = now;
-                    frameCountInWindow = 0;
-                    inputCountInWindow = 0;
-                    pingCountInWindow = 0;
-                }
-                frameCountInWindow++;
-                if (frameCountInWindow > MaxWebSocketFramesPerSecondPerConnection) break;
+                if (!TryConsumeRateToken(
+                    ref frameTokens,
+                    ref frameLastTimestamp,
+                    MaxWebSocketFramesPerSecondPerConnection)) break;
 
                 if (result.MessageType != WebSocketMessageType.Text) continue;
 
@@ -174,16 +202,20 @@ namespace ArenaStrike.Server
                 {
                     if (connection.PlayerId == 0) continue; // Not joined yet.
                     // Per-connection gameplay-input rate limit remains 60/sec.
-                    inputCountInWindow++;
-                    if (inputCountInWindow > GameConfig.MaxInputsPerSecondPerPlayer) break;
+                    if (!TryConsumeRateToken(
+                        ref inputTokens,
+                        ref inputLastTimestamp,
+                        GameConfig.MaxInputsPerSecondPerPlayer)) break;
                     if (!Wire.TryDecodeInput(text, out InputCommand input)) continue;
                     host.TryEnqueueInput(new InputEnvelope(connection.PlayerId, Validation.ClampInput(input)));
                     continue;
                 }
                 if (type == "ping")
                 {
-                    pingCountInWindow++;
-                    if (pingCountInWindow > MaxPingsPerSecondPerConnection) break;
+                    if (!TryConsumeRateToken(
+                        ref pingTokens,
+                        ref pingLastTimestamp,
+                        MaxPingsPerSecondPerConnection)) break;
                     if (Wire.TryDecodePing(text, out uint tick))
                     {
                         connection.TrySend(Wire.EncodePong(tick));
