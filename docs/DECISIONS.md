@@ -239,3 +239,22 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** The branch integration/ingress-on-unity-ci-20261226 and Draft PR #80 are temporary stacked validation artifacts, not a second source-of-truth branch. PR #80 targets PR #75's integration branch only to validate the combined tree. It must not merge directly into main while the parent baseline remains divergent; after the parent is reconciled, port the unique changes onto a fresh main-based branch or explicitly reconcile the ancestry, then rerun all gates. No auto-merge, direct main update or branch deletion is authorized.
 - **Consequences:** The combined ingress/Unity/player-slot source can be tested without rewriting existing PR heads. PRs #17, #46, #52 and #75 remain open until their unique changes and review evidence are reconciled. The temporary branch is removed only after a reviewed merge or explicit closure decision.
 - **What would change it:** PR #75's CI/Unity baseline is reconciled with current main and the maintainer approves a final integration plan with exact-head green checks and specialist review.
+
+
+---
+
+## ADR-021: Strict bounded JSON parsing and atomic snapshot validation in Core
+
+- **Context:** The previous wire parser searched for fields without validating the complete JSON envelope. Malformed trailing data, duplicate known properties, invalid nested values and out-of-range snapshot fields could be accepted or leave partially updated client state. The Core target is netstandard2.0 and must remain compatible with Unity/IL2CPP without adding a JSON dependency.
+- **Decision:** Keep a small hand-written JSON grammar parser in ArenaStrike.Core. It accepts a single root object, validates JSON whitespace, strings, escapes, numbers and nested structures with a bounded depth, rejects duplicate known properties and trailing data, and parses integer protocol fields using invariant culture. Snapshot data is parsed and validated into temporary bounded arrays; the destination GameState is copied only after the entire snapshot is valid. Wire numeric encoding appends invariant ASCII digits directly to StringBuilder so netstandard2.0 does not need per-number temporary strings.
+- **Consequences:** No external JSON library, dependency, float-based gameplay field or protocol-version change. Malformed input and invalid snapshots fail closed without partial state mutation. The decoder currently uses temporary arrays and object substrings; its allocation budget and mobile IL2CPP performance still require measurement before competitive launch.
+- **What would change it:** A measured need for a maintained parser library or a zero-allocation span parser compatible with both netstandard2.0 and Unity IL2CPP, documented through a separate ADR and cross-runtime tests.
+
+---
+
+## ADR-022: Prediction replay uses a monotonic per-replay tick cursor
+
+- **Context:** PredictionBuffer replays locally buffered inputs after an authoritative snapshot. Comparing each input only with LastAckedTick does not explicitly reject a duplicate tick after the replay cursor has already advanced; Simulation.Step currently rejects stale ticks too, but the replay loop still performs redundant calls and leaves the ordering rule implicit.
+- **Decision:** Track nextTick from LastAckedTick + 1. Skip every input with Tick less than nextTick, fill missing ticks with empty inputs, apply the next valid input once, then advance nextTick. Inputs remain ordered by Tick and only the local player is predicted.
+- **Consequences:** Duplicate and out-of-order input records are explicitly skipped before entering Simulation.Step. Shared Core behavior remains integer-only and is exercised by .NET tests and Unity's imported Core assembly. No wire format or server authority change.
+- **What would change it:** A versioned prediction protocol that supports rollback or multiple inputs per simulation tick; it must define deterministic ordering and add .NET/Unity replay-hash coverage.

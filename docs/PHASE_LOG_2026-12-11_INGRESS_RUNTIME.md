@@ -336,3 +336,15 @@ Validation status for this follow-up:
 - Unity run 51900794004 was pending with no jobs at the check; no Editor, Android or iOS success is claimed.
 - The previous exact-head 6ef7840f includes lifecycle-lock protection and two regression tests: allocation is not attempted after drain-close begins; allocation succeeds while open. NUnit 96/96 includes these tests.
 - All merge, production, secret and infrastructure changes remain prohibited pending explicit approval. PR #52/#57 overlap review and independent network/security/Unity review remain outstanding.
+
+
+### 15. Port PR #57 wire parser and prediction hardening — 2026-12-26
+
+- Ported PR #57's strict bounded JSON parser and snapshot validation into ArenaStrike.Core; preserved PR #17's public EscapeJsonString method and existing escaping tests.
+- Parser rejects malformed/trailing JSON, duplicate known properties, malformed escapes/numbers, excessive nesting and out-of-range snapshot fields. Snapshot state is parsed into temporary bounded arrays and copied to GameState only after full validation.
+- Core remains netstandard2.0. Numeric encoding uses invariant ASCII digit append helpers for int/uint, including int.MinValue handling, avoiding a temporary ToString allocation per numeric field. No new dependency and no float/double/decimal in Core Wire.
+- PredictionBuffer now advances a nextTick cursor, skips t < nextTick (duplicates/out-of-order), fills gaps with empty input, and applies each local tick once.
+- Test-first run on test-only head 9732218 failed 13 expected parser/encoding regression cases. After implementation, exact head 22cd7724840e11e861a9a193b5c6926435bfe052: CI 51901754819 PASS, Release build 0 warnings/errors, NUnit 111/111, verifier/catalog/Policy Gate and real WebSocket smoke PASS; smoke includes PlayerId 62 movement and ingress flood close handshakes. OSV 51901755017 PASS; Gitleaks PASS; strict zizmor auditor in Security 51901754820 FAIL with 54 findings (11 info, 26 low, 17 medium, 0 high), 17 medium secrets-outside-env.
+- Unity run 51901754812 PASS: Core DLL build/verification PASS; EditMode 26/26; PlayMode 1/1; failed=0, skipped=0. Android APK and iOS export jobs SKIPPED.
+- No new external dependency. Remaining: parser allocation measurement (temporary arrays/substrings), .NET↔Unity/IL2CPP deterministic replay hashes, Android/iOS exports and physical devices, network impairment/load/soak, slow-reader saturation, independent protocol/security review, protected environment/secret migration.
+- PR #57 remains open and unmerged; its Wire/Prediction changes are ported into Draft PR #80. No main update, merge, deployment, release, secret or infrastructure change.

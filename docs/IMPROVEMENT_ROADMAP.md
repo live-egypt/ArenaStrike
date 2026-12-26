@@ -718,3 +718,15 @@ The immutable references were checked against the upstream Git reference/tag API
 - Unity run 51900794004 remains pending with no jobs reported; Unity Editor/Android/iOS status is NOT RUN until a completed job exists.
 - Lifecycle changes: graceful full-join rejection, lifecycle-lock protection against assigning a PlayerId after drain-close, and server-only ingress limits moved from Core to Server. ADR-018 documents this boundary. Regression tests cover close ordering and player allocation.
 - Latest smoke-helper fix SHA 3fddf593 must be validated by fresh CI. Slow-reader saturation, cross-runtime replay, packet impairment/load/soak, Android/iOS exports and physical-device tests remain NOT RUN.
+
+
+## 2026-12-26 — Port PR #57 strict wire parsing and prediction replay hardening into PR #80
+
+- Ported the bounded JSON grammar parser and strict snapshot validation from PR #57 into Core while retaining PR #17's public JSON string escaping API.
+- Preserved netstandard2.0 compatibility. Numeric wire encoding now appends invariant ASCII digits directly to StringBuilder; no temporary string is allocated per numeric field. No external JSON dependency was added.
+- Snapshot parsing validates a single complete JSON object, duplicate known properties, nested grammar/depth, array bounds and player/projectile/event fields; destination GameState changes only after complete validation.
+- PredictionBuffer now uses a monotonic nextTick cursor and skips duplicate/out-of-order inputs before calling Simulation.Step.
+- Added WireRobustnessTests (14 cases) and an invariant-culture encoding regression test; ValidationAndPredictionTests are retained in the branch.
+- Test-first evidence: test-only head 9732218 produced 13 expected wire/parser/culture failures. After implementation, exact head 22cd7724840e11e861a9a193b5c6926435bfe052 passed CI 51901754819 (Release build 0 warnings/errors, NUnit 111/111, verifier, asset catalog, Policy Gate and real WebSocket smoke); OSV 51901755017 PASS; Gitleaks PASS; Unity 51901754812 PASS (EditMode 26/26, PlayMode 1/1). Security 51901754820 remains FAIL on strict zizmor auditor: 54 findings (11 info, 26 low, 17 medium, 0 high), with 17 secrets-outside-env findings.
+- Android/iOS exports remain NOT RUN. The parser's temporary arrays/substrings have no measured allocation budget yet; cross-runtime deterministic replay hashes, IL2CPP build/device tests, packet impairment, load/soak and slow-reader saturation remain open.
+- PR #57 remains open and unmerged; its unique source changes are ported to PR #80. Do not merge #57 independently while the port is reviewed.

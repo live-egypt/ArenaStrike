@@ -10,6 +10,8 @@ All notable changes to **ArenaStrike** are documented in this file.
 - Bounded `PlayerInputSlots` map monotonic PlayerIds to active slots and collect inputs in ascending PlayerId order; high-ID input routing is covered by the real WebSocket smoke.
 
 ### Fixed
+- Strict Core JSON envelope and snapshot validation rejects malformed/trailing/duplicate fields and out-of-range state without partially mutating the destination state.
+- Wire numeric encoding uses invariant ASCII digits without a temporary string allocation per number; prediction replay skips duplicate and out-of-order ticks.
 - Arena-full join rejections now deliver the `error full` wire frame before the
   close handshake (`Connection.RequestDrainClose`). Previously the queued error
   was silently dropped: cancelling the pending `ReceiveAsync` hard-aborted the
