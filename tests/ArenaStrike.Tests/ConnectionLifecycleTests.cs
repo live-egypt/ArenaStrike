@@ -15,6 +15,7 @@ namespace ArenaStrike.Tests
             Assert.That(connection.DrainCloseRequested, Is.True);
             Assert.That(connection.CloseRequested, Is.False);
             Assert.That(connection.TrySend("late frame"), Is.False);
+            connection.Complete();
         }
     }
 }
