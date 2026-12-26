@@ -9,7 +9,7 @@ namespace ArenaStrike.Server
 {
     /// <summary>
     /// Accepts WebSocket connections, enforces the per-connection rules
-    /// (first message must be hello, max message size, input rate limit),
+    /// (first message must be hello, max message size, frame/input/ping rate limits),
     /// and forwards valid messages to GameHost. Never touches GameState.
     /// </summary>
     public sealed class ConnectionManager
