@@ -500,4 +500,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - PR #55 is now based on current main SHA 44e4dad43b583edd414f93deef634ba1e07b9d07 and remains a three-file documentation-only diff.
 - Exact head 2284ba974d3b4f7fd76dcdf2d58772fb973b7693: Gitleaks PASS, zizmor FAIL (149 findings), OSV FAIL before scan startup due deprecated upload-artifact v3; CI was still in progress at last poll.
 - The branch is synchronized with main but not merge-ready. Do not weaken required checks or use a bypass; resolve the underlying CI integration and independent-review blockers first.
+## Current-head CI and integration blockers — 2026-12-26
 
+- PR #55 head `d0b562a...`: .NET Release build 0 warnings/errors, NUnit 44/44, repository verifier, asset catalog, real Kestrel/WebSocket smoke and Policy Gate PASS (run 51891254277). Security FAIL (zizmor: 149 findings, 32 high, 29 medium, 88 suppressed, 29 unsafe fixes; run 51891254234). OSV FAIL before scanning because the reusable workflow uses deprecated upload-artifact v3 (run 51891254614).
+- Codacy run 51891254264 is green at workflow level but NOT CLEAN: analyzer containers fail with Docker API client 1.39 against minimum 1.40, and scanner logs reference two missing docs paths.
+- PR #75 live head is `3c275a48...`, Draft. CI/NUnit 44/44, verifier, smoke and Policy Gate PASS (51456722957); Unity EditMode 26/26 and PlayMode 1/1 PASS (51456722774); Android/iOS export jobs skipped. Security 51456722782 and OSV 51456723384 PASS at that head.
+- PR #75 has 19 inline threads: 16 unresolved, 3 resolved/outdated. Unresolved DevSkim/Checkov findings require contextual disposition. Its `docs/PR_BACKLOG_TRIAGE_2026-12-24.md` contains a stale main SHA and stale PR #75 head; correct before using it as current inventory.
+- No independent human CODEOWNER/security/Unity review is recorded. `.github/CODEOWNERS` naming only `@live-egypt` continues to create a governance bottleneck.
+- Do not interpret green scanner workflow jobs as clean analysis when their logs contain tool errors. Do not bypass rules, suppress checks, merge, close or delete branches without the required evidence and explicit authorization.
