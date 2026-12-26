@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   appknox:
+    name: Validate and scan Android APK with Appknox
     runs-on: ubuntu-24.04
     permissions:
       contents: read
