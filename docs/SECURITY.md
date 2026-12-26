@@ -186,3 +186,13 @@ At PR #80 head `fdd6477f1c127e54687cd426380ac6ce93c9b4be`, Security run [5194487
 The Unity test, Android and iOS jobs declare the `unity-ci` environment in workflow YAML. This only proves job-level environment scoping is declared. The actual GitHub Environment's required reviewers, deployment branch restrictions, and whether Unity credentials have been migrated from repository-level secrets into environment-scoped secrets were **not independently verified** through the available GitHub integration. Owner-side environment configuration remains a release gate until inspected in repository Settings.
 
 The auditor ran in offline mode; online-only audits/fixes were unavailable. Therefore record this as static workflow audit PASS in offline mode, not as proof of complete security assurance. The workflow run also reports a Node.js 20 deprecation warning for an action; update the affected pinned action to a Node 24-compatible release in a separately tested CI change.
+
+
+### Scanner coverage reconciliation — 2026-12-26
+
+- The integration candidate originally removed six legacy workflows. MobSF was identified as unique mobile-source coverage and restored as .github/workflows/mobsf.yml on the integration branch. Its scanner action and SARIF upload action are pinned to immutable commit SHAs, checkout credentials are not persisted, and the scan no longer uses --no-fail.
+- CRDA and Debricked are optional dependency analytics workflows not retained; OSV-Scanner and dependency review remain the required dependency vulnerability baseline. This is not a claim of vendor-feature parity.
+- Frogbot's privileged auto-fix workflow is not retained; weekly Dependabot updates for GitHub Actions and NuGet remain the dependency update mechanism.
+- EthicalCheck remains NOT ADMITTED because the pinned upstream action source was not verifiable (404). SecurityCodeScan's legacy manual workflow is not retained pending immutable action pins and compatibility evidence; CodeQL remains the primary C# SAST workflow, without a claim of exact rule parity.
+- MobSF exact-head execution after restoration is NOT RUN / PENDING. Do not report mobile scanner coverage as passing until its SARIF artifact and exit status are inspected.
+- Independent security review of this scanner coverage decision remains required. Static zizmor/Gitleaks PASS does not prove the repository's GitHub Environment resources, reviewers, deployment branch restrictions or environment-scoped secret migration are configured.
