@@ -203,6 +203,14 @@ def ws_ack_server_close(sock, timeout=5):
             return True
     return False
 
+def ws_close_gracefully(sock, timeout=5):
+    """Initiate a client close and acknowledge the server's close response."""
+    try:
+        ws_send_control(sock, 8)
+    except (OSError, socket.timeout):
+        return False
+    return ws_ack_server_close(sock, timeout)
+
 def get_info():
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
     conn.request("GET", "/api/info")
