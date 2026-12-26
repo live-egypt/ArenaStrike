@@ -484,3 +484,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - Large retained histories still require content reconciliation: CI branches (#25/#38/#21/#51), Core branches (#14/#16), WebSocket branch (#20), and security branches (#40/#50).
 - Phase A remains open until unique changes from the 25 unmerged closed PRs are accounted for and a maintainer approves any branch cleanup.
 
+
+## Retained-branch tree audit — 2026-12-26
+
+- Compared all 26 non-open-head branch tips against main and compared every changed-path blob SHA with the main tree.
+- Two closed brand branches (#34 and #31) have all changed file blobs matching main; they are content-superseded candidates, not deleted.
+- Three branches with no associated PR have zero commits ahead and zero changed paths: docs/agent-capability-matrix-20261213, feature/production-readiness-final, fix/android-launcher-entry-20261214. They remain pending maintainer confirmation.
+- Large unique deltas remain in CI (#25/#38/#21/#51), Core (#14/#16), Unity editor compilation (#29), WebSocket (#20), and security (#40/#50) branches.
+- Keep fix/unity-editor-compilation-20261213 because it remains the base of open PR #30.
+- Branch cleanup remains blocked until each differing blob is compared with its successor PR and the maintainer approves ref deletion.
+

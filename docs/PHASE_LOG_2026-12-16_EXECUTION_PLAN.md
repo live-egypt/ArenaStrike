@@ -879,3 +879,63 @@ Their tips are ancestors of current main, so deleting the refs would not remove 
 
 No branch deletion or PR closure was performed.
 
+
+---
+
+# Retained-branch tree comparison — 2026-12-26
+
+## Method
+
+For each of the 26 non-main branches without an open PR head:
+1. Compare the branch tip to main at 44e4dad43b583edd414f93deef634ba1e07b9d07.
+2. Enumerate changed paths from GitHub's compare API.
+3. Compare each branch-tip blob SHA for those paths with the corresponding main tree blob SHA.
+4. Record path equality separately from commit ancestry. Equal blobs are evidence that the file content is already present in main; they do not prove that every semantic intent, generated artifact, or external reference is resolved.
+
+## Results
+
+| Branch | Ahead/behind | Changed paths | Paths differing from main | Disposition |
+|---|---:|---:|---:|---|
+| automation/dxf-acis-manifold-verifier | 2/29 | 1 | 1 | Workflow content differs; compare with #75 |
+| brand/production-system-2026-12 | 7/3 | 6 | 0 | All changed file blobs match main; content-superseded candidate |
+| ci/asset-coroner-20261214 | 67/6 | 29 | 26 | Substantial workflow/tooling delta; compare with #28 |
+| ci/pin-actions-fix-recurring-20261212 | 75/3 | 28 | 27 | Substantial workflow delta; compare with #54/#75 |
+| ci/unity-license-pin-fix-20261212 | 1/21 | 1 | 1 | Unity license workflow differs; compare with #75 |
+| ci/unity-personal-license-activation | 63/6 | 12 | 10 | Unity activation/test delta; compare with #56/#75 |
+| dependabot Codacy action branch | 1/27 | 1 | 1 | Workflow blob differs; compare with current #76 |
+| dependabot setup-msbuild branch | 1/27 | 1 | 1 | Workflow blob differs; compare with current #76 |
+| dependabot setup-nuget branch | 1/27 | 1 | 1 | Workflow blob differs; compare with current #76 |
+| docs/agent-capability-matrix-20261213 | 0/4 | 0 | 0 | No changed paths and no commits ahead; cleanup candidate |
+| docs/phase-execution-control-20261214 | 15/3 | 4 | 2 | README and roadmap blobs differ; compare with #55/#68 |
+| docs/qarar-brand-handoff | 7/3 | 7 | 0 | All changed file blobs match main; content-superseded candidate |
+| docs/unity-module-admission-adr | 3/3 | 3 | 2 | DECISIONS and AI usage log differ; compare with #48 |
+| feature/production-readiness-final | 0/55 | 0 | 0 | No changed paths and no commits ahead; cleanup candidate |
+| fix/android-launcher-entry-20261214 | 0/3 | 0 | 0 | No changed paths and no commits ahead; cleanup candidate |
+| fix/round-spawn-invariants-20261211 | 24/27 | 13 | 11 | Significant Core/world-rules delta; compare with #47/#53/#39 |
+| fix/unity-editor-compilation-20261213 | 27/3 | 14 | 12 | Significant Unity test/asmdef/workflow delta; retain as base for #30 |
+| fix/websocket-frame-validation-20261211 | 18/3 | 4 | 3 | ConnectionManager/smoke delta; compare with #13/#17/#44 |
+| integration/unity-launcher-supply-chain-20261216 | 77/3 | 40 | 35 | Large Unity/CI delta; compare with #75 |
+| maintenance/remove-unused-workflows-20261212 | 16/6 | 7 | 6 | Workflow removal delta; compare with #54/#75 |
+| security/unity-release-cache-hardening | 5/3 | 3 | 2 | Cache policy delta; preserve until explicit decision |
+| security/workflow-supply-chain-hardening-20261215 | 14/3 | 8 | 7 | Action/workflow hardening delta; compare with #54/#75 |
+| vibe/bot-aim-round-timer-46354e | 53/3 | 41 | 38 | Large Core/server + workflow delta; compare with #39/#12/#69/#17 |
+| vibe/docs-ci-accuracy-56548c | 1/3 | 3 | 3 | Documentation delta; compare with #68 |
+| vibe/docs-workflow-names-56548c | 1/3 | 2 | 2 | ROADMAP/SECURITY documentation delta; compare with #68 |
+| vibe/phase0-evidence-log-43e2dc | 1/4 | 2 | 1 | AI usage log delta; compare with #55 |
+
+## Branch cleanup findings
+
+- The three no-PR branches with zero commits ahead of main also have zero changed paths. They are technically safe from unique Git-content loss if their refs are removed, but remain undeleted pending maintainer confirmation and a final reference check.
+- brand/production-system-2026-12 and docs/qarar-brand-handoff have changed paths whose blob content exactly matches main. Their closed PR branches are content-superseded candidates, but retain until PR #33's full scope and asset provenance are accepted.
+- fix/unity-editor-compilation-20261213 must remain because it is the base of open PR #30.
+- Large branches with many differing blobs must not be deleted or closed based on title similarity. They require file-level comparison with their proposed successor PRs.
+
+## Remaining Phase A work
+
+- [x] Compare all 26 non-open-head branch tips with main.
+- [x] Record branch-tip blob equality for every changed path returned by compare.
+- [ ] Compare all differing blobs against candidate successor PRs (#75/#54/#28/#33/#68/#48/#47/#53/#39/#13/#17/#12/#69).
+- [ ] Confirm whether each unmerged closed PR's unique behavior is preserved by main or a retained open PR.
+- [ ] Obtain maintainer approval before deleting any branch ref.
+- [ ] Finish exact-head CI for the main-synced PR #55 branch.
+
