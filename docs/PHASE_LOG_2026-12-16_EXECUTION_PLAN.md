@@ -566,3 +566,147 @@ Requeried workflow runs using the current PR head SHAs and inspected failing job
 - PR #54 is the strongest existing CI/security/OSV candidate among the inspected PRs, but remains blocked by the missing `UNITY_LICENSE` secret and human approval. Do not copy the ancestor CI branch into it; GitHub comparison shows the CI branch is 18 commits behind PR #54 with zero commits ahead.
 - PR #55's failures are current on its latest documented head. A docs-only PR should not be used to fix the repository workflow estate; OSV migration and workflow pinning require separate bounded workflow PRs with exact upstream SHA verification.
 - No secret was read or changed. No workflow, source, dependency, main ref, PR review state, merge, or branch deletion was changed by this recheck.
+
+
+---
+
+# Live repository revalidation — 2026-12-26
+
+## Scope and baseline
+
+- Repository: live-egypt/ArenaStrike.
+- Default branch: main.
+- Exact main SHA inspected: 44e4dad43b583edd414f93deef634ba1e07b9d07.
+- Exact source commit: merge of PR #79, Unified Production Readiness & Hardening.
+- GitHub reports main as protected; active ruleset Protect main (ID 29515733) was read directly.
+- Repository inventory: 73 branches and 46 open pull requests (GitHub REST open-pulls endpoint, 100-item page).
+- This phase is a read-only audit plus documentation update on this existing PR branch. No source, workflow, Unity project, secret, infrastructure, main ref, merge state, or branch deletion was changed.
+
+## Branch and PR inventory
+
+- 46 distinct branch heads are associated with the 46 open PRs.
+- 26 non-main branches have no currently open PR using them as the head.
+- Of those 26 branches, 23 match heads of closed PRs; three have no matching closed PR head in the retrieved closed-PR inventory:
+  - docs/agent-capability-matrix-20261213
+  - feature/production-readiness-final
+  - fix/android-launcher-entry-20261214
+- These are candidates for content/ancestry investigation only, not deletion approval. A branch not used as an open PR head can still contain unreconciled commits or be referenced as a base by another PR.
+- Five base refs are used by open PRs besides main: vibe/ci-zizmor-consolidation-0b70ac, vibe/spawn-boundary-a5d174, vibe/gamehost-determinism-a5d174, fix/android-launcher-entry-pr29-20261214, and fix/unity-editor-compilation-20261213.
+- Open PR base distribution: 41 target main; five target stacked branches. This is not a single-branch integration state.
+
+## Protect-main ruleset and review governance
+
+Ruleset Protect main (ID 29515733) is active and applies to refs/heads/main. Its configured rules include:
+
+- One required approving review.
+- Required CODEOWNER review.
+- Approval of the most recent reviewable push.
+- Dismissal of stale approvals on new pushes.
+- Resolution of all review threads.
+- Strict required status checks.
+- Branch deletion and non-fast-forward updates are prohibited.
+
+The required status-check contexts currently configured are:
+
+- Codacy Security Scan
+- DevSkim
+- Policy Gate
+- Run hadolint scanning
+- bandit
+- build-test-verify-smoke
+- gitleaks
+- scan-pr / osv-scan
+
+.github/CODEOWNERS currently assigns the repository, workflows, Core, Security policy, and Android manifest to @live-egypt only. The reviewed PRs do not show an independent human approval that satisfies the active CODEOWNER/last-push requirements. PR #17 contains a maintainer-authored COMMENTED review, not an APPROVED review. PR #75 has automated security comments and CodeRabbit explicitly says the Draft PR was not reviewed. The governance gap is therefore unresolved: an eligible independent reviewer/owner must be arranged without bypassing the rule.
+
+The direct branch-protection endpoint returned HTTP 403 for this connection; this does not invalidate the separately readable active ruleset. No ruleset was changed.
+
+## Integration candidates and overlap
+
+Comparisons below use the inspected main SHA above. Ahead/behind counts are GitHub compare results against that exact SHA, not merge approval:
+
+| PR | Head | Ahead | Behind | Changed files | Assessment |
+|---|---|---:|---:|---:|---|
+| #75 | 3c275a48bc40109e700088a2e05034d487a78d14 | 160 | 3 | 54 | Aggregate candidate; broad and requires revalidation |
+| #73 | a02099a9f6842623071e80a3a0ab33fc27378248 | 142 | 3 | 41 | Substantial overlap with #75; candidate for supersession after content comparison |
+| #54 | 608235297eb04524fba45f94de20efb37a3f7282 | 118 | 3 | 35 | CI/security stack largely incorporated into #75 |
+| #46 | 3dacdc7b35b28ed19acc1530f6be9db421920376 | 4 | 3 | 3 | Must be integrated with #52 |
+| #52 | 0709995bcf806f7947e32694fb1ed8e127ab4e10 | 20 | 3 | 8 | Stacked on #46; do not integrate alone |
+| #47 | 6988034fb4ad6240036d67ebd9584f34891bba13 | 2 | 3 | 5 | Must be integrated with #53 |
+| #53 | ad2340dfd4ab9e2c417465a40f3d94fd9468757e | 16 | 3 | 5 | Stacked on #47; do not integrate alone |
+| #17 | c6291841c18cad94ddf6a2a099eed687778b9897 | 44 | 3 | 22 | Ingress/security change; exact-head Security workflow failed |
+| #13 | 3439122c2e47f338ff95227e4f5534cfefce3091 | 25 | 27 | 13 | Stale base; exact-head Security and OSV failed |
+
+File-overlap comparison:
+- #75 and #54 share 35 changed paths.
+- #75 and #73 share 40 changed paths.
+- #75 adds Unity client URL policy/WebSocket/test files and newer phase evidence beyond the shared CI/security estate.
+- Do not merge #54 and #75 independently. First reconcile the single intended source for every overlapping workflow/document.
+- PR #73 should not be closed as superseded until every unique change is compared with #75 and the owner confirms no required work is lost.
+
+## Exact-head CI evidence
+
+### main — 44e4dad43b583edd414f93deef634ba1e07b9d07
+
+- PASS: Release build, 44/44 NUnit tests, repository verification and live Kestrel/WebSocket smoke (run 51868560966).
+- PASS: Policy Gate and several static/security scanners, including OSV scheduled scan.
+- FAIL: Security workflow (run 51868561085): Gitleaks and zizmor jobs failed. The Gitleaks log could not resolve the historical comparison commit/range; it is not a successful secret scan. Zizmor reported workflow findings and suppressed findings that still require triage.
+- FAIL: Unity Mobile workflow (run 51868560997): Unity activation failed because UNITY_LICENSE was absent; EditMode/PlayMode and platform jobs did not execute.
+- FAIL: Frogbot workflow (run 51868560967): required JF_URL configuration missing.
+- PASS: a later Microsoft Defender run on the same main SHA, run 51883879494.
+- Android APK, iOS export, physical-device, cross-runtime replay, and load/soak validation remain NOT RUN or NOT VERIFIED.
+
+### PR #75 — 3c275a48bc40109e700088a2e05034d487a78d14
+
+- PASS: CI, Security, OSV, and listed scanner workflows on exact head; run set created 2026-12-23.
+- PASS: Unity EditMode and PlayMode job using runner-time Personal activation (run 51456722774).
+- SKIPPED: Android ARM64 IL2CPP APK and iOS IL2CPP Xcode export jobs in that same workflow run.
+- NOT APPROVED: 19 inline review threads are present; automated findings include workflow key/token-pattern warnings, workflow-dispatch input policy warnings, and localhost references in test/URL-policy code. These need contextual disposition, not blanket suppression.
+- CodeRabbit's top-level comment explicitly states the Draft PR was not reviewed automatically. No independent human CODEOWNER approval is recorded.
+
+### PR #54 — 608235297eb04524fba45f94de20efb37a3f7282
+
+- PASS: CI, Security, OSV and several scanners.
+- FAIL: Codacy and Unity EditMode; PlayMode was skipped after EditMode failure.
+- SKIPPED: Android and iOS jobs.
+- These results belong to this exact SHA only and are not evidence for later or aggregate heads.
+
+### PR #17 and PR #13
+
+- PR #17: CI/OSV and several scanners passed on its old head; Security failed. Its review record contains maintainer comments marked COMMENTED, not approval. Production proxy addresses and real deployment origins remain environment-specific.
+- PR #13: CI passed on the inspected old head; Security and OSV failed. Its comments correctly identified that a paused-reader test does not prove outbound queue saturation. Earlier fixes to UTF-8 fragment reassembly and process timeout are recorded in the PR discussion, but the current exact head is stale and must be revalidated.
+
+## Immediate integration decisions
+
+1. Keep main unchanged and protected.
+2. Keep #75 as the preferred aggregate candidate only for further investigation; do not mark it merge-ready.
+3. Reconcile #75 with the current main tip and review its 19 findings. Rerun exact-head CI after any update.
+4. Compare #73 unique content against #75 before any supersession/closure decision.
+5. Do not merge #54 separately while its workflow changes are already represented in #75.
+6. Preserve #46 + #52 as one server input-lifecycle unit; preserve #47 + #53 as one transactional spawn-safety unit.
+7. Treat #17 as a separate ingress/security change; require exact-head CI and qualified network/security review.
+8. Do not delete any branch until its commits, tree changes, open-PR base usage, and inclusion in main or another accepted PR are proven.
+9. Arrange independent CODEOWNER review before attempting any protected merge.
+
+## Validation and limitations
+
+- Repository metadata, branches, open/closed PR inventories, ruleset, diffs, review threads, and Actions run/job records were read through GitHub.
+- The current phase did not execute local builds or tests.
+- No branch, PR state, review, ruleset, secret, infrastructure, or main reference was mutated.
+- This documentation update is being applied to the existing PR #55 branch only. Its current base is stale by three commits and its previous exact-head Security and OSV runs failed; new exact-head CI is required.
+- No specialist human review is claimed.
+
+## Acceptance criteria for Phase A
+
+- [x] Current main SHA recorded.
+- [x] Open PR and branch counts recorded.
+- [x] Active ruleset and CODEOWNERS state inspected.
+- [x] Stacked dependencies and major integration overlap identified.
+- [x] Exact-head evidence distinguished from historical evidence.
+- [ ] All 46 open PRs classified with content/ancestry disposition.
+- [ ] Every non-open-head branch classified for retained work and safe archival/deletion.
+- [ ] Independent reviewer/CODEOWNER arrangement resolved.
+- [ ] Integration branch rebased/reconciled and exact-head gates green.
+
+Phase A remains OPEN. The checked items above are inventory progress, not authorization to merge or delete.
+

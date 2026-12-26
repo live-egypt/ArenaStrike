@@ -453,3 +453,15 @@ This is a content-production workstream. It does not bypass the current reposito
 - Keep the active `Protect main` ruleset and independent-review requirement intact. No automated merge or bypass.
 - Continue toward a single surviving `main` branch only after dependent changes are safely integrated, validated and reviewed; do not delete branches that remain PR bases.
 
+
+## Live repository governance revalidation — 2026-12-26
+
+- Baseline: main = 44e4dad43b583edd414f93deef634ba1e07b9d07; 73 branches; 46 open PRs.
+- Active Protect main ruleset requires one approval, CODEOWNER review, approval after the latest push, resolution of review threads, and strict required status checks. .github/CODEOWNERS currently names only @live-egypt; independent review remains a merge blocker.
+- PR #75 is the current aggregate candidate for CI/security/Unity work, but it is 3 commits behind main, changes 54 files, has 19 review threads, has no independent human approval, and its Android/iOS jobs were skipped. It is not merge-ready.
+- PR #73 and #54 overlap heavily with #75. Do not merge these candidates in parallel or close #73 until its unique content is reconciled.
+- Keep #46+#52 and #47+#53 as paired integration units. PR #17 remains a separate ingress/security unit.
+- main .NET build/tests/smoke passed (44/44), while Security, Unity Mobile and Frogbot failed on the inspected SHA. Platform builds and physical-device validation remain incomplete.
+- No branches are approved for deletion. Preserve all branches until ancestry, unique file changes, open-PR base use and accepted integration are verified.
+- Phase A remains open pending complete 46-PR disposition, branch-retention analysis, independent reviewer arrangement, and exact-head revalidation.
+
