@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   gitleaks:
+    name: Scan repository for secrets with Gitleaks
     runs-on: ubuntu-24.04
     permissions:
       contents: read
