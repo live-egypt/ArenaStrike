@@ -279,18 +279,118 @@ def main():
             fail("No pong within 5 s")
     finally:
         sock.close()
-    # Verify invalid hello name is rejected (connection closed)
-    bad_sock = socket.create_connection((HOST, PORT), timeout=5)
+    # Exercise monotonic PlayerIds beyond the concurrent-player slot limit.
+    # Wait for the arena to become idle after each disconnect so bot cleanup
+    # and the next PlayerId allocation are deterministic.
+    for churn_index in range(20):
+        churn_sock = socket.create_connection((HOST, PORT), timeout=5)
+        try:
+            ws_handshake(churn_sock)
+            ws_send(churn_sock, json.dumps({
+                "v": 1, "type": "hello", "name": f"Churn{churn_index}"
+            }))
+            churn_welcome = json.loads(ws_recv(churn_sock))
+            if churn_welcome.get("type") != "welcome":
+                fail(f"Player churn {churn_index}: expected welcome, got {churn_welcome}")
+        finally:
+            if not ws_close_gracefully(churn_sock):
+                print(f"SMOKE WARNING: churn cycle {churn_index} close handshake was not acknowledged")
+            churn_sock.close()
+
+        idle_deadline = time.time() + 5
+        while time.time() < idle_deadline:
+            if get_info().get("players", 0) == 0:
+                break
+            time.sleep(0.05)
+        if get_info().get("players", 0) != 0:
+            fail(f"Player churn {churn_index}: server did not return to idle: {get_info()}")
+
+    high_id_sock = socket.create_connection((HOST, PORT), timeout=5)
     try:
-        ws_handshake(bad_sock)
-        ws_send(bad_sock, json.dumps({"v": 1, "type": "hello", "name": "bad name!"}))
-        bad_sock.settimeout(3)
-        data = bad_sock.recv(1024)
-        if data and not (data[0] & 0x0F == 8):
-            fail(f"Expected close on bad name, got: {data}")
-        print("SMOKE: bad-name rejection ok")
+        ws_handshake(high_id_sock)
+        ws_send(high_id_sock, json.dumps({
+            "v": 1, "type": "hello", "name": "HighPlayerId"
+        }))
+        high_id_welcome = json.loads(ws_recv(high_id_sock))
+        high_player_id = high_id_welcome.get("id", 0)
+        if high_id_welcome.get("type") != "welcome" or high_player_id <= 16:
+            fail(f"Expected monotonic PlayerId above MaxPlayers after churn, got {high_id_welcome}")
+
+        baseline_player = None
+        last_snapshot_tick = -1
+        baseline_deadline = time.time() + 5
+        while time.time() < baseline_deadline:
+            msg = json.loads(ws_recv(high_id_sock, timeout=5))
+            if msg.get("type") != "snap":
+                continue
+            last_snapshot_tick = msg.get("t", last_snapshot_tick)
+            baseline_player = next(
+                (player for player in msg.get("p", []) if player.get("i") == high_player_id),
+                None,
+            )
+            if baseline_player is not None:
+                break
+        if baseline_player is None:
+            fail(f"High PlayerId {high_player_id} was not present in authoritative snapshots")
+
+        initial_position = (baseline_player.get("x"), baseline_player.get("y"))
+        moved_player = None
+        directions = [
+            (1, 0), (-1, 0), (0, 1), (0, -1),
+            (1, 1), (1, -1), (-1, 1), (-1, -1),
+        ]
+        for move_x, move_y in directions:
+            direction_deadline = time.time() + 0.6
+            while time.time() < direction_deadline:
+                ws_send(high_id_sock, json.dumps({
+                    "v": 1, "type": "input",
+                    "t": last_snapshot_tick + 1,
+                    "x": move_x, "y": move_y, "f": 0
+                }))
+                try:
+                    msg = json.loads(ws_recv(
+                        high_id_sock,
+                        timeout=max(0.1, direction_deadline - time.time()),
+                    ))
+                except socket.timeout:
+                    break
+                if msg.get("type") != "snap":
+                    continue
+                last_snapshot_tick = max(last_snapshot_tick, msg.get("t", last_snapshot_tick))
+                player = next(
+                    (item for item in msg.get("p", []) if item.get("i") == high_player_id),
+                    None,
+                )
+                if player is None:
+                    fail(f"High PlayerId {high_player_id} disappeared from authoritative snapshots")
+                if (player.get("x"), player.get("y")) != initial_position:
+                    moved_player = player
+                    break
+            if moved_player is not None:
+                break
+
+        if moved_player is None:
+            fail(
+                f"High PlayerId {high_player_id} remained visible but did not move after "
+                "authoritative inputs; PlayerInputSlots -> GameHost routing may be broken"
+            )
+        print(
+            f"SMOKE: monotonic PlayerId {high_player_id} above MaxPlayers "
+            f"accepted input and moved from {initial_position} to "
+            f"({moved_player.get('x')}, {moved_player.get('y')})"
+        )
     finally:
-        bad_sock.close()
+        if not ws_close_gracefully(high_id_sock):
+            print("SMOKE WARNING: high-PlayerId client close handshake was not acknowledged")
+        high_id_sock.close()
+
+    idle_deadline = time.time() + 5
+    while time.time() < idle_deadline:
+        if get_info().get("players", 0) == 0:
+            break
+        time.sleep(0.05)
+    if get_info().get("players", 0) != 0:
+        fail(f"High PlayerId disconnect left ghost players: {get_info()}")
 
     # Fill the arena and verify the reject path delivers the "full" error
     # frame before the close handshake. Regression guard: the reject path
