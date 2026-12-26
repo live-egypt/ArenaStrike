@@ -131,3 +131,14 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 - **NOT RUN — Unity cross-runtime replay/mobile/device tests:** this server input-slot phase has no Unity test run at this exact head; cross-runtime deterministic replay remains a separate acceptance gate.
 - **Non-failing test-log note:** after smoke reports success, the server log records a WebSocketException because the deliberate rate-limit flood client closes without completing the close handshake. The test job passes, but the harness should acknowledge the server close frame in a follow-up so normal abuse-test teardown is not logged as an unexpected transport error.
 - PR #52 remains Draft and stacked on #46. Its parent still requires reconciliation against current main, and independent server/network specialist review plus the repository's required security checks remain open. No merge or branch deletion was performed.
+---
+
+## Current-head completion — PR #52 SHA e9ea71d — 2026-12-26
+
+- Current head `e9ea71d4435e1bc623c64c98dfa1e38e2846d521` completed CI after the prior in-progress checkpoint.
+- **PASS — CI / Policy Gate:** [run 51894889448](https://github.com/live-egypt/ArenaStrike/actions/runs/51894889448). Release build 0 warnings / 0 errors; NUnit 51/51; repository verifier and asset catalog passed; real Kestrel/WebSocket smoke passed.
+- Exact smoke evidence: `SMOKE: monotonic PlayerId 62 above MaxPlayers accepted input and moved from (494, 1838) to (514, 1838)`; `SMOKE: all checks passed`.
+- **PASS — Gitleaks; FAIL — zizmor:** Security run [51894889381](https://github.com/live-egypt/ArenaStrike/actions/runs/51894889381). zizmor: 149 findings (32 high, 29 medium, 88 suppressed, 29 unsafe fixes).
+- **NOT RUN — OSV:** no OSV job was triggered for this stacked PR #52 branch because the current scan trigger omits PR #46's base branch.
+- **NOT RUN — Unity EditMode/PlayMode, Android/iOS export, IL2CPP replay and device tests.**
+- PR #52 remains Draft and stacked on PR #46; no approval, merge or branch cleanup performed. A server/network specialist review and required Security gate remain open.
