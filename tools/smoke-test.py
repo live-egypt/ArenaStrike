@@ -206,23 +206,77 @@ def main():
         if high_id_welcome.get("type") != "welcome" or high_player_id <= 16:
             fail(f"Expected monotonic PlayerId above MaxPlayers after churn, got {high_id_welcome}")
 
-        ws_send(high_id_sock, json.dumps({
-            "v": 1, "type": "input",
-            "t": high_id_welcome.get("t", 0) + 1,
-            "x": 1, "y": 0, "f": 0
-        }))
-        high_id_snapshot = None
-        deadline = time.time() + 5
-        while time.time() < deadline:
+        # Establish a position baseline first. Merely seeing the high ID in a
+        # snapshot proves join/snapshot visibility, not that GameHost routed its
+        # input through PlayerInputSlots into the authoritative simulation.
+        baseline_player = None
+        last_snapshot_tick = -1
+        baseline_deadline = time.time() + 5
+        while time.time() < baseline_deadline:
             msg = json.loads(ws_recv(high_id_sock, timeout=5))
-            if msg.get("type") == "snap" and any(
-                player.get("i") == high_player_id for player in msg.get("p", [])
-            ):
-                high_id_snapshot = msg
+            if msg.get("type") != "snap":
+                continue
+            last_snapshot_tick = msg.get("t", last_snapshot_tick)
+            baseline_player = next(
+                (player for player in msg.get("p", []) if player.get("i") == high_player_id),
+                None,
+            )
+            if baseline_player is not None:
                 break
-        if high_id_snapshot is None:
+        if baseline_player is None:
             fail(f"High PlayerId {high_player_id} was not present in authoritative snapshots")
-        print(f"SMOKE: monotonic PlayerId {high_player_id} above MaxPlayers remains active after churn")
+
+        # Try clear movement directions in bounded intervals. Re-send once per
+        # received snapshot so the one-input-per-tick server queue has a fresh
+        # command to consume. A direction blocked by cover or the arena edge
+        # must not make the test flaky; at least one of the eight directions
+        # should be available from a valid spawn.
+        initial_position = (baseline_player.get("x"), baseline_player.get("y"))
+        moved_player = None
+        directions = [
+            (1, 0), (-1, 0), (0, 1), (0, -1),
+            (1, 1), (1, -1), (-1, 1), (-1, -1),
+        ]
+        for move_x, move_y in directions:
+            direction_deadline = time.time() + 0.6
+            while time.time() < direction_deadline:
+                ws_send(high_id_sock, json.dumps({
+                    "v": 1, "type": "input",
+                    "t": last_snapshot_tick + 1,
+                    "x": move_x, "y": move_y, "f": 0
+                }))
+                try:
+                    msg = json.loads(ws_recv(
+                        high_id_sock,
+                        timeout=max(0.1, direction_deadline - time.time()),
+                    ))
+                except socket.timeout:
+                    break
+                if msg.get("type") != "snap":
+                    continue
+                last_snapshot_tick = max(last_snapshot_tick, msg.get("t", last_snapshot_tick))
+                player = next(
+                    (item for item in msg.get("p", []) if item.get("i") == high_player_id),
+                    None,
+                )
+                if player is None:
+                    fail(f"High PlayerId {high_player_id} disappeared from authoritative snapshots")
+                if (player.get("x"), player.get("y")) != initial_position:
+                    moved_player = player
+                    break
+            if moved_player is not None:
+                break
+
+        if moved_player is None:
+            fail(
+                f"High PlayerId {high_player_id} remained visible but did not move after "
+                "authoritative inputs; PlayerInputSlots -> GameHost routing may be broken"
+            )
+        print(
+            f"SMOKE: monotonic PlayerId {high_player_id} above MaxPlayers "
+            f"accepted input and moved from {initial_position} to "
+            f"({moved_player.get('x')}, {moved_player.get('y')})"
+        )
     finally:
         high_id_sock.close()
 
