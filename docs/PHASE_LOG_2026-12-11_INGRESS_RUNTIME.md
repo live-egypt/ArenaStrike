@@ -245,3 +245,42 @@ Validation status for this follow-up:
 - أضيفت أمثلة متغيرات بيئة باستخدام placeholders فقط؛ لم تُخترع عناوين proxy أو origins ولم تُغيّر ملفات التكوين أو بنية النشر.
 - النطاق توثيقي، ولا يغير سلوك الخادم. لم يُعد تشغيل CI بعد هذا commit عند آخر تحقق؛ exact-head validation **PENDING / NOT RUN** على SHA `c69f8e15...`.
 - لا merge أو deployment أو تغيير secrets/infra تم.
+---
+
+### 11. حدود ingress عبر token buckets — التحقق الفعلي — 2026-12-26
+
+#### التنفيذ
+
+- Commits `4cd93ca3bd21a6c95a8dc91e31d0c8d92bc6abc0`, `286a965acbcf22af68763fdc0a3b6a5890146093`, `cf6186ee0beae48168dae77b40057e956f99e3cd`, `a2b7f1d73e4d5f677557c7f6fa2821118332af0e`, `e9085cc3a8cf295181b27aee0576b952c4176042`, `66449c8b9744d59352529c7f1f21541157e703fc`, `a59f979e22dc9f9d59f1e95ab78320f991485745`.
+- Added per-connection monotonic `Stopwatch` token buckets: 120 application-visible inbound data frames/sec (burst capacity 120), 60 gameplay input messages/sec (burst 60), and 10 JSON ping messages/sec (burst 10). The frame budget applies to application-visible data frames, including text/binary, fragmented and unknown messages. JSON ping has a stricter independent budget. WebSocket transport control frames are handled by the WebSocket implementation.
+- Rate-limit breach now requests a graceful drain-close: pending outbound messages drain, server sends Close, receive loop remains active for the peer's Close acknowledgement, and a five-second cancellation fallback prevents a nonresponsive peer from holding the connection indefinitely.
+- Smoke floods for input, unknown data frames and JSON ping are each sent as concatenated independent masked WebSocket frames in one TCP write. This makes the burst deterministic and avoids depending on Python socket-call scheduling. Each case must receive/acknowledge Close.
+- No new dependency, networking framework, serializer, wire message, Core simulation behavior or production setting was added.
+
+#### Exact-source validation
+
+- Source/test head: `a59f979e22dc9f9d59f1e95ab78320f991485745`.
+- **PASS — Release build:** 0 warnings / 0 errors.
+- **PASS — NUnit:** 86/86.
+- **PASS — Policy Gate, repository verifier, asset catalog and real Kestrel/WebSocket smoke:** CI run [51896448468](https://github.com/live-egypt/ArenaStrike/actions/runs/51896448468).
+- Smoke evidence includes:
+  - arena-full rejection delivers `full` before Close and completes the handshake;
+  - `SMOKE: input rate-limit enforcement and close handshake ok`;
+  - `SMOKE: general WebSocket frame-rate limit ok`;
+  - `SMOKE: JSON ping-rate limit ok`;
+  - `SMOKE: all checks passed`.
+- The completed job log contains no `unexpected error`, `ConnectionResetException`, `SMOKE WARNING` or `SMOKE FAIL` entry.
+- **PASS — OSV-Scanner:** run [51896448797](https://github.com/live-egypt/ArenaStrike/actions/runs/51896448797), pinned v2.7.1.
+- **PASS — Gitleaks; FAIL — zizmor:** Security run [51896448450](https://github.com/live-egypt/ArenaStrike/actions/runs/51896448450). zizmor reports 149 findings: 32 high, 28 medium, 89 suppressed and 29 unsafe fixes. Findings include numerous checkout credential-persistence warnings, unpinned actions, cache poisoning and excessive permissions. Do not blanket-suppress or apply unsafe fixes.
+- **PASS — Bearer:** run 51896448506.
+- **FAIL — Unity activation preflight:** run [51896448460](https://github.com/live-egypt/ArenaStrike/actions/runs/51896448460); Core DLL build passed but `UNITY_LICENSE=false` (email/password secrets present). EditMode/PlayMode were skipped; Android APK/iOS export jobs were skipped. No mobile build/device pass is claimed.
+- The rate-limit implementation and smoke assertions are validated on source head `a59f979...`. The subsequent docs-only commits (Security `7fdcd3d...` and Runbook `1efa21c...`) triggered a fresh exact-head workflow set; at checkpoint, that new run set had started but was not complete. Do not transfer the source-head PASS as exact-head CI for the later documentation SHA.
+
+#### Remaining gates
+
+- **Slow-reader saturation:** the five-second fallback is now wired into pending outbound sends, but a real socket send-buffer saturation / measured timeout test remains **NOT RUN**.
+- **Proxy:** application caps are per connection. Per-IP connection count/rate, aggregate connection rate and bandwidth remain edge/cloud-LB responsibilities; no deployment values were invented.
+- **Security:** zizmor remains FAIL (149 findings); required Security checks must pass before merge.
+- **Unity/mobile:** Editor tests blocked by missing `UNITY_LICENSE`; Android/iOS exports and physical devices NOT RUN.
+- **Review:** no independent network/security specialist approval is recorded. Existing Origin-test literal threads still require explicit disposition.
+- **Branch integration:** current main is `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #17 base SHA is `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`. Reconcile against current main and overlapping PR #25 / source branches before merge. PR remains open; no merge, deletion, deployment or release occurred.
