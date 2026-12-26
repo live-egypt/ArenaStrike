@@ -15,6 +15,7 @@ namespace ArenaStrike.Server
     /// </summary>
     public sealed class Connection
     {
+        private const int DrainCloseAbortAfterMs = 5000;
         private readonly WebSocket _socket;
         private readonly ILogger _logger;
         private readonly Channel<string> _outgoing;
@@ -52,7 +53,7 @@ namespace ArenaStrike.Server
         {
             lock (_lifecycleLock)
             {
-                if (_closeRequested != 0) return false;
+                if (_closeRequested != 0 || _drainCloseRequested != 0) return false;
                 Volatile.Write(ref _playerId, playerId);
                 return true;
             }
@@ -93,9 +94,15 @@ namespace ArenaStrike.Server
         /// </summary>
         public void RequestDrainClose()
         {
-            if (Interlocked.CompareExchange(ref _drainCloseRequested, 1, 0) != 0) return;
+            // Serialize drain-close against player assignment. A connection
+            // that has begun closing must never become an active player.
+            lock (_lifecycleLock)
+            {
+                if (_closeRequested != 0 || _drainCloseRequested != 0) return;
+                Volatile.Write(ref _drainCloseRequested, 1);
+            }
             _outgoing.Writer.TryComplete();
-            try { _closeCts.CancelAfter(GameConfig.DrainCloseAbortAfterMs); }
+            try { _closeCts.CancelAfter(DrainCloseAbortAfterMs); }
             catch (ObjectDisposedException) { }
         }
 
