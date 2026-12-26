@@ -110,7 +110,7 @@ values. They must come from the approved deployment and client configuration.
 - The normal zizmor persona filters findings according to its selected persona; the stricter --persona=auditor run surfaces additional findings, including lower-confidence cases that may be false positives. Disposition auditor findings individually; do not treat the normal persona result as a complete security review.
 - On the ingress/Unity integration branch, the auditor reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 17 medium findings are all secrets-outside-env references across apisec-scan.yml, appknox.yml, arenastrike-unity-mobile.yml, bearer.yml, crunch42.yml, and unity-license.yml.
 - Three excessive-permission findings were corrected by narrowing Bearer, DevSkim and Scorecard token permissions. The auditor count fell from 59 to 54; no suppression was added.
-- Owner action required: create protected GitHub Environments for the secret-consuming workflows, configure required reviewers/deployment restrictions, move each corresponding credential from repository-level secrets into its dedicated environment, and add the matching environment declaration to the consuming job. Do not share or copy secret values into source or chat. The exact environment names and approval policy must be chosen by the repository owner.
+- Workflow jobs now declare dedicated Environment names (`apisec-scan`, `appknox-scan`, `unity-ci`, `bearer-scan`, `crunch42-scan`) for all 17 secret references. This is only the code-side scope declaration. Owner action remains: create/configure each GitHub Environment, set required reviewers and deployment branch restrictions, migrate matching credentials from repository-level to environment-level secrets, and remove repository-level duplicates. Do not share or copy secret values into source or chat.
 - Until the environment/secrets migration is complete and the auditor passes, the Security gate is FAIL / BLOCKED. Do not merge this integration PR.
 
 
@@ -122,7 +122,7 @@ values. They must come from the approved deployment and client configuration.
 - `bearer-scan` → `.github/workflows/bearer.yml`
 - `crunch42-scan` → `.github/workflows/crunch42.yml`
 
-These are proposed names only. A repository maintainer must create each environment, configure approval rules, move the matching credential into that environment, remove the repository-level duplicate, and declare the environment on the consuming job. Do not place unrelated provider credentials in one shared environment.
+These names are now referenced by the corresponding workflow jobs. The Environment objects, approval rules and environment-scoped secrets are still **NOT CONFIGURED / NOT VERIFIED**. A repository maintainer must create each environment, configure approval rules, move matching credentials into it, remove the repository-level duplicate, and then verify an approved workflow run. Do not place unrelated provider credentials in one shared environment.
 
 
 ### Strict workflow auditor gate — 2026-12-26
@@ -161,3 +161,11 @@ The strict auditor's 17 medium findings are all `secrets-outside-env`, not liter
 | **Total** | **17** | **All require environment scoping** |
 
 The three DevSkim comments on Unity secret expressions are not hard-coded credentials; they reference the Actions secret context. However, the separate zizmor finding is valid because those references are not protected by GitHub Environments. Do not close the underlying security gate based only on the DevSkim false-positive distinction.
+
+
+### CI workflow security refactor — 2026-12-26
+
+- Added job-level Environment declarations: `unity-ci` for Unity Editor/mobile/license jobs, and separate `apisec-scan`, `appknox-scan`, `bearer-scan` and `crunch42-scan` environments for external scanner credentials. This gives each provider a distinct secret boundary in workflow code.
+- Removed `workflow_dispatch` inputs from the Unity mobile workflow. Manual dispatch from `main` runs Editor tests first, followed by both Android and unsigned iOS export jobs. The platform jobs are not eligible on PR, push or schedule events. This resolves the Checkov complaint about non-empty mobile workflow dispatch inputs without suppressions.
+- Security status is still **BLOCKED** until repository settings prove required reviewers/deployment branch restrictions exist and credentials are migrated into environment-scoped secrets. Environment declarations alone do not enforce protections and do not remove repository-level secret availability.
+- Exact-head strict auditor and Checkov results after these changes are pending; previous 17 `secrets-outside-env` findings remain historical evidence and must not be relabeled as fixed until the fresh run completes.
