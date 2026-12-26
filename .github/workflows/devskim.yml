@@ -13,6 +13,10 @@ on:
   schedule:
     - cron: '31 2 * * 1'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 # Deny all token permissions unless a job explicitly needs them.
 permissions: {}
 
