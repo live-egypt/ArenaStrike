@@ -104,3 +104,14 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 - **NOT RUN** OSV on PR #52: its trigger does not yet include PR #46's stacked base branch. This is a workflow coverage gap, not a clean dependency result.
 - **NOT RUN** Unity Editor/mobile/device/load testing; this phase changes only server-side input-slot handling and the real server smoke harness.
 - No qualified human server/network specialist review is recorded. PR #52 and parent PR #46 remain Draft and unmerged.
+---
+
+## High-PlayerId authoritative movement assertion — 2026-12-26
+
+- Follow-up commit: `a1fd109644c47511514c3ab1877d3eb86db8f372`.
+- Updated `tools/smoke-test.py` so the post-churn player with `PlayerId > 16` must first appear in an authoritative snapshot, then move after real WebSocket input. The assertion compares the player's snapshot coordinates against a baseline and tries bounded directional inputs so a single obstructed direction or arena edge does not create a false failure.
+- This closes a gap in the previous assertion: snapshot visibility alone proved join/replication, not that `PlayerInputSlots.TrySet` and `Collect` delivered the high-ID input into `Simulation.Step`.
+- Scope: test harness only. No gameplay runtime code, protocol schema, dependencies, secrets, configuration or infrastructure changed.
+- Exact-head CI for `a1fd109...`: **NOT RUN / no workflow run returned** for either `pull_request` or `push`; combined status exposes only the CommitCheck success context. This is not CI validation. The earlier 51/51 NUnit and smoke PASS on head `49552ddb...` do not validate this new smoke assertion.
+- Required before acceptance: run exact-head .NET Release build, NUnit, repository verifier, and real Kestrel/WebSocket smoke; inspect the output for the new movement assertion. If CI does not start automatically for connector-authored commits, trigger the approved CI path or run the documented Termux workflow; do not infer success from CommitCheck.
+- PR #52 remains Draft and stacked on PR #46. Parent/child base synchronization, OSV coverage for the stacked branch, independent server/network review and final merge approval remain open.
