@@ -527,41 +527,45 @@ namespace ArenaStrike.Core
         private static bool TrySkipJsonNumber(string json, ref int pos)
         {
             if (pos < json.Length && json[pos] == '-') pos++;
-            if (pos >= json.Length) return false;
+            return TrySkipJsonIntegerPart(json, ref pos)
+                && TrySkipJsonFraction(json, ref pos)
+                && TrySkipJsonExponent(json, ref pos);
+        }
 
+        private static bool TrySkipJsonIntegerPart(string json, ref int pos)
+        {
+            if (pos >= json.Length) return false;
             if (json[pos] == '0')
             {
                 pos++;
-                if (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
-                    return false;
+                return pos >= json.Length || json[pos] < '0' || json[pos] > '9';
             }
-            else
-            {
-                if (json[pos] < '1' || json[pos] > '9') return false;
-                while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
-                    pos++;
-            }
-
-            if (pos < json.Length && json[pos] == '.')
-            {
+            if (json[pos] < '1' || json[pos] > '9') return false;
+            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
                 pos++;
-                int fractionStart = pos;
-                while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
-                    pos++;
-                if (pos == fractionStart) return false;
-            }
-
-            if (pos < json.Length && (json[pos] == 'e' || json[pos] == 'E'))
-            {
-                pos++;
-                if (pos < json.Length && (json[pos] == '+' || json[pos] == '-'))
-                    pos++;
-                int exponentStart = pos;
-                while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
-                    pos++;
-                if (pos == exponentStart) return false;
-            }
             return true;
+        }
+
+        private static bool TrySkipJsonFraction(string json, ref int pos)
+        {
+            if (pos >= json.Length || json[pos] != '.') return true;
+            pos++;
+            int fractionStart = pos;
+            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+                pos++;
+            return pos > fractionStart;
+        }
+
+        private static bool TrySkipJsonExponent(string json, ref int pos)
+        {
+            if (pos >= json.Length || (json[pos] != 'e' && json[pos] != 'E')) return true;
+            pos++;
+            if (pos < json.Length && (json[pos] == '+' || json[pos] == '-'))
+                pos++;
+            int exponentStart = pos;
+            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+                pos++;
+            return pos > exponentStart;
         }
 
         private static bool TrySkipJsonLiteral(string json, ref int pos, string literal)
