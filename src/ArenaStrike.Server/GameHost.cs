@@ -109,29 +109,29 @@ namespace ArenaStrike.Server
         {
             while (_joins.Reader.TryRead(out JoinCommand? join))
             {
-                if (join == null || join.Connection.CloseRequested) continue;
-                // Evict a bot if the arena is full so human players always have priority.
-                if (_state.PlayerCount >= GameConfig.MaxPlayers && _botPlayerIds.Count > 0)
+                if (join == null) continue;
+                int playerId = 0;
+                bool assigned = join.Connection.TryAssignPlayerId(() =>
                 {
-                    int botId = _botPlayerIds[_botPlayerIds.Count - 1];
-                    _botPlayerIds.RemoveAt(_botPlayerIds.Count - 1);
-                    Simulation.RemovePlayer(_state, botId);
-                    _logger.LogInformation("Bot {BotId} yielded slot to human player", botId);
-                }
-                if (_state.PlayerCount >= GameConfig.MaxPlayers)
+                    // Serialize bot eviction and player allocation against connection close.
+                    if (_state.PlayerCount >= GameConfig.MaxPlayers && _botPlayerIds.Count > 0)
+                    {
+                        int botId = _botPlayerIds[_botPlayerIds.Count - 1];
+                        _botPlayerIds.RemoveAt(_botPlayerIds.Count - 1);
+                        Simulation.RemovePlayer(_state, botId);
+                        _logger.LogInformation("Bot {BotId} yielded slot to human player", botId);
+                    }
+                    if (_state.PlayerCount >= GameConfig.MaxPlayers) return 0;
+                    if (!Simulation.TryAddPlayer(_state, out playerId)) return 0;
+                    return playerId;
+                });
+                if (!assigned)
                 {
-                    join.Connection.TryRejectAndDrainClose(Wire.EncodeError("full"));
-                    continue;
-                }
-                if (!Simulation.TryAddPlayer(_state, out int playerId))
-                {
-                    join.Connection.TryRejectAndDrainClose(Wire.EncodeError("full"));
-                    continue;
-                }
-                if (!join.Connection.TryAssignPlayerId(playerId))
-                {
-                    // The socket closed while the join was being processed.
-                    Simulation.RemovePlayer(_state, playerId);
+                    // A closing connection never evicts a bot or enters the simulation.
+                    if (!join.Connection.CloseRequested && !join.Connection.DrainCloseRequested)
+                    {
+                        join.Connection.TryRejectAndDrainClose(Wire.EncodeError("full"));
+                    }
                     continue;
                 }
                 join.Connection.Name = join.Name;
