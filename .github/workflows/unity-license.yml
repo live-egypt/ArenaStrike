@@ -26,7 +26,7 @@ jobs:
     name: Verify Unity Setup & License
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    environment: unity-ci # Protected environment; Unity credentials must live here.
+    environment: unity-ci # Environment scope; owner must configure reviewers and move Unity credentials here.
     permissions:
       contents: read
     steps:
