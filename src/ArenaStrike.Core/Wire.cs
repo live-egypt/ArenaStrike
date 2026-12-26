@@ -11,9 +11,35 @@ namespace ArenaStrike.Core
     {
         // ---------- Encoding ----------
 
+        /// <summary>
+        /// Defense-in-depth JSON string escaping. Name validation already
+        /// restricts [A-Za-z0-9_-]; this guarantees that any string reaching
+        /// the encoder can never terminate the JSON string early or inject
+        /// control characters, even if validation is bypassed upstream.
+        /// </summary>
+        public static string EscapeJsonString(string value)
+        {
+            if (value == null) return string.Empty;
+            StringBuilder sb = new StringBuilder(value.Length + 8);
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (c == '"') sb.Append("\\\"");
+                else if (c == '\\') sb.Append("\\\\");
+                else if (c == '\n') sb.Append("\\n");
+                else if (c == '\r') sb.Append("\\r");
+                else if (c == '\t') sb.Append("\\t");
+                else if (c == '\b') sb.Append("\\b");
+                else if (c == '\f') sb.Append("\\f");
+                else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4"));
+                else sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
         public static string EncodeHello(string name)
         {
-            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + name + "\"}";
+            return "{\"v\":1,\"type\":\"hello\",\"name\":\"" + EscapeJsonString(name) + "\"}";
         }
 
         public static string EncodeInput(InputCommand input)
@@ -46,7 +72,7 @@ namespace ArenaStrike.Core
 
         public static string EncodeError(string msg)
         {
-            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + msg + "\"}";
+            return "{\"v\":1,\"type\":\"error\",\"msg\":\"" + EscapeJsonString(msg) + "\"}";
         }
 
         public static string EncodeSnapshot(GameState state)
