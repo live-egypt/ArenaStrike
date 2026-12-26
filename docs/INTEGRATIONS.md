@@ -171,3 +171,10 @@ The Unity/CI integration stack removed six legacy workflow files from active dis
 The restored MobSF workflow is .github/workflows/mobsf.yml. It runs on PRs/pushes targeting main and weekly schedule. The scan no longer uses --no-fail; do not classify it as passing until a fresh exact-head run completes. This restores the unique mobile-source scan that was absent from the earlier integration candidate.
 
 Before merge, a qualified security reviewer must confirm that the retained scanner set is sufficient for the product's threat model. Do not delete or suppress a scanner merely to make CI green.
+
+
+### MobSF exact-head coverage and dependency inventory gap — 2026-12-26
+
+- PR #80 head `8687e981d145ec8342f4d1a800c62bdf47e61031`: MobSF run [51948474145](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474145) PASS, `--exit-warning` enabled, SARIF uploaded. Action pinned to verified immutable upstream commit `e48f780d04c4fdd38ec07c1de3d2210513f48ecd` (upstream release tag `1.2.0`, whose tag has no leading `v`).
+- Scope caveat: MobSF supports Java/Kotlin, Android XML, iOS Info.plist, Swift/Objective-C and JS/TS; it does not list C# or IL2CPP binaries. It is supplementary mobile configuration/native-source coverage, not a substitute for Unity C# SAST, IL2CPP binary analysis or device security testing.
+- OSV [51948474640](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474640) job PASS is coverage-incomplete: scanner log explicitly reports no package sources/lockfiles. No tracked `packages.lock.json` exists. Do not count this as a successful NuGet vulnerability assessment. Generate/commit resolved NuGet lockfiles, then confirm the scanner detects the package graph.
