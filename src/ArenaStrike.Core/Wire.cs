@@ -741,6 +741,10 @@ namespace ArenaStrike.Core
             if (pos >= json.Length || json[pos] != '{') return false;
             pos++;
             SkipJsonWhitespace(json, ref pos);
+            if (pos < json.Length && json[pos] == '}')
+            {
+                return true;
+            }
 
             while (pos < json.Length && json[pos] != '}')
             {
