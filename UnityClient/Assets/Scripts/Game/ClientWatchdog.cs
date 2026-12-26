@@ -13,6 +13,7 @@ namespace ArenaStrike.Client
         private readonly List<string> _alerts = new List<string>();
         private float _lastSnapshotTime;
         private int _lowFpsFrames;
+        private bool _snapshotStalled;
 
         public int AlertCount => _alerts.Count;
         public string LatestAlert => _alerts.Count > 0 ? _alerts[_alerts.Count - 1] : "سليم";
@@ -22,6 +23,7 @@ namespace ArenaStrike.Client
         public void MarkSnapshotReceived(float now)
         {
             _lastSnapshotTime = now;
+            _snapshotStalled = false;
         }
 
         public void CheckFrameHealth(float deltaTime, float now, bool isOnlineConnected)
@@ -40,10 +42,22 @@ namespace ArenaStrike.Client
                 _lowFpsFrames = 0;
             }
 
-            if (isOnlineConnected && _lastSnapshotTime > 0f && (now - _lastSnapshotTime) > 1.5f)
+            if (isOnlineConnected && _lastSnapshotTime > 0f)
             {
-                RecordAlert("توقف اللقطات > 1.5ث");
-                _lastSnapshotTime = now;
+                if ((now - _lastSnapshotTime) > 1.5f)
+                {
+                    // Alert once per stall episode; re-arms when a snapshot
+                    // arrives, instead of logging every 1.5 s while stalled.
+                    if (!_snapshotStalled)
+                    {
+                        _snapshotStalled = true;
+                        RecordAlert("توقف اللقطات > 1.5ث");
+                    }
+                }
+                else
+                {
+                    _snapshotStalled = false;
+                }
             }
         }
 
