@@ -213,9 +213,10 @@ namespace ArenaStrike.Server
                             linkedCts.Token);
                     }
                     catch (OperationCanceledException) { }
-                    catch (WebSocketException ex)
+                    catch (WebSocketException)
                     {
-                        _logger.LogDebug(ex, "WebSocket invalid-UTF8 close handshake failed");
+                        // The transport may already be closing; the 1007
+                        // attempt is best-effort and the receive loop still exits.
                     }
                     break;
                 }
