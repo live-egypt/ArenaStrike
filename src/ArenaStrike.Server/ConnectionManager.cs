@@ -18,6 +18,7 @@ namespace ArenaStrike.Server
         // Bound all inbound WebSocket frames, including fragmented and unknown
         // messages. Keep protocol-specific limits tighter where appropriate.
         private const int MaxWebSocketFramesPerSecondPerConnection = 120;
+        private const int MaxInputsPerSecondPerConnection = 60;
         private const int MaxPingsPerSecondPerConnection = 10;
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
@@ -131,7 +132,7 @@ namespace ArenaStrike.Server
             // rate. The monotonic Stopwatch clock avoids wall-clock adjustments
             // and fixed-window boundary bursts.
             long frameTokens = (long)MaxWebSocketFramesPerSecondPerConnection * Stopwatch.Frequency;
-            long inputTokens = (long)GameConfig.MaxInputsPerSecondPerPlayer * Stopwatch.Frequency;
+            long inputTokens = (long)MaxInputsPerSecondPerConnection * Stopwatch.Frequency;
             long pingTokens = (long)MaxPingsPerSecondPerConnection * Stopwatch.Frequency;
             long frameLastTimestamp = Stopwatch.GetTimestamp();
             long inputLastTimestamp = frameLastTimestamp;
@@ -214,7 +215,7 @@ namespace ArenaStrike.Server
                     if (!TryConsumeRateToken(
                         ref inputTokens,
                         ref inputLastTimestamp,
-                        GameConfig.MaxInputsPerSecondPerPlayer))
+                        MaxInputsPerSecondPerConnection))
                     {
                         connection.RequestDrainClose();
                         continue;
