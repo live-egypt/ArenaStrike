@@ -730,3 +730,14 @@ The immutable references were checked against the upstream Git reference/tag API
 - Test-first evidence: test-only head 9732218 produced 13 expected wire/parser/culture failures. After implementation, exact head 22cd7724840e11e861a9a193b5c6926435bfe052 passed CI 51901754819 (Release build 0 warnings/errors, NUnit 111/111, verifier, asset catalog, Policy Gate and real WebSocket smoke); OSV 51901755017 PASS; Gitleaks PASS; Unity 51901754812 PASS (EditMode 26/26, PlayMode 1/1). Security 51901754820 remains FAIL on strict zizmor auditor: 54 findings (11 info, 26 low, 17 medium, 0 high), with 17 secrets-outside-env findings.
 - Android/iOS exports remain NOT RUN. The parser's temporary arrays/substrings have no measured allocation budget yet; cross-runtime deterministic replay hashes, IL2CPP build/device tests, packet impairment, load/soak and slow-reader saturation remain open.
 - PR #57 remains open and unmerged; its unique source changes are ported to PR #80. Do not merge #57 independently while the port is reviewed.
+
+
+## 2026-12-26 — PR #80 Unity and server validation update
+
+- Exact tested head before workflow-name cleanup: `0780eb68ec6c4aa2aaec31cdf6e9be8b8b5e16cc`.
+- CI run [51903667443](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667443) PASS: Release build 0 warnings/errors, NUnit 158/158, repository verifier, 35-record asset catalog and real Kestrel/WebSocket smoke all PASS.
+- Unity run [51903667416](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667416) PASS: Personal license activated, EditMode 26/26 and PlayMode 1/1, zero failures/skips. Android APK and iOS export jobs were SKIPPED because they require explicit workflow_dispatch inputs; mobile artifacts are not validated.
+- OSV [51903667838](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667838) PASS (repository has no package lockfiles; scanner reports no package sources). Gitleaks PASS.
+- Strict Security [51903667493](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667493) FAIL: 54 findings (11 informational anonymous job definitions, 26 low, 17 medium secrets-outside-env, 0 high). Explicit names were added to the 11 jobs; fresh exact-head Security scan pending. The 17 secret-environment findings require owner configuration and migration, not just YAML declarations.
+- PR #80 remains Draft, stacked on PR #75. PR #75 still has 19 unresolved review threads. Main SHA remains `44e4dad43b583edd414f93deef634ba1e07b9d07`. No merge or main change.
+- Workflow-name cleanup commits add explicit names to previously anonymous jobs in Anchore, APIsec, Appknox, CI, GHCR publish, Security, Bearer, 42Crunch, Defender for DevOps and OSSAR workflows. Exact new head must complete CI, Security, Unity and OSV again.
