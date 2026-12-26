@@ -462,3 +462,10 @@ This is a content-production workstream. It does not bypass the current reposito
 - Test commit: `a1fd109644c47511514c3ab1877d3eb86db8f372`.
 - Exact-head CI and smoke: **NOT RUN**; no workflow run was returned on the new SHA. Previous passing CI evidence is from a different commit and is not transferable.
 - Acceptance requires the new real-protocol assertion to pass on the exact head before PR #52 can leave Draft.
+### 2026-12-26 — Exact-head PlayerId input regression result
+
+- PR #52 current head `bb7ec8aeda929c0e807cf6e35ba0a9a6120565fa`: Release build 0 warnings/errors; NUnit 51/51; repository verifier, asset catalog and Policy Gate PASS (run 51894587744).
+- The real WebSocket smoke proved actual input application for monotonic PlayerId 62: authoritative position changed from (935,2392) to (955,2392), then the smoke suite completed successfully.
+- Gitleaks PASS; zizmor FAIL (149 findings: 32 high, 29 medium, 88 suppressed, 29 unsafe fixes; run 51894587726).
+- OSV NOT RUN for this stacked PR because the current trigger omits its PR #46 base branch. Unity/IL2CPP replay and device tests NOT RUN.
+- PR #52 remains Draft and stacked on #46; no merge or branch cleanup is authorized by this checkpoint.
