@@ -31,11 +31,11 @@ concurrency:
 
 jobs:
   unity-tests:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Unity EditMode and PlayMode (Personal activation)
     runs-on: ubuntu-24.04
     timeout-minutes: 75
-    environment: unity-ci # Protected environment; move Unity credentials here and require approval.
+    environment: unity-ci # Environment scope; owner must configure reviewers and migrate Unity credentials here.
     permissions:
       contents: read
     steps:
@@ -144,7 +144,7 @@ jobs:
 
   build-android:
     needs: unity-tests
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: Android 12+ ARM64 IL2CPP APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -238,7 +238,7 @@ jobs:
 
   build-ios:
     needs: unity-tests
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: iOS 15+ IL2CPP Xcode project export (unsigned)
     runs-on: macos-15
     timeout-minutes: 90
