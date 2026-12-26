@@ -465,3 +465,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - No branches are approved for deletion. Preserve all branches until ancestry, unique file changes, open-PR base use and accepted integration are verified.
 - Phase A remains open pending complete 46-PR disposition, branch-retention analysis, independent reviewer arrangement, and exact-head revalidation.
 
+
+## Open PR file-scope triage — 2026-12-26
+
+- A first-pass classification of all 46 open PRs is recorded in the Phase A execution log.
+- Highest-risk overlaps: #75/#73/#54/#56 CI/Unity; #75/#59 UnityWebSocketClient and repository verifier; #30/#45 MobileBuild; #17/#46 GameHost; #17/#57 Wire; #39/#47 Simulation/GameConfig; #13/#44 ConnectionManager; #12/#69 BotBrain; #48/#27/#49 ADR/licensing; #10/#11/#78 package manifest.
+- PR #61 adds a root SECURITY.md alongside canonical docs/SECURITY.md; PR #68 adds alternate ROADMAP/README documents alongside the canonical improvement roadmap. Resolve duplicate policy sources before accepting either.
+- PR #55 exact head 9d3f2530: CI 44/44 + live smoke PASS; Gitleaks PASS; zizmor FAIL (149 findings); OSV FAIL before scan startup due actions/upload-artifact v3. This evidence applies only to that SHA.
+- File-scope triage is complete; code-level review, exact-head CI for integration candidates, reviewer arrangement and branch-retention decisions remain open.
+

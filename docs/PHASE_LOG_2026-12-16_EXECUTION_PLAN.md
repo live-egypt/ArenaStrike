@@ -710,3 +710,94 @@ File-overlap comparison:
 
 Phase A remains OPEN. The checked items above are inventory progress, not authorization to merge or delete.
 
+
+---
+
+# Open PR file-scope classification — 2026-12-26
+
+This is a first-pass classification from GitHub PR titles, base/head metadata, and changed-file lists for all 46 open PRs. It is not a substitute for reading every code diff, reviewing every finding, or validating every exact-head workflow.
+
+| PR | Primary scope | Stack / overlap disposition |
+|---|---|---|
+| #78 | NuGet analyzer dependency | Shares Directory.Packages.props with #10 and #11; consolidate dependency edits carefully |
+| #77 | API security scanner action update | Same workflow file is included in aggregate #75; reconcile before merge |
+| #76 | CodeQL/scanner workflow action updates | Six workflow paths overlap the CI estate in #75/#54 |
+| #75 | Aggregate CI/security + Unity client/tests/docs | Main aggregate candidate; overlaps #54, #73, #56, #59, #76, #77 |
+| #73 | Aggregate CI/security + Unity asset-store plan | Older candidate; 40 of its 41 paths overlap #75 |
+| #72 | Agent skills registry and workflow documentation | Documentation-only/agent enablement; verify skills are executable and versioned before adoption |
+| #71 | Unity-generated asset ignore rules | Independent .gitignore change; verify no source assets or required metadata are ignored |
+| #70 | Core input validation tests | Focused test-only change; inspect boundary coverage and exact-head CI |
+| #69 | Bot evade steering | Core BotBrain + tests; overlaps AI movement area touched by #12 |
+| #68 | Documentation accuracy consolidation | Competing roadmap/readme/security documentation; compare canonical docs before acceptance |
+| #67 | Unity CI activation runbook | Documentation-only; reconcile with the chosen Buildalon/GameCI route |
+| #64 | Multi-agent obstacle invariant test | Test-only; coordinate with spawn and obstacle invariants in #47/#53 |
+| #63 | Unity client watchdog | Focused Unity runtime/test change |
+| #62 | Termux import default | Tooling-only; verify behavior against current import branch workflow |
+| #61 | Architecture/protocol/testing/security docs | Adds root SECURITY.md while canonical security policy is docs/SECURITY.md; resolve duplicate policy source |
+| #60 | Unity procedural audio cleanup | Focused Unity resource-lifecycle change |
+| #59 | Unity input latch + repository verifier | Overlaps #75 in UnityWebSocketClient.cs and tools/verify-repo.py |
+| #58 | Arabic localization/bidi | Focused Unity localization and EditMode tests |
+| #57 | Core wire codec, validation, prediction replay | Overlaps #17 on Wire.cs; protocol review required |
+| #56 | Unity Personal activation and EditMode/PlayMode pipeline | Stacked on #54; substantially represented by Unity portions of #75 |
+| #55 | Phase execution plan and repository governance docs | This documentation PR; currently being updated with the live inventory |
+| #54 | CI/security workflow consolidation | 35 paths; 35-path overlap with #75; do not merge in parallel |
+| #53 | Fail-closed spawn correction | Stacked on #47; preserve as one integration unit |
+| #52 | Bounded PlayerId slot mapping | Stacked on #46; preserve as one server input-lifecycle unit |
+| #49 | Dependency source/licensing policy | Overlaps #75 on Unity workflow/docs and #48/#27 on DECISIONS.md; needs licensing review |
+| #48 | ADR-016 Unity built-in modules | DECISIONS.md overlap with #27/#49; verify policy-gate result at current head |
+| #47 | Spawn fallback and arena boundary | Core Simulation/Vec2 + tests; pair with #53 and coordinate with #39/#64 |
+| #46 | Deterministic server input assembly | GameHost + tests; pair with #52 |
+| #45 | Unity mobile identity/app icon | Stacked on the Android launcher branch from #30; overlaps MobileBuild.cs and app build configuration |
+| #44 | Server hello-window lifecycle | ConnectionManager + lifecycle tests; overlaps server lifecycle coverage in #13 |
+| #43 | Core determinism soak/replay tests | Test-only; coordinate with replay/lifecycle suite in #13 |
+| #41 | Integration/specialist workflow registry | Documentation-only; check against current .agents registry in #72 |
+| #39 | Core match timer/event capacity/diagonal speed | GameConfig/Simulation changes; overlaps #17, #47 and #12 in Core |
+| #36 | Trial-release execution plan | Documentation-only; reconcile with canonical roadmap and release gates |
+| #35 | Docker Compose runbook | Documentation-only; verify values against current Compose and RUNBOOK sources |
+| #33 | Brand design system and visual QA | Brand docs, workflow and validators; preserve as separate content-production gate |
+| #30 | Android GameActivity launcher and explicit APK build | Stacked on closed PR #29's Unity compilation branch; #45 is based on this launcher branch |
+| #28 | AssetCoroner and repository workflow tooling | CI/tooling addition; verify license, action pinning, output scope and workflow duplication |
+| #27 | Proposed commercial licensing ADR-017 | DECISIONS.md overlap with #48/#49; proposed policy is not approved merely by being open |
+| #24 | Dependency Review / CodeQL setup | CI workflow and docs; compare with #76 and existing default CodeQL configuration |
+| #17 | Ingress Origin/trusted-proxy hardening + hot-path guards | Overlaps #46 GameHost.cs, #57 Wire.cs and #39 GameConfig.cs; security/network specialist review required |
+| #15 | Agent work queue and phase/asset tooling plan | Broad docs plus optional workflow; check for duplicate execution-plan sources |
+| #13 | WebSocket lifecycle, replay, adversarial tests | ConnectionManager/test harness; overlaps #44 lifecycle handling; old base and failed Security/OSV evidence |
+| #12 | Integer-only Flanker obstacle detour | BotBrain/GameConfig + tests; overlaps #69 BotBrain and #39 GameConfig |
+| #11 | NUnit3TestAdapter dependency | Shares Directory.Packages.props with #10/#78 |
+| #10 | Microsoft.NET.Test.Sdk dependency | Shares Directory.Packages.props with #11/#78 |
+
+## File-scope collision groups requiring explicit reconciliation
+
+1. **CI/Unity aggregate:** #54 → #56 stack, #73 older aggregate, #75 current aggregate, plus #76/#77 Dependabot workflow updates and #49 licensing workflow changes. #75 is not authorized to absorb them blindly; compare exact final file content and action SHAs.
+2. **Unity input/build:** #75 and #59 both modify UnityWebSocketClient.cs; #75 and #59 both modify tools/verify-repo.py. #30 and #45 both touch MobileBuild.cs, with #45 stacked on the launcher branch.
+3. **Core movement/game rules:** #12 and #69 touch BotBrain; #17/#39/#47 touch overlapping Core configuration/simulation/wire files; #64 adds an invariant test that must agree with the final spawn model.
+4. **Server lifecycle:** #13 and #44 both touch ConnectionManager/lifecycle tests; #17 changes Connection.cs and GameHost.cs; #46/#52 change input assembly and slots.
+5. **ADR/licensing:** #48, #27 and #49 all touch DECISIONS.md and/or licensing policy. Resolve one canonical decision trail; proposed ADR-017 must remain proposed until approved.
+6. **Package manifest:** #10, #11 and #78 all edit Directory.Packages.props. Combine only after confirming current versions, compatibility and one coherent dependency update.
+7. **Canonical documentation:** #61 introduces root SECURITY.md while docs/SECURITY.md already exists. #68 adds alternate README/ROADMAP files while docs/IMPROVEMENT_ROADMAP.md is canonical. Avoid parallel policy/roadmap authorities.
+
+## Exact-head CI checkpoint for PR #55
+
+On documentation commit 9d3f2530d9849a54e413b70bbc1815d7efbac8a2:
+
+- PASS: CI build, 0 warnings / 0 errors; NUnit 44/44; repository verifier and real Kestrel/WebSocket smoke. Run 51890413760.
+- PASS: Gitleaks found no leaks in the PR diff range. Job 160430287302 within Security run 51890413712.
+- FAIL: zizmor. Job 160430287592 reported 149 findings: 32 high, 29 medium, 88 suppressed, and 29 unsafe fixes. Confirmed unpinned action references remain in .github/workflows/unity-license.yml, including actions/setup-dotnet@v4 and Buildalon @v3/@v4 references.
+- FAIL: OSV-Scanner before scan startup because the inherited reusable workflow tries to download deprecated actions/upload-artifact v3 (job 160430289152, run 51890414140).
+- PASS: Codacy run 51890413705, PSScriptAnalyzer run 51890413713, Hadolint run 51890413730, DevSkim run 51890413751, and Bandit run 51890413714.
+- OSSAR and Microsoft Defender were still in progress at the last poll; no result is claimed.
+- CodeRabbit check was skipped. No independent human review is recorded.
+- This exact-head evidence is invalidated by any subsequent commit; the next head must rerun all required checks.
+
+## Phase A status after file-scope classification
+
+- [x] All 46 open PRs classified by title and changed-file scope.
+- [x] Major path collisions and stacked base dependencies identified.
+- [ ] All 46 diffs and review comments adjudicated at code level.
+- [ ] Exact-head CI verified for every candidate intended for integration.
+- [ ] Independent CODEOWNER/reviewer arrangement resolved.
+- [ ] Every non-open-head branch's unique work reconciled.
+- [ ] Single integration path selected and validated.
+
+This classification is a triage map, not an approval list. No PR is approved for merge and no branch is approved for deletion.
+
