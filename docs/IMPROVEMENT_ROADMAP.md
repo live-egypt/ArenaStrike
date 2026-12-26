@@ -486,3 +486,15 @@ This is a content-production workstream. It does not bypass the current reposito
 - OSV PASS 51896448797, Gitleaks PASS / zizmor FAIL (149 findings: 32 high, 28 medium, 89 suppressed, 29 unsafe fixes) 51896448450; Bearer PASS 51896448506.
 - Unity Core DLL build PASS but Personal activation FAIL because UNITY_LICENSE is absent (51896448460); Editor tests NOT RUN, Android/iOS skipped. Slow-reader socket-buffer saturation remains NOT RUN.
 - PR #17 is based on `4625e41...`, while current main is `44e4dad...`; rebase/reconcile and qualified independent network/security review remain required. No merge.
+
+
+## 2026-12-26 — Exact-head checkpoint for PR #17 documentation head
+
+- Head validated: `11bbc3970e05443639d89397d2fd1e5cb495715b`.
+- **PASS:** Release build (0 warnings/errors), NUnit 86/86, repository verifier, asset catalog, Policy Gate and real Kestrel/WebSocket smoke — CI [51896708156](https://github.com/live-egypt/ArenaStrike/actions/runs/51896708156).
+- **PASS:** OSV-Scanner [51896708455](https://github.com/live-egypt/ArenaStrike/actions/runs/51896708455), Gitleaks and the other completed scanner workflows (Bearer, OSSAR, Hadolint, DevSkim, Defender, Codacy, MobSF, PSScriptAnalyzer, Bandit, Syft).
+- **FAIL:** zizmor [51896707968](https://github.com/live-egypt/ArenaStrike/actions/runs/51896707968), 149 findings: 32 high, 28 medium, 89 suppressed, 29 unsafe fixes. Root categories include unpinned action references, checkout credential persistence and excessive permissions. Do not blanket-suppress or apply unsafe fixes.
+- **FAIL / BLOCKED:** Unity preflight [51896707986](https://github.com/live-egypt/ArenaStrike/actions/runs/51896707986): `UNITY_LICENSE` secret is unavailable; Unity Editor tests did not start; Android/iOS jobs skipped.
+- Current main `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #17 base remains `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`; compare reports 65 ahead / 3 behind. PR #79 added only `docs/PRODUCTION_READINESS_MANIFEST.md` to main. Branch synchronization remains pending; no rebase/update-branch performed.
+- Four DevSkim Origin-test review threads remain unresolved; two older threads are resolved/outdated. No independent specialist approval. Slow-reader saturation, device, impairment, load/soak and cross-runtime replay remain NOT RUN.
+- The follow-up evidence update is documentation-only; exact-head checks must run again on the resulting commit before treating the new head as validated.
