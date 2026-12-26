@@ -56,7 +56,7 @@ namespace ArenaStrike.Tests
 
         public static async Task<string> ReceiveTextAsync(WebSocket ws, TimeSpan timeout)
         {
-            Assert.That(timeout, Is.GreaterThan(TimeSpan.Zero), "Timed out waiting for a WebSocket message.");
+            if (timeout <= TimeSpan.Zero) throw new TimeoutException("Timed out waiting for a WebSocket message.");
             using var cts = new CancellationTokenSource(timeout);
             var buffer = new byte[8192];
             var fragments = new List<byte[]>();
@@ -66,18 +66,18 @@ namespace ArenaStrike.Tests
                 WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
-                    Assert.Fail($"Server closed the WebSocket connection (status {result.CloseStatus}): {result.CloseStatusDescription}.");
+                    throw new WebSocketException($"Server closed the WebSocket connection (status {result.CloseStatus}): {result.CloseStatusDescription}.");
                 }
 
                 if (result.MessageType != WebSocketMessageType.Text)
                 {
-                    Assert.Fail($"Expected a text WebSocket message, received {result.MessageType}.");
+                    throw new WebSocketException($"Expected a text WebSocket message, received {result.MessageType}.");
                 }
 
                 totalBytes += result.Count;
                 if (totalBytes > 1024 * 1024)
                 {
-                    Assert.Fail("WebSocket test message exceeded the 1 MiB safety limit.");
+                    throw new WebSocketException("WebSocket test message exceeded the 1 MiB safety limit.");
                 }
 
                 var fragment = new byte[result.Count];
@@ -134,6 +134,20 @@ namespace ArenaStrike.Tests
         /// (Kestrel logs "the application aborted the connection" for
         /// administrative closes such as full-arena and rate-limit).
         /// </summary>
+        public static async Task CloseClientAsync(ClientWebSocket ws, TimeSpan timeout)
+        {
+            if (ws.State != WebSocketState.Open) return;
+            using var cts = new CancellationTokenSource(timeout);
+            try
+            {
+                await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "test complete", cts.Token);
+            }
+            catch (WebSocketException) when (ws.State != WebSocketState.Open)
+            {
+                // A concurrent server close or transport teardown already ended the socket.
+            }
+        }
+
         public static async Task ExpectServerCloseAsync(WebSocket ws, TimeSpan timeout)
         {
             using var cts = new CancellationTokenSource(timeout);
