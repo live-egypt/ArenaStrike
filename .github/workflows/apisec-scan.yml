@@ -19,6 +19,7 @@ jobs:
   scan:
     name: Authorized APIsec project scan
     runs-on: ubuntu-24.04
+    environment: security-scans # Protected environment; APIsec credentials must live here.
     permissions:
       contents: read
       security-events: write # Upload APIsec SARIF findings to GitHub code scanning.
