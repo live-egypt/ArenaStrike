@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   publish-ghcr:
+    name: Publish immutable server image to GHCR
     if: inputs.confirmation == 'PUBLISH'
     runs-on: ubuntu-24.04
     permissions:
