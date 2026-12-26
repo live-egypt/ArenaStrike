@@ -348,3 +348,11 @@ Validation status for this follow-up:
 - Unity run 51901754812 PASS: Core DLL build/verification PASS; EditMode 26/26; PlayMode 1/1; failed=0, skipped=0. Android APK and iOS export jobs SKIPPED.
 - No new external dependency. Remaining: parser allocation measurement (temporary arrays/substrings), .NET↔Unity/IL2CPP deterministic replay hashes, Android/iOS exports and physical devices, network impairment/load/soak, slow-reader saturation, independent protocol/security review, protected environment/secret migration.
 - PR #57 remains open and unmerged; its Wire/Prediction changes are ported into Draft PR #80. No main update, merge, deployment, release, secret or infrastructure change.
+
+
+### 15. Exact-head Unity evidence and strict auditor cleanup — 2026-12-26
+
+- At exact head `0780eb68ec6c4aa2aaec31cdf6e9be8b8b5e16cc`, CI run 51903667443 passed: .NET Release build 0 warnings/errors, NUnit 158/158, repository verifier, asset catalog (35 concepts) and real Kestrel/WebSocket smoke.
+- Unity run 51903667416 passed: Personal activation completed; EditMode 26/26 and PlayMode 1/1, zero failures and skipped tests. Artifact ID 17895305485 stores test evidence. Android and iOS jobs were skipped by workflow conditions (manual dispatch only); no APK/Xcode export is claimed.
+- OSV 51903667838 PASS; Gitleaks PASS. Strict zizmor auditor 51903667493 FAIL with 54 findings: 11 informational anonymous job definitions, 26 low, 17 medium secrets-outside-env, 0 high. Added explicit names to the 11 unnamed jobs across the affected workflows; new Security scan is pending on latest head. The 17 medium findings require protected environments, secret migration and owner approval. No secrets accessed or changed.
+- PR #80 remains Draft and targets PR #75's integration branch; PR #75 has 19 unresolved review threads. Main remains 44e4dad43b583edd414f93deef634ba1e07b9d07. No merge.
