@@ -25,7 +25,9 @@ namespace ArenaStrike.Server
         private readonly Channel<InputEnvelope> _inputs;
         private readonly Channel<JoinCommand> _joins;
         private readonly Channel<LeaveCommand> _leaves;
-        private readonly Dictionary<int, InputCommand> _latestInputs = new Dictionary<int, InputCommand>();
+        // Bounded active-player slots decouple storage indices from monotonic PlayerIds.
+        // Collection order is explicitly ascending PlayerId for deterministic ticks.
+        private readonly PlayerInputSlots _inputSlots = new PlayerInputSlots();
         private readonly List<int> _botPlayerIds = new List<int>();
         private readonly InputCommand[] _inputArray = new InputCommand[GameConfig.MaxPlayers];
         private readonly int[] _inputPlayerIds = new int[GameConfig.MaxPlayers];
@@ -111,18 +113,26 @@ namespace ArenaStrike.Server
             {
                 if (join == null) continue;
                 int playerId = 0;
+                int evictedBotId = 0;
                 bool assigned = join.Connection.TryAssignPlayerId(() =>
                 {
-                    // Serialize bot eviction and player allocation against connection close.
+                    // Serialize bot eviction, slot allocation and player allocation
+                    // against connection close.
                     if (_state.PlayerCount >= GameConfig.MaxPlayers && _botPlayerIds.Count > 0)
                     {
-                        int botId = _botPlayerIds[_botPlayerIds.Count - 1];
+                        evictedBotId = _botPlayerIds[_botPlayerIds.Count - 1];
                         _botPlayerIds.RemoveAt(_botPlayerIds.Count - 1);
-                        Simulation.RemovePlayer(_state, botId);
-                        _logger.LogInformation("Bot {BotId} yielded slot to human player", botId);
+                        _inputSlots.Release(evictedBotId);
+                        Simulation.RemovePlayer(_state, evictedBotId);
                     }
                     if (_state.PlayerCount >= GameConfig.MaxPlayers) return 0;
                     if (!Simulation.TryAddPlayer(_state, out playerId)) return 0;
+                    if (!_inputSlots.TryAssign(playerId))
+                    {
+                        Simulation.RemovePlayer(_state, playerId);
+                        playerId = 0;
+                        return 0;
+                    }
                     return playerId;
                 });
                 if (!assigned)
@@ -134,6 +144,8 @@ namespace ArenaStrike.Server
                     }
                     continue;
                 }
+                if (evictedBotId > 0)
+                    _logger.LogInformation("Bot {BotId} yielded slot to human player", evictedBotId);
                 join.Connection.Name = join.Name;
                 join.Connection.SendWelcome(Wire.EncodeWelcome(playerId, _state.Tick));
                 _logger.LogInformation("Player {PlayerId} joined as {Name}", playerId, join.Name);
@@ -145,6 +157,7 @@ namespace ArenaStrike.Server
             while (_leaves.Reader.TryRead(out LeaveCommand? leave))
             {
                 if (leave == null) continue;
+                _inputSlots.Release(leave.PlayerId);
                 Simulation.RemovePlayer(_state, leave.PlayerId);
                 _logger.LogInformation("Player {PlayerId} left", leave.PlayerId);
             }
@@ -160,6 +173,7 @@ namespace ArenaStrike.Server
                 // Keep arena idle with zero bots when no humans are connected.
                 for (int i = _botPlayerIds.Count - 1; i >= 0; i--)
                 {
+                    _inputSlots.Release(_botPlayerIds[i]);
                     Simulation.RemovePlayer(_state, _botPlayerIds[i]);
                 }
                 _botPlayerIds.Clear();
@@ -169,6 +183,11 @@ namespace ArenaStrike.Server
             while (_state.PlayerCount < _targetBotPopulatedPlayers && _state.PlayerCount < GameConfig.MaxPlayers)
             {
                 if (!Simulation.TryAddPlayer(_state, out int botId)) break;
+                if (!_inputSlots.TryAssign(botId))
+                {
+                    Simulation.RemovePlayer(_state, botId);
+                    break;
+                }
                 _botPlayerIds.Add(botId);
                 _logger.LogInformation("Spawned AI bot {BotId}", botId);
             }
@@ -177,6 +196,7 @@ namespace ArenaStrike.Server
             {
                 int botId = _botPlayerIds[_botPlayerIds.Count - 1];
                 _botPlayerIds.RemoveAt(_botPlayerIds.Count - 1);
+                _inputSlots.Release(botId);
                 Simulation.RemovePlayer(_state, botId);
             }
         }
@@ -189,7 +209,7 @@ namespace ArenaStrike.Server
                 if (envelope.PlayerId <= 0) continue;
                 if (_state.FindPlayer(envelope.PlayerId) < 0) continue;
                 if (!Validation.IsTickPlausible(envelope.Input.Tick, _state.Tick)) continue;
-                _latestInputs[envelope.PlayerId] = envelope.Input;
+                _inputSlots.TrySet(envelope.PlayerId, envelope.Input);
             }
         }
 
@@ -198,21 +218,13 @@ namespace ArenaStrike.Server
             for (int i = 0; i < _botPlayerIds.Count; i++)
             {
                 int botId = _botPlayerIds[i];
-                _latestInputs[botId] = BotBrain.Decide(_state, botId);
+                _inputSlots.TrySet(botId, BotBrain.Decide(_state, botId));
             }
         }
 
         private void StepAndBroadcast()
         {
-            int count = 0;
-            foreach (KeyValuePair<int, InputCommand> kvp in _latestInputs)
-            {
-                if (count >= GameConfig.MaxPlayers) break;
-                _inputArray[count] = kvp.Value;
-                _inputPlayerIds[count] = kvp.Key;
-                count++;
-            }
-            _latestInputs.Clear();
+            int count = _inputSlots.Collect(_inputArray, _inputPlayerIds);
             Simulation.Step(_state, _inputArray, _inputPlayerIds, count);
             Volatile.Write(ref _tickCache, (int)_state.Tick);
             Volatile.Write(ref _playerCountCache, _state.PlayerCount);
