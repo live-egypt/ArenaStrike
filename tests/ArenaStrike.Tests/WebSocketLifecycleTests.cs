@@ -304,7 +304,8 @@ namespace ArenaStrike.Tests
             {
                 foreach (ClientWebSocket ws in sockets)
                 {
-                    try { ws.Abort(); } catch (Exception) { }
+                    try { await WebSocketTestClient.CloseClientAsync(ws, TimeSpan.FromSeconds(2)); }
+                    catch (Exception) { }
                     ws.Dispose();
                 }
             }
@@ -315,21 +316,25 @@ namespace ArenaStrike.Tests
         public async Task FirstSnapshot_SpawnFields_FollowWorldRules()
         {
             (ClientWebSocket ws, int playerId) = await ConnectAndJoinWithIdAsync("SpawnFieldBot");
-            string snap = await WebSocketTestClient.ReceiveUntilTypeAsync(ws, "snap", TimeSpan.FromSeconds(5));
-            var state = new GameState();
-            Assert.That(Wire.TryDecodeSnapshot(snap, state), Is.True, $"Snapshot did not decode: {snap}");
-            int idx = state.FindPlayer(playerId);
-            Assert.That(idx, Is.GreaterThanOrEqualTo(0), "Own player missing from first snapshot.");
-            PlayerState me = state.Players[idx];
-            Assert.That(me.Health, Is.EqualTo(GameConfig.PlayerMaxHealth));
-            Assert.That(me.Alive, Is.True);
-            Assert.That(me.Ammo, Is.EqualTo(GameConfig.MagazineSize));
-            Assert.That(me.Stance, Is.EqualTo(GameConfig.StanceStand));
-            Assert.That(me.Weapon, Is.EqualTo(GameConfig.WeaponRifle));
-            Assert.That(me.Kills, Is.EqualTo(0));
-            Assert.That(me.Deaths, Is.EqualTo(0));
-            Assert.That(me.X, Is.InRange(0, GameConfig.ArenaWidthCm));
-            Assert.That(me.Y, Is.InRange(0, GameConfig.ArenaHeightCm));
+            using (ws)
+            {
+                string snap = await WebSocketTestClient.ReceiveUntilTypeAsync(ws, "snap", TimeSpan.FromSeconds(5));
+                var state = new GameState();
+                Assert.That(Wire.TryDecodeSnapshot(snap, state), Is.True, $"Snapshot did not decode: {snap}");
+                int idx = state.FindPlayer(playerId);
+                Assert.That(idx, Is.GreaterThanOrEqualTo(0), "Own player missing from first snapshot.");
+                PlayerState me = state.Players[idx];
+                Assert.That(me.Health, Is.EqualTo(GameConfig.PlayerMaxHealth));
+                Assert.That(me.Alive, Is.True);
+                Assert.That(me.Ammo, Is.EqualTo(GameConfig.MagazineSize));
+                Assert.That(me.Stance, Is.EqualTo(GameConfig.StanceStand));
+                Assert.That(me.Weapon, Is.EqualTo(GameConfig.WeaponRifle));
+                Assert.That(me.Kills, Is.EqualTo(0));
+                Assert.That(me.Deaths, Is.EqualTo(0));
+                Assert.That(me.X, Is.InRange(0, GameConfig.ArenaWidthCm));
+                Assert.That(me.Y, Is.InRange(0, GameConfig.ArenaHeightCm));
+                await WebSocketTestClient.CloseClientAsync(ws, TimeSpan.FromSeconds(2));
+            }
         }
 
         private static async Task<(ClientWebSocket ws, int playerId)> ConnectAndJoinWithIdAsync(string name)
