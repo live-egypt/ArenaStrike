@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   scan:
+    name: Authorized APIsec project scan
     runs-on: ubuntu-24.04
     permissions:
       contents: read
