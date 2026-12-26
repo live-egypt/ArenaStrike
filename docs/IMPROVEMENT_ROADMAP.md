@@ -432,3 +432,23 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+## Lifecycle coverage and in-process determinism update — 2026-12-11 — PR #13
+
+### Evidence
+- Phase 1 (WebSocket correctness baseline): real-socket lifecycle matrix added against the live Kestrel endpoint — duplicate hello (single welcome), binary frames, malformed JSON, fragmented hello (RFC 6455 5.4 reassembly), malformed UTF-8 split across text frames (close 1007), unjoined-socket silence, oversized-message close, ping/pong echo, 64-connection flood rejection, 20-cycle reconnect storm (unique ids, zero ghost players), disconnect races during pending joins, paused-reader responsiveness (ticks keep advancing and ping/pong remains interactive; outbound queue saturation/drop count is not directly measured). `dotnet test` = 80/80 PASS (exact head e39562beb311217a3529154978d4c65343def425; CI run 48789060208).
+- Phase 5 (Deterministic Core, in-process slice): 600-tick fixed-input replay hashed every 60 ticks with canonical FNV-1a over all int/bool state fields; two runs identical (PASS), one-player divergence detected (PASS). Cross-runtime (.NET vs IL2CPP) remains BLOCKED on a licensed Unity runner.
+- Documentation: `docs/ARCHITECTURE.md` now carries four Mermaid diagrams (system context, wire protocol sequence, tick loop, CI pipeline). Phase log: `docs/PHASE_LOG_2026-12-11_WEBSOCKET_LIFECYCLE_DETERMINISM.md`.
+
+### Updated gate status
+| Phase / gate | Before | Now |
+|---|---|---|
+| WebSocket correctness baseline | PARTIAL | **PARTIAL+** (lifecycle + flood/storm/race + paused-reader responsiveness green; outbound queue saturation and network-impairment (latency/loss) soak still open) |
+| Deterministic Core | PARTIAL | **PARTIAL+** (in-process replay-hash green; cross-runtime IL2CPP still BLOCKED) |
+| Ingress security | BLOCKED | BLOCKED (unchanged: real proxy CIDRs + origin policy required) |
+| Mobile validation | BLOCKED | BLOCKED (unchanged: Unity license + devices) |
+
+### Next actions
+1. Maintainer merges PR #13 (automation connector refuses CLI merges by policy); then delete the head branch to leave `main` as the only branch.
+2. Add slow-reader/outbound-queue-saturation and reconnect-storm lifecycle tests.
+3. Stand up a licensed Unity runner; run the same replay corpus on IL2CPP and compare state hashes.
