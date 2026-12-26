@@ -775,3 +775,16 @@ The immutable references were checked against the upstream Git reference/tag API
 - Corrected ADR-011 and Runbook; added ADR-023 for zero-input mobile dispatch and environment declarations. Environment configuration remains owner action.
 - Exact-head CI, Unity, Security and OSV runs are pending on the resulting commits; the previous 8c321 evidence does not transfer to the new head.
 - PR #80 still targets PR #75's integration branch. PR #75 has 5 unresolved review threads (3 secret-context findings and 2 Checkov findings on its own older workflow); PR #80 has 0 inline threads. No merge or main update.
+
+
+## 2026-12-26 — Strict wire optional-field validation and unsigned tick support
+
+- Test-first red head: `d00411ed578353747b4e40c26843f510bf9d8f9c`; CI [51944110705](https://github.com/live-egypt/ArenaStrike/actions/runs/51944110705) failed exactly the three newly added regression tests, while the existing 158 tests passed (total 161, 3 failed). The failing cases were malformed/duplicate optional fields in input and snapshot payloads, plus valid ticks above `Int32.MaxValue`.
+- Implementation head: `131af5fb0a6d4dd94a24fa24cd747f2a2aea21c0`. Added optional-field lookup that distinguishes absence from malformed/duplicate values; present input fields (`s`, `l`, `sp`, `r`, `w`) are range/type checked. Present snapshot player fields (`s`, `l`, `m`, `w`) are parsed strictly and duplicates rejected. Missing optional fields retain protocol-v1 defaults for backward compatibility.
+- Added unsigned 32-bit tick parsing for input, ping, welcome and snapshot envelopes; accepts `0..4294967295`, rejects overflow/negative values. No wire version, field names, dependencies or serialization format changed.
+- **PASS — CI / Policy Gate:** [51944383323](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383323). Release build 0 warnings/0 errors; NUnit 161/161; repository verifier PASS; asset catalog 35 concepts PASS; real Kestrel/WebSocket smoke PASS; Policy Gate PASS.
+- **PASS — Unity:** [51944383254](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383254). Unity Personal activation successful; EditMode 26/26, PlayMode 1/1, failed=0, skipped=0. Evidence artifact [17910319679](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383254/artifacts/17910319679), SHA-256 `826c238477df6db0ca12c0593e65ad88ea199b4cb27b01af1b81e18efc0efe5c`.
+- **PASS — Security:** [51944383294](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383294); strict zizmor auditor and Gitleaks report no findings. **PASS — OSV:** [51944383584](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383584).
+- Android APK and iOS Xcode export jobs were skipped on this PR event by workflow design. They remain NOT RUN; a zero-input workflow_dispatch on `main` runs both after Unity Editor tests.
+- PR #80 remains Draft, stacked on PR #75. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`. GitHub Environment objects, reviewers/branch restrictions and secret migration remain owner actions and have not been verified. No merge, rebase, release, deployment, secret or infrastructure action.
+- Remaining test gates: device/IL2CPP builds, cross-runtime replay hashes, packet-loss/jitter/latency/load/soak, measured slow-reader cancellation and independent Core/network/Unity security review.
