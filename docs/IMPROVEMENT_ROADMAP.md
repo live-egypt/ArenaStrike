@@ -687,3 +687,13 @@ The immutable references were checked against the upstream Git reference/tag API
 - Baseline only: PR #75 head `3c275a48...` had CI/Policy Gate PASS and Unity Editor PASS (EditMode 26/26, PlayMode 1/1); Android and iOS export jobs were skipped. PR #54's zizmor job reported no unsuppressed findings but 59 suppressed findings, which still require audit.
 - Remaining integration gates: inspect all copied source/test diffs, validate exact branch CI and Unity, audit suppressed workflow findings, resolve review threads, obtain independent network/security and Unity review, and run Android/iOS exports and device/load tests.
 - No merge, release, deployment, main update, secrets or infrastructure changes.
+
+## 2026-12-26 — PR #80 ingress/Unity stack: exact evidence and remaining blockers
+
+- Stacked PR #80 on PR #75 branch integration/phase1-2-unity-ci-convergence-20261222; PR #80 remains Draft. No main update or merge.
+- Previous source head f4f7c52b6dfa3a41aff3777feb621e8e56ceaa07: CI 51899035146 PASS — Release build 0 warnings/errors, NUnit 87/87, Policy Gate, verifier, catalog and real Kestrel/WebSocket smoke. OSV 51899035559 PASS; Gitleaks PASS.
+- Security 51899035299: normal zizmor persona reports no unsuppressed findings but 54 suppressed; strict auditor FAIL — 54 findings (11 informational, 26 low, 17 medium, 0 high). The 17 medium findings are secret references outside protected GitHub Environments. Three excessive-permission findings in Bearer, DevSkim and Scorecard were corrected without suppressions.
+- Unity 51899035144 was still running at the last checkpoint; it must be rechecked on the latest code head. Android/iOS export jobs are not part of the PR workflow run and remain NOT RUN.
+- Additional root-cause fixes on this branch: join-queue rejection now uses graceful drain-close; TryAssignPlayerId is serialized against drain-close; server-only rate/timeout settings are removed from Core and kept in Server. The current head after these changes and documentation updates requires fresh exact-head CI/Policy Gate/Security/OSV/Unity evidence.
+- Known integration overlaps remain: PR #52 (GameHost.cs, test project, smoke probe) and PR #57 (Wire.cs, WireTests.cs). Neither dependency stack has been merged into this PR. Resolve source-level overlaps before merge.
+- No independent network/security or Unity specialist approval. Slow-reader saturation, cross-runtime deterministic replay, network impairment, load/soak, Android/iOS export and physical-device tests remain NOT RUN.
