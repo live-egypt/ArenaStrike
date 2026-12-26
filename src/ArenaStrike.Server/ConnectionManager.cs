@@ -14,6 +14,10 @@ namespace ArenaStrike.Server
     public sealed class ConnectionManager
     {
         private const int MaxConcurrentConnections = 64;
+        // Bound all inbound WebSocket frames, including fragmented and unknown
+        // messages. Keep protocol-specific limits tighter where appropriate.
+        private const int MaxWebSocketFramesPerSecondPerConnection = 120;
+        private const int MaxPingsPerSecondPerConnection = 10;
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
         private int _activeConnectionCount;
@@ -94,7 +98,9 @@ namespace ArenaStrike.Server
             byte[] buffer = new byte[4096];
             using var message = new MemoryStream();
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, connection.CloseToken);
+            int frameCountInWindow = 0;
             int inputCountInWindow = 0;
+            int pingCountInWindow = 0;
             DateTimeOffset windowStart = DateTimeOffset.UtcNow;
             DateTimeOffset connectedAt = DateTimeOffset.UtcNow;
 
@@ -121,6 +127,20 @@ namespace ArenaStrike.Server
                     break;
                 }
                 if (result.MessageType == WebSocketMessageType.Close) break;
+
+                // Count frames before decoding so fragmented, binary and
+                // unknown-message traffic all consume the same bounded budget.
+                DateTimeOffset now = DateTimeOffset.UtcNow;
+                if (now - windowStart >= TimeSpan.FromSeconds(1))
+                {
+                    windowStart = now;
+                    frameCountInWindow = 0;
+                    inputCountInWindow = 0;
+                    pingCountInWindow = 0;
+                }
+                frameCountInWindow++;
+                if (frameCountInWindow > MaxWebSocketFramesPerSecondPerConnection) break;
+
                 if (result.MessageType != WebSocketMessageType.Text) continue;
 
                 int maxBytes = connection.PlayerId == 0
@@ -153,13 +173,7 @@ namespace ArenaStrike.Server
                 if (type == "input")
                 {
                     if (connection.PlayerId == 0) continue; // Not joined yet.
-                    // Per-connection rate limit: 60 inputs/sec. Flooders are dropped.
-                    DateTimeOffset now = DateTimeOffset.UtcNow;
-                    if (now - windowStart > TimeSpan.FromSeconds(1))
-                    {
-                        windowStart = now;
-                        inputCountInWindow = 0;
-                    }
+                    // Per-connection gameplay-input rate limit remains 60/sec.
                     inputCountInWindow++;
                     if (inputCountInWindow > GameConfig.MaxInputsPerSecondPerPlayer) break;
                     if (!Wire.TryDecodeInput(text, out InputCommand input)) continue;
@@ -168,6 +182,8 @@ namespace ArenaStrike.Server
                 }
                 if (type == "ping")
                 {
+                    pingCountInWindow++;
+                    if (pingCountInWindow > MaxPingsPerSecondPerConnection) break;
                     if (Wire.TryDecodePing(text, out uint tick))
                     {
                         connection.TrySend(Wire.EncodePong(tick));
