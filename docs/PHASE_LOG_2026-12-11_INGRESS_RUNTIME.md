@@ -236,3 +236,12 @@ Validation status for this follow-up:
 - The earlier self-authored maintainer comment dated 2026-12-12 is not an independent specialist/security review. No independent network/security specialist approval is recorded.
 - PR #17 remains open, based on older main SHA `4625e41...`; reconcile the branch against current main before any merge. No merge or branch deletion was performed.
 - OSV configuration on this branch still filters `pull_request` by base branch `main`; it covers this main-targeting PR but not stacked PRs such as #52 targeting #46. Broaden pull-request scan coverage in the dedicated CI integration unit; do not misclassify stacked PRs with no OSV run as scanned.
+---
+
+### 10. توحيد إرشادات إعداد ingress الإنتاجي — 2026-12-26
+
+- Commit: `c69f8e15e0f2e18ab5bc17361f6f78c9b5e7dd70`.
+- صححت التناقض في `docs/RUNBOOK.md`: عدم حاجة خادم v1 إلى أسرار مصادقة تطبيق لا يعني جواز تشغيله علنًا بالقيم الافتراضية. إعداد `ForwardedHeaders:KnownProxies` أو `KnownNetworks` وقائمة `WebSocket:AllowedOrigins` الفعلية إلزامي قبل التعريض العام.
+- أضيفت أمثلة متغيرات بيئة باستخدام placeholders فقط؛ لم تُخترع عناوين proxy أو origins ولم تُغيّر ملفات التكوين أو بنية النشر.
+- النطاق توثيقي، ولا يغير سلوك الخادم. لم يُعد تشغيل CI بعد هذا commit عند آخر تحقق؛ exact-head validation **PENDING / NOT RUN** على SHA `c69f8e15...`.
+- لا merge أو deployment أو تغيير secrets/infra تم.
