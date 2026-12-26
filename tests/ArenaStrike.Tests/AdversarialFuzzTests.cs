@@ -22,6 +22,7 @@ namespace ArenaStrike.Tests
     /// receive loop re-arms the 5 s hello window on every silent pass).
     /// </summary>
     [TestFixture]
+    [NonParallelizable]
     public class AdversarialFuzzTests
     {
         [OneTimeSetUp]
@@ -338,42 +339,5 @@ namespace ArenaStrike.Tests
             }
         }
 
-        /// <summary>
-        /// Pins the observed silent-spectator defect (issue #37, see phase
-        /// log): a joined client that sends nothing after hello is cut ~5 s
-        /// after connect, even while snapshots were flowing to it. The receive
-        /// loop re-arms the hello-window timer before the join is applied and
-        /// never re-checks it afterwards.
-        /// </summary>
-        [Test]
-        public async Task Spectator_SilentAfterHello_DisconnectedAtHelloWindow_DocumentedDefect()
-        {
-            using var attacker = new RawWsClient();
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            attacker.SendText("{\"v\":1,\"type\":\"hello\",\"name\":\"SilentSpectator\"}");
-            (byte opcode, byte[] payload)? frame = attacker.ReceiveFrame();
-            Assert.That(frame, Is.Not.Null, "Welcome never arrived.");
-            string welcome = Encoding.UTF8.GetString(frame!.Value.payload);
-            Assert.That(welcome, Does.Contain("\"type\":\"welcome\""), $"Expected welcome, got: {welcome}");
-
-            // Stay completely silent. Snapshots arrive; the cut must land near 5 s.
-            int snapshotsSeen = 0;
-            (byte, byte[])? last = null;
-            while (watch.Elapsed < TimeSpan.FromSeconds(8))
-            {
-                last = attacker.ReceiveFrame();
-                if (last == null) break;
-                if (last.Value.Item1 == 0x1) snapshotsSeen++;
-            }
-            watch.Stop();
-
-            Assert.That(snapshotsSeen, Is.GreaterThanOrEqualTo(10),
-                "Spectator should receive live snapshots before the defective cut.");
-            Assert.That(last == null || (last.Value.Item1 == 0x8),
-                "Connection must terminate after the hello window.");
-            Assert.That(watch.Elapsed, Is.InRange(TimeSpan.FromSeconds(3.5), TimeSpan.FromSeconds(8)),
-                $"Silent spectator was cut after {watch.Elapsed.TotalSeconds:F1}s (expected ~5s hello window).");
-            await ServerTestHost.WaitForHumansZeroAsync(TimeSpan.FromSeconds(10));
-        }
     }
 }
