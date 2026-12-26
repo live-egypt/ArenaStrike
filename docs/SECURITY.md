@@ -196,3 +196,6 @@ The auditor ran in offline mode; online-only audits/fixes were unavailable. Ther
 - EthicalCheck remains NOT ADMITTED because the pinned upstream action source was not verifiable (404). SecurityCodeScan's legacy manual workflow is not retained pending immutable action pins and compatibility evidence; CodeQL remains the primary C# SAST workflow, without a claim of exact rule parity.
 - MobSF exact-head execution after restoration is NOT RUN / PENDING. Do not report mobile scanner coverage as passing until its SARIF artifact and exit status are inspected.
 - Independent security review of this scanner coverage decision remains required. Static zizmor/Gitleaks PASS does not prove the repository's GitHub Environment resources, reviewers, deployment branch restrictions or environment-scoped secret migration are configured.
+
+
+- MobSF pin provenance was checked against upstream refs: v1.2.0 points to parent e48f780d04c4fdd38ec07c1de3d2210513f48ecd; selected 27ff864318c5e3bf122295ad2553b441a948a3e3 is a later merge commit and is labeled commit-only in the workflow. Upstream action metadata confirms --exit-warning is the non-zero-on-warning behavior; no --no-fail flag is used.
