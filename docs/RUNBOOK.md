@@ -113,21 +113,31 @@ without a proxy in front.
 The Unity workflow is a build/test pipeline only; it no longer creates a
 GitHub Release automatically.
 
-Before expecting Unity Editor tests or mobile builds to run, a maintainer must
-configure these repository **Actions secrets** under
-**Settings → Secrets and variables → Actions**:
+The current workflow uses the pinned Buildalon v3 Unity Personal activation
+action. It consumes these credentials:
 
-- `UNITY_LICENSE`: the Unity license file contents in the format supported by
-  the pinned GameCI action.
-- `UNITY_EMAIL`: the Unity account email required by the selected GameCI CLI.
-- `UNITY_PASSWORD`: the corresponding Unity account password required by the
-  selected GameCI CLI.
+- `UNITY_EMAIL`: Unity account email.
+- `UNITY_PASSWORD`: corresponding Unity account password.
+
+The current Buildalon workflow does **not** consume `UNITY_LICENSE`; that
+variable belonged to the previous GameCI activation path. Do not add it unless
+the workflow is deliberately migrated back to that implementation.
+
+**Security blocker:** the strict `zizmor --persona=auditor` scan reports
+`secrets-outside-env` for these credentials. Before treating secret-bearing
+PR workflows as merge-ready, a repository maintainer must create a protected
+GitHub Environment (proposed name: `unity-ci`), configure required reviewers
+and deployment restrictions, move `UNITY_EMAIL` and `UNITY_PASSWORD` from
+repository-level secrets into that environment, and add
+`environment: unity-ci` to each Unity job that consumes them. The Editor,
+Android and iOS jobs all use the credentials. The current workflow skips fork
+PRs, but same-repository PRs can still reach the repository secrets until this
+environment gate is configured. This repository change does not create the
+environment or move secrets.
 
 Never place these values in source files, workflow YAML, issue comments, build
-artifacts, logs, or chat. Do not send them to a reviewer. The latest observed
-Unity run printed these three environment values as empty; activation cannot
-be considered configured until a maintainer verifies the repository secrets
-in GitHub settings and CI confirms activation.
+artifacts, logs, or chat. Do not send them to a reviewer. No secret value has
+been read, copied, or changed during this work.
 
 Run **Actions → Unity Mobile Build (Android 12+ & iOS) → Run workflow** only
 when a Unity-enabled branch is checked out. The job first builds Core and runs
