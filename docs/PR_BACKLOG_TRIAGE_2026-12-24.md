@@ -102,3 +102,62 @@ PR #75 current exact head `4d2575d31eabdedc3a127014710d1df6bc6dc869`:
 - 19 unresolved automated review threads remain. No independent human CODEOWNER, security, Unity/mobile or QA approval is recorded.
 
 The lists in section E repeat some parent/stale-base PR numbers for functional categorization; ancestry and merge order in sections B–D are authoritative.
+
+
+---
+
+## G. Live inventory correction — 2026-12-26
+
+This addendum supersedes the earlier snapshot counts and earlier merge-readiness wording where they differ.
+
+### Repository and uploaded source
+
+- Live main: 44e4dad43b583edd414f93deef634ba1e07b9d07.
+- Uploaded ZIP and Git bundle both represent 4625e41ffaae3d8071335fe8cc454e3e9f2ff800; all 163 tracked file paths and bytes match.
+- Live main is three commits ahead of the uploaded commit in history, but its tree differs by only one added file: docs/PRODUCTION_READINESS_MANIFEST.md.
+
+### Open PR count and ancestry
+
+- 47 open PRs: 11 Draft and 36 non-Draft.
+- 41 target main; 40 still record base SHA 4625e41 rather than live main 44e4dad. PR #55 is the only main-targeted PR in this inventory already based on 44e4dad.
+- Stacked PR bases: #80 targets #75; #56 targets #54; #53 targets #47; #52 targets #46; #45 targets #30; #30 targets the closed, unmerged #29 parent.
+- Do not treat a GitHub mergeable=true metadata value as a substitute for exact-head checks, review, or branch ancestry inspection.
+
+### Integration overlap and recommended handling
+
+| Workstream | PRs | Handling |
+|---|---|---|
+| Unity/CI/security | #73, #75, #80; overlaps #54 and #56 | #80 is the latest combined ingress-on-Unity candidate, but it is a large stack, not approved. Retarget/reconstruct from live main only after exact diff review; do not merge #73/#75/#54 separately. |
+| Ingress/WebSocket | #17, #80 | #80 carries the #17 ingress file set; keep #17 as source/evidence until a clean main-targeted integration PR passes and is reviewed. |
+| Wire/prediction | #57, #80 | Partial file overlap; #80 does not include every #57 changed path. Reconcile remaining #57 tests and semantics before closing it. |
+| Player input mapping | #46, #52, #80 | #46 is parent of #52; #80 contains overlapping GameHost/slot changes but not all #52 phase-log paths. Verify semantics and test coverage; do not merge parent/child independently. |
+| Spawn | #47, #53 | Keep parent-child order; #80 does not include the spawn implementation. |
+| Simulation | #39, #47, #53 | Shared Simulation/GameConfig paths; compare behavior and deterministic replay before integration. |
+| Documentation/agent registry | #41, #55, #61, #68, #72 and others | Resolve overlapping canonical docs first; avoid merging multiple stale copies of roadmap/security/runbook. |
+
+### PR #80 exact-head evidence and caveats
+
+- PR #80 base: integration/phase1-2-unity-ci-convergence-20261222 (PR #75 head 3c275a48...); head before scanner restoration: fdd6477f1c127e54687cd426380ac6ce93c9b4be.
+- CI 51944870488 PASS: Release build 0 warnings/errors, NUnit 161/161, verifier, asset catalog, real WebSocket smoke and Policy Gate.
+- Unity 51944870458 PASS: Personal activation; EditMode 26/26; PlayMode 1/1; result artifact 17911365190.
+- Security 51944870470 PASS: Gitleaks and strict zizmor auditor reported no findings; OSV 51944870895 PASS.
+- Android/iOS jobs were skipped because the manual build path is main-only. These are NOT RUN, not passes.
+- PR #80 has no submitted human reviews and no inline review threads. PR #75 has 5 unresolved inline threads. The PR #80 run above was not main-targeted, so scanners restricted to PRs against main did not all run.
+- PR #80's combined diff against main contains a broad CI, Unity, Core, Server and docs stack. GitHub compare reported 331 commits ahead / 3 behind main at the inspected head. Treat this as a history/stack complexity risk; prefer a clean integration branch from live main over merging a 331-commit stack as-is.
+
+### Scanner coverage correction
+
+- PR #75/#80 originally removed six workflows: CRDA, Debricked, EthicalCheck, Frogbot, MobSF and SecurityCodeScan.
+- MobSF was unique mobile source scanning and has been restored on the integration branch as .github/workflows/mobsf.yml with immutable action pins, no persisted checkout credentials, and failing scan semantics (no --no-fail). Commits: 0c0da57334bd76bb0df5fdf8e26e88253d2b9692, b9815e0a3c08f4549c40ed25b87f3a8346ac7e8c.
+- CRDA/Debricked are not claimed to have identical OSV coverage; Frogbot's privileged write workflow is replaced by weekly Dependabot; EthicalCheck remains not admitted due unverifiable upstream action source; SecurityCodeScan's legacy manual workflow remains out pending pinned/verified compatibility, with CodeQL as primary C# SAST but no exact parity claim.
+- MobSF exact-head run after restoration: NOT RUN / PENDING.
+
+### Merge disposition
+
+No PR was merged, closed, rebased or auto-merged during this inventory. No main, production, infrastructure, credentials or secrets were changed. Merge is blocked by:
+1. No independent human review on the network/security-sensitive #80 stack.
+2. PR #75's five unresolved review threads.
+3. Main-targeted full security workflows have not yet run against the combined integration head.
+4. MobSF exact-head scan is pending.
+5. Protected GitHub Environment resources, required reviewers, branch restrictions and environment-scoped secret migration remain NOT VERIFIED.
+6. Android/iOS artifacts and physical-device validation remain NOT RUN.

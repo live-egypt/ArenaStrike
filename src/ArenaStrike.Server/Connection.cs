@@ -14,6 +14,7 @@ namespace ArenaStrike.Server
     /// </summary>
     public sealed class Connection
     {
+        private const int DrainCloseAbortAfterMs = 5000;
         private readonly WebSocket _socket;
         private readonly ILogger _logger;
         private readonly Channel<string> _outgoing;
@@ -22,6 +23,7 @@ namespace ArenaStrike.Server
         private readonly CancellationTokenSource _closeCts = new CancellationTokenSource();
         private string? _welcomeJson;
         private int _closeRequested;
+        private int _drainCloseRequested;
         private int _joinStarted;
         private int _playerId;
 
@@ -39,17 +41,21 @@ namespace ArenaStrike.Server
         public int PlayerId => Volatile.Read(ref _playerId);
         public string? Name { get; set; }
         public bool CloseRequested => Volatile.Read(ref _closeRequested) != 0;
+        public bool DrainCloseRequested => Volatile.Read(ref _drainCloseRequested) != 0;
         public CancellationToken CloseToken => _closeCts.Token;
 
         // A client can send repeated hello frames before the tick thread assigns PlayerId.
         // Atomically allow only one pending join per socket.
         public bool TryBeginJoin() => Interlocked.CompareExchange(ref _joinStarted, 1, 0) == 0;
 
-        public bool TryAssignPlayerId(int playerId)
+        public bool TryAssignPlayerId(Func<int> allocatePlayerId)
         {
+            ArgumentNullException.ThrowIfNull(allocatePlayerId);
             lock (_lifecycleLock)
             {
-                if (_closeRequested != 0) return false;
+                if (_closeRequested != 0 || _drainCloseRequested != 0) return false;
+                int playerId = allocatePlayerId();
+                if (playerId <= 0) return false;
                 Volatile.Write(ref _playerId, playerId);
                 return true;
             }
@@ -77,6 +83,42 @@ namespace ArenaStrike.Server
             try { _closeCts.Cancel(); } catch (ObjectDisposedException) { }
         }
 
+        /// <summary>
+        /// Graceful rejection close. Delivers every frame already queued (for
+        /// example the "full" rejection error), then half-closes the WebSocket
+        /// so the client receives the queued frame before the close handshake
+        /// finishes. Cancelling a pending ReceiveAsync hard-aborts the
+        /// underlying connection, which would silently drop the queued error
+        /// and leave the client with a bare TCP reset, so the receive loop is
+        /// left blocked until the client answers the handshake. A hard abort
+        /// is armed as a fallback so an unresponsive client cannot hold the
+        /// connection slot indefinitely.
+        /// </summary>
+        public void RequestDrainClose()
+        {
+            // Serialize drain-close against player assignment. A connection
+            // that has begun closing must never become an active player.
+            lock (_lifecycleLock)
+            {
+                if (_closeRequested != 0 || _drainCloseRequested != 0) return;
+                Volatile.Write(ref _drainCloseRequested, 1);
+            }
+            _outgoing.Writer.TryComplete();
+            try { _closeCts.CancelAfter(DrainCloseAbortAfterMs); }
+            catch (ObjectDisposedException) { }
+        }
+
+        /// <summary>
+        /// Queues a final rejection frame before completing the outbound
+        /// channel and beginning the graceful WebSocket close handshake.
+        /// </summary>
+        public bool TryRejectAndDrainClose(string json)
+        {
+            bool queued = TrySend(json);
+            RequestDrainClose();
+            return queued;
+        }
+
         public void Complete()
         {
             _outgoing.Writer.TryComplete();
@@ -86,9 +128,17 @@ namespace ArenaStrike.Server
 
         public async Task RunSendLoopAsync(CancellationToken ct)
         {
+            // The same connection token controls both the receive loop and the
+            // outbound socket operation. RequestDrainClose allows the queued
+            // rejection frame to drain, then cancels this linked token after
+            // DrainCloseAbortAfterMs so a slow reader cannot pin SendAsync and
+            // prevent HandleConnectionAsync from completing.
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _closeCts.Token);
+            CancellationToken sendToken = linkedCts.Token;
+
             try
             {
-                await foreach (string json in _outgoing.Reader.ReadAllAsync(ct))
+                await foreach (string json in _outgoing.Reader.ReadAllAsync(sendToken))
                 {
                     string? welcome;
                     lock (_welcomeLock)
@@ -98,19 +148,43 @@ namespace ArenaStrike.Server
                     }
                     if (welcome != null)
                     {
-                        if (!await TrySendRawAsync(welcome, ct)) break;
+                        if (!await TrySendRawAsync(welcome, sendToken)) break;
                     }
-                    if (!await TrySendRawAsync(json, ct)) break;
+                    if (!await TrySendRawAsync(json, sendToken)) break;
                     if (CloseRequested) break;
                 }
+                // Drain close: the channel was completed by RequestDrainClose
+                // after queueing the final frame (e.g. the "full" rejection
+                // error). Half-close so the client receives the queued frame
+                // and can answer the close handshake instead of being reset
+                // with the frame still queued.
+                if (DrainCloseRequested && !CloseRequested && !sendToken.IsCancellationRequested)
+                {
+                    await TryCloseOutputAsync(sendToken);
+                }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
             {
-                // Expected on shutdown / disconnect.
+                // Expected on shutdown, disconnect, or the bounded drain-close fallback.
             }
             catch (Exception ex)
             {
                 _logger.LogDebug(ex, "Send loop ended for connection {ConnectionId}", Id);
+            }
+        }
+
+        private async Task TryCloseOutputAsync(CancellationToken ct)
+        {
+            try
+            {
+                if (_socket.State == WebSocketState.Open)
+                {
+                    await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", ct);
+                }
+            }
+            catch (Exception ex) when (ex is OperationCanceledException || ex is WebSocketException || ex is ObjectDisposedException)
+            {
+                // Socket already gone; the armed hard-close fallback applies.
             }
         }
 

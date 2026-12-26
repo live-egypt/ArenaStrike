@@ -36,8 +36,9 @@ namespace ArenaStrike.Core
         }
 
         /// <summary>
-        /// Replay local inputs in Tick order. inputs must be sorted by Tick
-        /// ascending and every Tick must be &gt; LastAckedTick. Gaps are
+        /// Replay local inputs in Tick order. Inputs whose Tick is at or before
+        /// the last applied tick (duplicates or out-of-order deliveries) are
+        /// skipped so they never advance the simulation twice. Gaps are
         /// filled with empty inputs (standing still).
         /// </summary>
         public void Replay(InputCommand[] inputs, int[] inputPlayerIds, int inputCount, int localPlayerId)
@@ -54,7 +55,7 @@ namespace ArenaStrike.Core
             {
                 if (inputPlayerIds[i] != localPlayerId) continue;
                 uint t = inputs[i].Tick;
-                if (t <= LastAckedTick) continue;
+                if (t < nextTick) continue;
                 while (nextTick < t)
                 {
                     Simulation.Step(_predicted, EmptyInputs, EmptyIds, 0);

@@ -17,11 +17,16 @@ on:
   schedule:
     - cron: '41 1 * * 5'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   OSSAR-Scan:
+    name: Run OSSAR static analysis suite
     # OSSAR runs on windows-latest.
     # ubuntu-latest and macos-latest support coming soon
     permissions:

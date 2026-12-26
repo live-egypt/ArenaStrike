@@ -8,16 +8,21 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   publish-ghcr:
+    name: Publish immutable server image to GHCR
     if: inputs.confirmation == 'PUBLISH'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      packages: write
+      packages: write # Push the immutable ArenaStrike server image to GHCR.
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

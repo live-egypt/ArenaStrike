@@ -676,3 +676,151 @@ The immutable references were checked against the upstream Git reference/tag API
 - Security/OSV/Bandit/OSSAR/Defender/DevSkim workflow/Bearer/Hadolint/Syft/PSScriptAnalyzer workflow conclusions: PASS. Separate GHAS code-scanning results remain non-clean: DevSkim 3 errors/11 notes; Checkov 1 error/1 warning plus a configuration-parity neutral result; CodeQL PASS; Bandit GHAS comparison NEUTRAL because Defender/OSSAR workflow configuration differs from main.
 - Codacy [51455894501](https://github.com/live-egypt/ArenaStrike/actions/runs/51455894501): workflow PASS but scan NOT CLEAN/PARTIAL — 20 issues, 2 analysis errors; Checkov 6, Lizard 11 across 8 files, Prospector 2, ShellCheck 1; Semgrep 1 partial file + 7 skipped; PMD7 1 analysis error; ShellCheck 0.9.0 below required 0.11.0. Runtime installation of scanner tools means reproducibility remains to be fixed.
 - Android APK, iOS Xcode export, device tests, cross-runtime replay, network stress/load/soak and mobile performance/thermal/battery remain NOT RUN. No independent human review. PR #75 stays Draft and is not merge-ready.
+
+
+## 2026-12-26 — Ingress workstream ported onto Unity/CI integration branch
+
+- Created stacked integration branch `integration/ingress-on-unity-ci-20261226` from PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`; no existing PR or main branch was rewritten.
+- Ported PR #17 server/Core ingress implementation, tests and real-WebSocket smoke changes. Retained PR #75's CI and Unity workflow files; did not copy PR #17's older OSV workflow over the v2.7.1 CI baseline.
+- Added ADR-010 clarification for pure server-policy unit tests and updated the security threat model to distinguish per-connection token buckets from proxy-level per-IP/aggregate controls.
+- **NOT RUN:** this new stacked branch has not yet received exact-head CI, Policy Gate, Security, OSV or Unity checks. No pass is inferred from either parent PR.
+- Baseline only: PR #75 head `3c275a48...` had CI/Policy Gate PASS and Unity Editor PASS (EditMode 26/26, PlayMode 1/1); Android and iOS export jobs were skipped. PR #54's zizmor job reported no unsuppressed findings but 59 suppressed findings, which still require audit.
+- Remaining integration gates: inspect all copied source/test diffs, validate exact branch CI and Unity, audit suppressed workflow findings, resolve review threads, obtain independent network/security and Unity review, and run Android/iOS exports and device/load tests.
+- No merge, release, deployment, main update, secrets or infrastructure changes.
+
+## 2026-12-26 — PR #80 ingress/Unity stack: exact evidence and remaining blockers
+
+- Stacked PR #80 on PR #75 branch integration/phase1-2-unity-ci-convergence-20261222; PR #80 remains Draft. No main update or merge.
+- Previous source head f4f7c52b6dfa3a41aff3777feb621e8e56ceaa07: CI 51899035146 PASS — Release build 0 warnings/errors, NUnit 87/87, Policy Gate, verifier, catalog and real Kestrel/WebSocket smoke. OSV 51899035559 PASS; Gitleaks PASS.
+- Security 51899035299: normal zizmor persona reports no unsuppressed findings but 54 suppressed; strict auditor FAIL — 54 findings (11 informational, 26 low, 17 medium, 0 high). The 17 medium findings are secret references outside protected GitHub Environments. Three excessive-permission findings in Bearer, DevSkim and Scorecard were corrected without suppressions.
+- Unity 51899035144 was still running at the last checkpoint; it must be rechecked on the latest code head. Android/iOS export jobs are not part of the PR workflow run and remain NOT RUN.
+- Additional root-cause fixes on this branch: join-queue rejection now uses graceful drain-close; TryAssignPlayerId is serialized against drain-close; server-only rate/timeout settings are removed from Core and kept in Server. The current head after these changes and documentation updates requires fresh exact-head CI/Policy Gate/Security/OSV/Unity evidence.
+- Known integration overlaps remain: PR #52 (GameHost.cs, test project, smoke probe) and PR #57 (Wire.cs, WireTests.cs). Neither dependency stack has been merged into this PR. Resolve source-level overlaps before merge.
+- No independent network/security or Unity specialist approval. Slow-reader saturation, cross-runtime deterministic replay, network impairment, load/soak, Android/iOS export and physical-device tests remain NOT RUN.
+
+
+## 2026-12-26 — Port deterministic PlayerInputSlots from PRs #46/#52 into PR #80
+
+- Ported the bounded PlayerInputSlots mapper and its four NUnit tests, plus the three InputOrderingTests from the PR #46 dependency branch.
+- GameHost no longer iterates a Dictionary for authoritative tick inputs. Active slots are assigned/released for humans and bots; collection is explicitly ascending PlayerId. The join lifecycle callback now includes bot eviction, Simulation.TryAddPlayer and slot assignment under the connection lifecycle lock.
+- Extended the real WebSocket smoke with 20 connect/disconnect cycles, a PlayerId greater than MaxPlayers, and a movement assertion proving that the high ID reaches the authoritative simulation.
+- The existing PR #80 CI/Unity evidence predates this port. Exact-head .NET, smoke, Policy Gate, Security, OSV and Unity validation for the new head is PENDING; no parent-PR test result is inherited.
+- PRs #46/#52 remain open and unmerged. Their unique source changes are ported into PR #80; do not merge those PRs independently or close them until the integration is reviewed.
+- PR #57 Wire/parser/prediction hardening remains a separate unresolved overlap and is not included in this port.
+- No main update, merge, release, deployment, secret or infrastructure change.
+
+
+## 2026-12-26 — PR #80 latest head 6ef7840f
+
+- PR #80 remains Draft and is stacked on PR #75; no merge or main changes.
+- Exact head 6ef7840f: Policy Gate PASS; OSV run 51900794469 PASS; Gitleaks PASS. Release build completed with 0 warnings/errors and NUnit 96/96 PASS, but CI run 51900794007 FAIL because tools/smoke-test.py called undefined ws_close_gracefully at line 296. This is a test harness defect, not a product build/test failure. Added the missing helper in commit 3fddf593; fresh exact-head CI is required.
+- Security run 51900794033: strict zizmor auditor FAIL with 54 findings (11 informational, 26 low, 17 medium, 0 high); all 17 medium findings are secrets-outside-env. No suppressions or secret changes. Protected GitHub Environments and credential migration remain owner action.
+- Unity run 51900794004 remains pending with no jobs reported; Unity Editor/Android/iOS status is NOT RUN until a completed job exists.
+- Lifecycle changes: graceful full-join rejection, lifecycle-lock protection against assigning a PlayerId after drain-close, and server-only ingress limits moved from Core to Server. ADR-018 documents this boundary. Regression tests cover close ordering and player allocation.
+- Latest smoke-helper fix SHA 3fddf593 must be validated by fresh CI. Slow-reader saturation, cross-runtime replay, packet impairment/load/soak, Android/iOS exports and physical-device tests remain NOT RUN.
+
+
+## 2026-12-26 — Port PR #57 strict wire parsing and prediction replay hardening into PR #80
+
+- Ported the bounded JSON grammar parser and strict snapshot validation from PR #57 into Core while retaining PR #17's public JSON string escaping API.
+- Preserved netstandard2.0 compatibility. Numeric wire encoding now appends invariant ASCII digits directly to StringBuilder; no temporary string is allocated per numeric field. No external JSON dependency was added.
+- Snapshot parsing validates a single complete JSON object, duplicate known properties, nested grammar/depth, array bounds and player/projectile/event fields; destination GameState changes only after complete validation.
+- PredictionBuffer now uses a monotonic nextTick cursor and skips duplicate/out-of-order inputs before calling Simulation.Step.
+- Added WireRobustnessTests (14 cases) and an invariant-culture encoding regression test; ValidationAndPredictionTests are retained in the branch.
+- Test-first evidence: test-only head 9732218 produced 13 expected wire/parser/culture failures. After implementation, exact head 22cd7724840e11e861a9a193b5c6926435bfe052 passed CI 51901754819 (Release build 0 warnings/errors, NUnit 111/111, verifier, asset catalog, Policy Gate and real WebSocket smoke); OSV 51901755017 PASS; Gitleaks PASS; Unity 51901754812 PASS (EditMode 26/26, PlayMode 1/1). Security 51901754820 remains FAIL on strict zizmor auditor: 54 findings (11 info, 26 low, 17 medium, 0 high), with 17 secrets-outside-env findings.
+- Android/iOS exports remain NOT RUN. The parser's temporary arrays/substrings have no measured allocation budget yet; cross-runtime deterministic replay hashes, IL2CPP build/device tests, packet impairment, load/soak and slow-reader saturation remain open.
+- PR #57 remains open and unmerged; its unique source changes are ported to PR #80. Do not merge #57 independently while the port is reviewed.
+
+
+## 2026-12-26 — PR #80 Unity and server validation update
+
+- Exact tested head before workflow-name cleanup: `0780eb68ec6c4aa2aaec31cdf6e9be8b8b5e16cc`.
+- CI run [51903667443](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667443) PASS: Release build 0 warnings/errors, NUnit 158/158, repository verifier, 35-record asset catalog and real Kestrel/WebSocket smoke all PASS.
+- Unity run [51903667416](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667416) PASS: Personal license activated, EditMode 26/26 and PlayMode 1/1, zero failures/skips. Android APK and iOS export jobs were SKIPPED because they require explicit workflow_dispatch inputs; mobile artifacts are not validated.
+- OSV [51903667838](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667838) PASS (repository has no package lockfiles; scanner reports no package sources). Gitleaks PASS.
+- Strict Security [51903667493](https://github.com/live-egypt/ArenaStrike/actions/runs/51903667493) FAIL: 54 findings (11 informational anonymous job definitions, 26 low, 17 medium secrets-outside-env, 0 high). Explicit names were added to the 11 jobs; fresh exact-head Security scan pending. The 17 secret-environment findings require owner configuration and migration, not just YAML declarations.
+- PR #80 remains Draft, stacked on PR #75. PR #75 still has 19 unresolved review threads. Main SHA remains `44e4dad43b583edd414f93deef634ba1e07b9d07`. No merge or main change.
+- Workflow-name cleanup commits add explicit names to previously anonymous jobs in Anchore, APIsec, Appknox, CI, GHCR publish, Security, Bearer, 42Crunch, Defender for DevOps and OSSAR workflows. Exact new head must complete CI, Security, Unity and OSV again.
+
+
+## 2026-12-26 — PR #80 exact-head verification after workflow audit cleanup
+
+- Exact head `5f40adf6df3525099260fffc5c66c44509ed3e94`.
+- CI [51928692078](https://github.com/live-egypt/ArenaStrike/actions/runs/51928692078) PASS: Release build 0 warnings/errors; NUnit 158/158; repository verifier; 35-record asset catalog; real Kestrel/WebSocket smoke; Policy Gate.
+- Unity [51928692142](https://github.com/live-egypt/ArenaStrike/actions/runs/51928692142) PASS: Buildalon Personal activation succeeded; EditMode 26/26 and PlayMode 1/1, failures=0, skipped=0; evidence artifact ID 17904533638. The Unity CLI activation attempt first returned code 3, then the Unity Licensing Client fallback activated Personal successfully. Android APK and iOS Xcode jobs were skipped because manual dispatch inputs were not supplied; mobile platform builds remain NOT RUN.
+- OSV [51928692464](https://github.com/live-egypt/ArenaStrike/actions/runs/51928692464) PASS; Gitleaks PASS.
+- Strict Security [51928692110](https://github.com/live-egypt/ArenaStrike/actions/runs/51928692110) FAIL: 17 medium `secrets-outside-env`, 0 high/low/info. All 11 anonymous-definition and 26 low findings from the previous auditor result were removed without suppressions by adding workflow/job names, concurrency limits and permission comments. Owner must migrate the six workflows' credentials to protected environments.
+- Added workflow concurrency to 18 workflows that lacked it; retained the existing Unity Mobile concurrency group. Added inline rationale to the non-obvious permission scopes in APIsec, Appknox, GHCR, 42Crunch, Defender, OSV and Bandit.
+- PR #80 remains Draft and stacked on PR #75. PR #75 still has 19 unresolved automated review threads. Both use the old main base SHA `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`; current main is `44e4dad43b583edd414f93deef634ba1e07b9d07` (3 commits ahead; comparison shows one added documentation file). No branch reconciliation, merge or main update was performed.
+- Remaining gates: protected environment/secret migration; triage parent PR #75 automated findings and obtain independent specialist review; resolve PR #17/#46/#52/#57 source overlaps; manual Android/iOS builds; slow-reader/load/soak/network impairment; .NET↔IL2CPP replay and physical-device tests.
+
+
+## 2026-12-26 — PR #80 exact-head Unity and CI verification
+
+- Latest checked head before this documentation-only follow-up: `b9641a5bf12994b2898679a9f3567b6dfe045268`. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #80 is Draft and based on PR #75 branch `3c275a48bc40109e700088a2e05034d487a78d14`.
+- CI run [51929223958](https://github.com/live-egypt/ArenaStrike/actions/runs/51929223958) PASS: Release build 0 warnings/0 errors, NUnit 158/158, repository verifier PASS, asset catalog PASS, and real WebSocket smoke PASS.
+- Unity run [51929224014](https://github.com/live-egypt/ArenaStrike/actions/runs/51929224014) PASS: Unity 6000.3.30f1 Personal activation succeeded; EditMode 26/26 passed, PlayMode 1/1 passed; result XML and editor logs uploaded as artifact [17904637138](https://github.com/live-egypt/ArenaStrike/actions/runs/51929224014/artifacts/17904637138).
+- Android APK and iOS Xcode export were **skipped by workflow design**, not failed: both jobs require explicit `workflow_dispatch` inputs (`build_android=true`, `build_ios=true`). The current GitHub integration does not expose a workflow-dispatch action, so mobile build jobs were not triggered. The workflow header comment was corrected to state this accurately; the workflow comment-only change is commit `11bf0457af91d409b6a3e837ceb5d38780191bc8` and requires fresh exact-head CI.
+- OSV run [51929224213](https://github.com/live-egypt/ArenaStrike/actions/runs/51929224213) PASS. Gitleaks PASS. Strict zizmor auditor [51929223971](https://github.com/live-egypt/ArenaStrike/actions/runs/51929223971) FAIL: 17 medium `secrets-outside-env` findings, 0 info/low/high; standard persona suppresses 17 findings. Owner must configure protected GitHub Environments and migrate secrets; no credentials changed.
+- PR #80 has 0 inline review threads. Base PR #75 now has 14/19 review threads resolved: 11 localhost findings in EditMode URL-policy tests were replied to with source evidence and resolved as test-only false positives (including the final remaining test thread); 3 additional test threads were already resolved/outdated. Five remain open: 3 DevSkim secret-context references (the strict zizmor environment finding remains real) and 2 Checkov workflow_dispatch-input findings. Replies explain the evidence and leave the security/policy findings open. No merge, rebase, release, or main change.
+- Still NOT RUN: Android/iOS exports, physical-device validation, cross-runtime deterministic replay, network impairment/soak/load, slow-reader saturation, and independent security/network/Unity specialist sign-off.
+
+
+## 2026-12-26 — CI secret boundary and mobile dispatch remediation
+
+- Rechecked PR #80 head `8c321eccbd6b622f23d4fcad51bc14bbf358e72e`: CI `51942306472` PASS — Release build 0 warnings/errors, NUnit 158/158, verifier, 35-record asset catalog and real WebSocket smoke; Policy Gate PASS. Unity `51942306421` PASS — Personal activation, EditMode 26/26 and PlayMode 1/1; artifact `17910406036`. Android/iOS jobs were skipped because the event was a pull request; no mobile exports are claimed. OSV `51942306731` PASS; Gitleaks PASS. Strict zizmor `51942306458` FAIL with 17 medium `secrets-outside-env` findings.
+- Added job-level Environment declarations: `unity-ci`, `apisec-scan`, `appknox-scan`, `bearer-scan`, and `crunch42-scan`. Credentials have NOT been moved, and GitHub Environment approval/deployment rules have NOT been configured or verified. The owner-controlled security gate remains BLOCKED.
+- Removed mobile `workflow_dispatch` inputs; a manual dispatch from `main` now runs both Android and iOS export jobs after the Editor tests. This avoids Checkov's non-empty dispatch input finding without suppressions. Trade-off: both platform jobs run together; Android and iOS remain NOT RUN until a manual dispatch is executed.
+- Restricted Unity test job to main or same-repository PRs; restricted Android/iOS export jobs to manual dispatch from main. Fork PRs cannot receive Unity credentials through this job.
+- Corrected ADR-011 and Runbook; added ADR-023 for zero-input mobile dispatch and environment declarations. Environment configuration remains owner action.
+- Exact-head CI, Unity, Security and OSV runs are pending on the resulting commits; the previous 8c321 evidence does not transfer to the new head.
+- PR #80 still targets PR #75's integration branch. PR #75 has 5 unresolved review threads (3 secret-context findings and 2 Checkov findings on its own older workflow); PR #80 has 0 inline threads. No merge or main update.
+
+
+## 2026-12-26 — Strict wire optional-field validation and unsigned tick support
+
+- Test-first red head: `d00411ed578353747b4e40c26843f510bf9d8f9c`; CI [51944110705](https://github.com/live-egypt/ArenaStrike/actions/runs/51944110705) failed exactly the three newly added regression tests, while the existing 158 tests passed (total 161, 3 failed). The failing cases were malformed/duplicate optional fields in input and snapshot payloads, plus valid ticks above `Int32.MaxValue`.
+- Implementation head: `131af5fb0a6d4dd94a24fa24cd747f2a2aea21c0`. Added optional-field lookup that distinguishes absence from malformed/duplicate values; present input fields (`s`, `l`, `sp`, `r`, `w`) are range/type checked. Present snapshot player fields (`s`, `l`, `m`, `w`) are parsed strictly and duplicates rejected. Missing optional fields retain protocol-v1 defaults for backward compatibility.
+- Added unsigned 32-bit tick parsing for input, ping, welcome and snapshot envelopes; accepts `0..4294967295`, rejects overflow/negative values. No wire version, field names, dependencies or serialization format changed.
+- **PASS — CI / Policy Gate:** [51944383323](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383323). Release build 0 warnings/0 errors; NUnit 161/161; repository verifier PASS; asset catalog 35 concepts PASS; real Kestrel/WebSocket smoke PASS; Policy Gate PASS.
+- **PASS — Unity:** [51944383254](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383254). Unity Personal activation successful; EditMode 26/26, PlayMode 1/1, failed=0, skipped=0. Evidence artifact [17910319679](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383254/artifacts/17910319679), SHA-256 `826c238477df6db0ca12c0593e65ad88ea199b4cb27b01af1b81e18efc0efe5c`.
+- **PASS — Security:** [51944383294](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383294); strict zizmor auditor and Gitleaks report no findings. **PASS — OSV:** [51944383584](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383584).
+- Android APK and iOS Xcode export jobs were skipped on this PR event by workflow design. They remain NOT RUN; a zero-input workflow_dispatch on `main` runs both after Unity Editor tests.
+- PR #80 remains Draft, stacked on PR #75. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`. GitHub Environment objects, reviewers/branch restrictions and secret migration remain owner actions and have not been verified. No merge, rebase, release, deployment, secret or infrastructure action.
+- Remaining test gates: device/IL2CPP builds, cross-runtime replay hashes, packet-loss/jitter/latency/load/soak, measured slow-reader cancellation and independent Core/network/Unity security review.
+
+
+## 2026-12-26 — PR #80 exact-head verification update
+
+- Current observed PR #80 head: `fdd6477f1c127e54687cd426380ac6ce93c9b4be`, Draft, stacked on PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #75 itself is based on older main SHA `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- CI run [51944870488](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870488) PASS: Release build 0 warnings/errors; NUnit 161/161; verifier PASS; asset catalog PASS (35 records); real WebSocket smoke PASS; Policy Gate PASS.
+- Unity run [51944870458](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870458) PASS: Unity Personal activation; EditMode 26/26, PlayMode 1/1; artifact [17911365190](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870458/artifacts/17911365190). Android and iOS jobs were SKIPPED because they run only on explicit workflow_dispatch on main; no APK or Xcode export was generated.
+- Security run [51944870470](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870470) PASS: both default and strict `zizmor --persona=auditor` report no findings; Gitleaks reports no leaks. zizmor was in offline mode. Workflow YAML declares `unity-ci` for jobs using Unity credentials, but actual environment protection/reviewers and migration of credentials from repository secrets to environment secrets remain NOT VERIFIED; owner-side settings inspection is required.
+- OSV run [51944870895](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870895) PASS.
+- PR #80 has 0 inline review threads. PR #75 retains 5 unresolved review threads (3 DevSkim secret-context findings and 2 Checkov dispatch-input findings); replies explain the distinction but do not close them. PR #75 is Draft and based on stale main SHA 4625e41..., so reconcile the stack against current main before promotion.
+- Current CI log reports a Node.js 20 deprecation warning for an action forced to Node.js 24; update to a compatible action version in a separate validated change.
+- Still NOT RUN: Android APK, iOS Xcode export, physical devices, deterministic cross-runtime replay, network impairment/soak/load, slow-reader saturation, and independent specialist approvals. No merge, rebase, release, or main change.
+
+
+## 2026-12-26 — repository-wide PR inventory and merge gate
+
+- Uploaded ArenaStrike-main-4625e41.zip and ArenaStrike-main-only were independently verified: ZIP has 163 files; Git bundle verifies and points to main SHA 4625e41ffaae3d8071335fe8cc454e3e9f2ff800; all 163 tracked paths and contents match exactly. Live main is 44e4dad43b583edd414f93deef634ba1e07b9d07; compare shows only docs/PRODUCTION_READINESS_MANIFEST.md added in the live tree.
+- Live inventory: 47 open PRs (11 Draft, 36 non-Draft). 41 target main; 40 of those still use old base SHA 4625e41. Stacked bases: #80→#75, #56→#54, #53→#47, #52→#46, #45→#30, #30→closed/unmerged #29.
+- Major overlap clusters: CI/Unity/security #73/#75/#80; ingress #17/#80; wire/prediction #57/#80; input mapping #46/#52/#80; spawn #47/#53; simulation #39/#47/#53; documentation #41/#55/#61/#68/#72 and others. See docs/PR_BACKLOG_TRIAGE_2026-12-24.md current snapshot addendum.
+- PR #80 head before the MobSF restoration: fdd6477f1c127e54687cd426380ac6ce93c9b4be. Exact-head CI 51944870488 PASS: Release build 0 warnings/errors, NUnit 161/161, repository verifier, asset catalog and real WebSocket smoke PASS. Unity 51944870458 PASS: activation succeeded, EditMode 26/26, PlayMode 1/1. Gitleaks and strict zizmor in 51944870470 PASS with no findings; OSV 51944870895 PASS; Policy Gate PASS. Android/iOS jobs SKIPPED by design.
+- PR #80 has no inline review threads or submitted reviews. Its base PR #75 still has 5 unresolved threads (3 DevSkim secret-context alerts and 2 Checkov dispatch-input alerts); replies explain the distinction but do not close them. The current #80 head is based on #75, not main; scanner workflows restricted to PRs targeting main are therefore not fully exercised by that run.
+- Restored MobSF mobile scan in integration branch; removed --no-fail so findings fail the scan job. Commit 0c0da57334bd76bb0df5fdf8e26e88253d2b9692 restored the workflow; commit b9815e0a3c08f4549c40ed25b87f3a8346ac7e8c removed non-failing mode. Exact-head CI is now NOT RUN / PENDING after these commits.
+- The integration candidate removes CRDA, Debricked, Frogbot, EthicalCheck and SecurityCodeScan; reasons and coverage caveats are documented in docs/INTEGRATIONS.md. MobSF was the unique mobile-source scanner and is restored. Independent security review is still required.
+- No PR merged, closed or rebased; main, infrastructure and secrets unchanged. Merge remains BLOCKED until a clean main-targeted integration PR gets full required checks, MobSF evidence, human CODEOWNER/independent specialist reviews, resolved review threads, and verified protected GitHub Environment configuration.
+
+
+## 2026-12-26 — exact PR #80 head 8687e981 validation and scanner scope
+
+- PR #80 head `8687e981d145ec8342f4d1a800c62bdf47e61031`, Draft, stacked on PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`.
+- CI [51948474118](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474118) PASS: Release build 0 warnings/0 errors; NUnit 161/161; repository verifier PASS (including full-SHA action comment invariant); asset catalog 35 records PASS; real WebSocket smoke PASS; Policy Gate PASS.
+- Unity [51948474110](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474110) PASS: Unity Personal activation; EditMode 26/26; PlayMode 1/1; 0 failed/0 skipped; artifact [17912327168](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474110/artifacts/17912327168), SHA-256 `c91ccc72a371bfa238cf57ab599b58c1f0fc798b78dce954b1f9595203a93be1`.
+- Security [51948474122](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474122) PASS: strict zizmor auditor no findings, Gitleaks PASS. OSV [51948474640](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474640) job PASS but logs say no package sources/lockfiles; NuGet dependency coverage BLOCKED pending committed packages.lock.json.
+- MobSF [51948474145](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474145) PASS: `--exit-warning` and SARIF upload. Scope does not include C# or IL2CPP; keep Unity C# and binary/device security checks separate.
+- Upgraded pinned workflow actions to Node 24-compatible releases: checkout v7.0.1 SHA `3d3c42e5aac5ba805825da76410c181273ba90b1`; setup-dotnet v6.1.0 SHA `0f4a354dd5547a28c70b7853dbd95d5b67886e73`. CI completed without the prior Node.js 20 deprecation annotation.
+- Android APK and iOS Xcode export remain SKIPPED on PR events; only manual dispatch from main runs both. No physical device validation.
+- PR #75 still has 5 unresolved review threads; PR #80 remains Draft and stacked. No merge/rebase, main change, secrets or infrastructure changes.

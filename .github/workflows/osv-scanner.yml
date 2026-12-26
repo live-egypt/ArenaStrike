@@ -3,13 +3,17 @@ name: OSV-Scanner
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "integration/phase1-2-unity-ci-convergence-20261222"]
   merge_group:
-    branches: ["main"]
+    branches: ["main", "integration/phase1-2-unity-ci-convergence-20261222"]
   schedule:
     - cron: "28 6 * * 2"
   push:
     branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -18,9 +22,9 @@ jobs:
   scan-scheduled:
     if: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
     permissions:
-      actions: read
+      actions: read # Required by the upstream reusable scanner to read workflow metadata.
       contents: read
-      security-events: write
+      security-events: write # Upload OSV vulnerability findings to GitHub code scanning.
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
       runs-on: ubuntu-24.04
@@ -30,9 +34,9 @@ jobs:
   scan-pr:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
     permissions:
-      actions: read
+      actions: read # Required by the upstream reusable scanner to read workflow metadata.
       contents: read
-      security-events: write
+      security-events: write # Upload OSV vulnerability findings to GitHub code scanning.
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
       runs-on: ubuntu-24.04

@@ -3,17 +3,23 @@ name: Appknox Android artifact security scan
 on:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
-  actions: read
+  actions: read # Locate the successful Unity workflow run and its APK artifact.
 
 jobs:
   appknox:
+    name: Validate and scan Android APK with Appknox
     runs-on: ubuntu-24.04
+    environment: appknox-scan # Environment scope; owner must configure reviewers and move Appknox credentials here.
     permissions:
       contents: read
-      actions: read
-      security-events: write
+      actions: read # Read the source Unity run metadata before downloading its artifact.
+      security-events: write # Upload Appknox SARIF findings to GitHub code scanning.
     steps:
       - name: Check Appknox configuration
         id: config

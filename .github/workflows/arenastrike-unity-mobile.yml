@@ -1,22 +1,12 @@
 name: Unity Mobile Build (Android 12+ & iOS)
-# One verified pipeline: Unity tests first, then Android on main/manual runs,
-# and optional iOS Xcode export on explicit manual dispatch.
+# One verified pipeline: Unity EditMode/PlayMode tests run on eligible PRs,
+# pushes and schedules. A maintainer-triggered workflow_dispatch also runs both
+# Android APK and unsigned iOS Xcode export; neither artifact is auto-published.
 
 on:
   workflow_dispatch:
-    inputs:
-      build_android:
-        description: "Build an Android APK (only when explicitly requested)"
-        required: false
-        type: boolean
-        default: false
-      build_ios:
-        description: "Also export an iOS Xcode project (macOS runner)"
-        required: false
-        type: boolean
-        default: false
   pull_request:
-    branches: [main, vibe/ci-zizmor-consolidation-0b70ac]
+    branches: [main, vibe/ci-zizmor-consolidation-0b70ac, integration/phase1-2-unity-ci-convergence-20261222]
     paths:
       - ".github/workflows/arenastrike-unity-mobile.yml"
       - "src/ArenaStrike.Core/**"
@@ -41,10 +31,11 @@ concurrency:
 
 jobs:
   unity-tests:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Unity EditMode and PlayMode (Personal activation)
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    environment: unity-ci # Environment scope; owner must configure reviewers and migrate Unity credentials here.
     permissions:
       contents: read
     steps:
@@ -153,10 +144,11 @@ jobs:
 
   build-android:
     needs: unity-tests
-    if: github.event_name == 'workflow_dispatch' && inputs.build_android == true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: Android 12+ ARM64 IL2CPP APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    environment: unity-ci # Protected environment; move Unity credentials here and require approval.
     permissions:
       contents: read
     steps:
@@ -246,10 +238,11 @@ jobs:
 
   build-ios:
     needs: unity-tests
-    if: github.event_name == 'workflow_dispatch' && inputs.build_ios == true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: iOS 15+ IL2CPP Xcode project export (unsigned)
     runs-on: macos-15
     timeout-minutes: 90
+    environment: unity-ci # Protected environment; move Unity credentials here and require approval.
     permissions:
       contents: read
     steps:

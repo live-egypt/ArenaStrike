@@ -16,14 +16,21 @@ on:
   schedule:
     - cron: '37 21 * * 6'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
-  contents: read # for actions/checkout to fetch code
-  security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
-  actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
+  contents: read # checkout needs read access to repository source
 
 jobs:
   bearer:
+    name: Run Bearer source security analysis
     runs-on: ubuntu-24.04
+    environment: bearer-scan # Environment scope; owner must configure reviewers and move the Bearer token here.
+    permissions:
+      contents: read
+      security-events: write # upload SARIF results to code scanning
     steps:
       # Checkout project source
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
