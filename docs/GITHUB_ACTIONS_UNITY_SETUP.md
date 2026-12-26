@@ -1,6 +1,6 @@
 # Unity GitHub Actions setup — ArenaStrike
 
-This guide configures the existing GameCI workflow for the Unity project. It does not store license material in Git.
+This guide documents the two distinct Unity CI checks: Buildalon account-based Personal activation/Editor initialization and GameCI tests/mobile exports. Neither stores license material in Git.
 
 ## Current project settings
 
@@ -16,7 +16,7 @@ In GitHub, open:
 
 `live-egypt/ArenaStrike → Settings → Secrets and variables → Actions → New repository secret`
 
-Create these three **Repository secrets**, with the exact names:
+Create these three **Repository secrets**, with the exact names. The same `UNITY_EMAIL` and `UNITY_PASSWORD` names are also used by the Buildalon activation check; its `username` input expects the Unity account email.
 
 | Secret name | Value |
 | --- | --- |
@@ -37,6 +37,10 @@ Do not add quotes around values. Do not commit the `.ulf` file, credentials, or 
 7. After copying the file, sign out of Unity Hub if the Personal seat must be released for CI. GameCI notes that signing out returns a Personal license on Unity Hub 3.7.0 and later.
 
 **Important:** Do not use the obsolete GitHub Actions `.alf` artifact → `license.unity3d.com` manual conversion flow for Personal licensing. The current GameCI Personal workflow is: activate Personal in Unity Hub, use the resulting `.ulf`, and supply all three secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`). If the license is invalidated or Unity changes the activation requirements, repeat the current Unity Hub activation process and update the secret.
+
+## Buildalon license verification
+
+The separate `.github/workflows/unity-license.yml` workflow uses Buildalon to authenticate with the Unity account and verify Editor initialization. It uses `UNITY_EMAIL` and `UNITY_PASSWORD`; the action input is named `username`, but the value is the account email. This route does not require a manually generated `.ulf` file. Keep this workflow restricted to trusted repository events and do not expose credentials to fork code.
 
 ## What runs
 

@@ -154,9 +154,9 @@ A decision without "what would change it" is a guess, not a decision.
 
 ## ADR-011: Mobile build targets (Android 12+ APK & iOS 15.0+ Xcode export)
 
-- **Context:** The project now ships a mobile-capable Unity client (`InputCollector` touch support, `ProceduralAudio`, `Offline AI Trial`, and `MobileBuild.cs`) built via GitHub Actions (`unity-mobile.yml`).
+- **Context:** The project now ships a mobile-capable Unity client (`InputCollector` touch support, `ProceduralAudio`, `Offline AI Trial`, and `MobileBuild.cs`) built via GitHub Actions (`.github/workflows/arenastrike-unity-mobile.yml`).
 - **Decision:** Android builds target minimum API 31 (Android 12), `IL2CPP`, and `ARM64` with `usesCleartextTraffic="false"` in production. iOS exports an `IL2CPP` Xcode project targeting iOS `15.0+`. CI version codes bind to `GITHUB_RUN_NUMBER`.
-- **Consequences:** `unity-mobile.yml` requires Unity license secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`), guarded so fork pull requests cannot access them.
+- **Consequences:** `.github/workflows/arenastrike-unity-mobile.yml` is the sole workflow that consumes Unity license secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`), guarded so fork pull requests cannot access them.
 - **What would change it:** Moving to a self-hosted Unity Licensing Server or dropping mobile targets.
 
 ## ADR-012: Deterministic integer-only multi-agent AI (`BotBrain.cs`)
