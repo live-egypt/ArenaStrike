@@ -12,6 +12,7 @@ namespace ArenaStrike.Tests
     /// and ping/pong. Exercises the actual ConnectionManager receive loop.
     /// </summary>
     [TestFixture]
+    [NonParallelizable]
     public class WebSocketLifecycleTests
     {
         [OneTimeSetUp]
@@ -121,6 +122,34 @@ namespace ArenaStrike.Tests
             Assert.That(async () => await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token),
                 Throws.InstanceOf<OperationCanceledException>(),
                 "Unjoined sockets must not receive world snapshots before hello.");
+        }
+
+        [Test]
+        public async Task SilentSpectator_AfterAcceptedHello_RemainsConnectedPastHelloWindow()
+        {
+            using ClientWebSocket ws = await ConnectAndJoinAsync("SilentSpectator");
+            await Task.Delay(TimeSpan.FromSeconds(6));
+
+            (int serverTick, int _, int _) = await ServerTestHost.GetInfoAsync();
+            uint targetTick = serverTick > 0 ? (uint)(serverTick - 1) : 0u;
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(3);
+            string lastSnapshot = string.Empty;
+            bool receivedCurrentSnapshot = false;
+
+            while (DateTime.UtcNow < deadline)
+            {
+                lastSnapshot = await WebSocketTestClient.ReceiveUntilTypeAsync(
+                    ws, "snap", deadline - DateTime.UtcNow);
+                var state = new GameState();
+                if (Wire.TryDecodeSnapshot(lastSnapshot, state) && state.Tick >= targetTick)
+                {
+                    receivedCurrentSnapshot = true;
+                    break;
+                }
+            }
+
+            Assert.That(receivedCurrentSnapshot, Is.True,
+                $"A hello accepted into the join queue must remain connected past the 5s pre-hello window. Target tick {targetTick}; last snapshot: {lastSnapshot}");
         }
 
         [Test]
