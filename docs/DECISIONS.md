@@ -162,7 +162,7 @@ A decision without "what would change it" is a guess, not a decision.
 
 - **Context:** The project now ships a mobile-capable Unity client (`InputCollector` touch support, `ProceduralAudio`, `Offline AI Trial`, and `MobileBuild.cs`) built via GitHub Actions (`unity-mobile.yml`).
 - **Decision:** Android builds target minimum API 31 (Android 12), `IL2CPP`, and `ARM64` with `usesCleartextTraffic="false"` in production. iOS exports an `IL2CPP` Xcode project targeting iOS `15.0+`. CI version codes bind to `GITHUB_RUN_NUMBER`.
-- **Consequences:** `unity-mobile.yml` requires Unity license secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`), guarded so fork pull requests cannot access them.
+- **Consequences:** The current pinned Buildalon v3 activation path uses `UNITY_EMAIL` and `UNITY_PASSWORD`; it does not consume `UNITY_LICENSE` (that secret belonged to the previous GameCI path). The workflow skips fork pull requests, but same-repository PR jobs still access repository secrets. The `zizmor` auditor flags these references until credentials are moved to a dedicated protected GitHub Environment and the workflow jobs declare that environment.
 - **What would change it:** Moving to a self-hosted Unity Licensing Server or dropping mobile targets.
 
 ## ADR-012: Deterministic integer-only multi-agent AI (`BotBrain.cs`)
@@ -210,3 +210,13 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** Add `com.unity.test-framework` version `1.4.6` to `UnityClient/Packages/manifest.json`. Use the package's transitive `com.unity.ext.nunit` dependency and explicitly reference `UnityEngine.TestRunner`, `UnityEditor.TestRunner` (EditMode only), and `nunit.framework.dll` from the test assembly definitions. Keep `ArenaStrike.Core.dll` as a precompiled reference only in the test assemblies that consume its types. Do not add NUnit NuGet packages or any test framework to `ArenaStrike.Core` or the server.
 - **Consequences:** EditMode and PlayMode tests compile against the same pinned Unity Test Framework package; the test framework remains editor/test infrastructure and does not grant client code authority or add a runtime networking/service dependency. CI must verify package resolution, assembly compilation, and non-empty passing test results before this change is accepted.
 - **What would change it:** A Unity Editor upgrade that requires a different compatible Test Framework version, or removal/replacement of the Unity EditMode/PlayMode test suites after equivalent automated coverage is established.
+
+
+---
+
+## ADR-018: Server ingress budgets and connection lifecycle stay in ArenaStrike.Server
+
+- **Context:** The ingress hardening work initially placed the per-connection input rate budget and the five-second WebSocket drain-close fallback in `ArenaStrike.Core.GameConfig`. These are server abuse-control and transport-lifecycle settings, not deterministic gameplay rules or shared wire schema. A further disconnect race allowed `TryAssignPlayerId` to succeed after drain-close had begun.
+- **Decision:** Keep frame/input/ping rate budgets and drain-close timeout in `ArenaStrike.Server`. `Connection.RequestDrainClose` and `Connection.TryAssignPlayerId` serialize through the lifecycle lock; once graceful drain-close begins, the connection cannot be assigned a player slot. `ArenaStrike.Core` remains limited to deterministic simulation, game rules, validation and protocol constants.
+- **Consequences:** Moving the settings does not change the 120 data-frame/sec, 60 input/sec, 10 JSON-ping/sec budgets or the five-second fallback. It removes server transport policy from the shared deterministic Core assembly and closes the pending-join/drain-close race. No wire message or gameplay rule changes.
+- **What would change it:** A future versioned protocol contract that requires clients and servers to share an input-rate value; that must be separately justified and must not move transport timeout settings into Core.
