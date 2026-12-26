@@ -7,6 +7,7 @@ All notable changes to **ArenaStrike** are documented in this file.
 - WebSocket handshake Origin allowlist (`WebSocket:AllowedOrigins`, `IngressPolicy`) guarding `/ws` against cross-site WebSocket hijacking; native clients (no Origin header) are unaffected.
 - Explicit `ForwardedHeaders:KnownProxies` / `ForwardedHeaders:KnownNetworks` configuration so only the declared reverse proxy can set `X-Forwarded-*` (see `docs/RUNBOOK.md`).
 - Hot-path allocation guard tests: `BotBrain.Decide` and `Simulation.Step` must stay heap-allocation-free.
+- Bounded `PlayerInputSlots` map monotonic PlayerIds to active slots and collect inputs in ascending PlayerId order; high-ID input routing is covered by the real WebSocket smoke.
 
 ### Fixed
 - Arena-full join rejections now deliver the `error full` wire frame before the

@@ -697,3 +697,14 @@ The immutable references were checked against the upstream Git reference/tag API
 - Additional root-cause fixes on this branch: join-queue rejection now uses graceful drain-close; TryAssignPlayerId is serialized against drain-close; server-only rate/timeout settings are removed from Core and kept in Server. The current head after these changes and documentation updates requires fresh exact-head CI/Policy Gate/Security/OSV/Unity evidence.
 - Known integration overlaps remain: PR #52 (GameHost.cs, test project, smoke probe) and PR #57 (Wire.cs, WireTests.cs). Neither dependency stack has been merged into this PR. Resolve source-level overlaps before merge.
 - No independent network/security or Unity specialist approval. Slow-reader saturation, cross-runtime deterministic replay, network impairment, load/soak, Android/iOS export and physical-device tests remain NOT RUN.
+
+
+## 2026-12-26 — Port deterministic PlayerInputSlots from PRs #46/#52 into PR #80
+
+- Ported the bounded PlayerInputSlots mapper and its four NUnit tests, plus the three InputOrderingTests from the PR #46 dependency branch.
+- GameHost no longer iterates a Dictionary for authoritative tick inputs. Active slots are assigned/released for humans and bots; collection is explicitly ascending PlayerId. The join lifecycle callback now includes bot eviction, Simulation.TryAddPlayer and slot assignment under the connection lifecycle lock.
+- Extended the real WebSocket smoke with 20 connect/disconnect cycles, a PlayerId greater than MaxPlayers, and a movement assertion proving that the high ID reaches the authoritative simulation.
+- The existing PR #80 CI/Unity evidence predates this port. Exact-head .NET, smoke, Policy Gate, Security, OSV and Unity validation for the new head is PENDING; no parent-PR test result is inherited.
+- PRs #46/#52 remain open and unmerged. Their unique source changes are ported into PR #80; do not merge those PRs independently or close them until the integration is reviewed.
+- PR #57 Wire/parser/prediction hardening remains a separate unresolved overlap and is not included in this port.
+- No main update, merge, release, deployment, secret or infrastructure change.

@@ -220,3 +220,22 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** Keep frame/input/ping rate budgets and drain-close timeout in `ArenaStrike.Server`. `Connection.RequestDrainClose` and `Connection.TryAssignPlayerId` serialize through the lifecycle lock; once graceful drain-close begins, the connection cannot be assigned a player slot. `ArenaStrike.Core` remains limited to deterministic simulation, game rules, validation and protocol constants.
 - **Consequences:** Moving the settings does not change the 120 data-frame/sec, 60 input/sec, 10 JSON-ping/sec budgets or the five-second fallback. It removes server transport policy from the shared deterministic Core assembly and closes the pending-join/drain-close race. No wire message or gameplay rule changes.
 - **What would change it:** A future versioned protocol contract that requires clients and servers to share an input-rate value; that must be separately justified and must not move transport timeout settings into Core.
+
+
+---
+
+## ADR-019: Bounded active-player input slots and deterministic input ordering
+
+- **Context:** PlayerIds increase monotonically across reconnects while the number of concurrent players is bounded by MaxPlayers. The previous GameHost keyed latest inputs by lifetime PlayerId in a Dictionary and enumerated that collection for each simulation tick. This couples storage to lifetime IDs and makes authoritative input order depend on collection iteration behavior.
+- **Decision:** ArenaStrike.Server owns a bounded PlayerInputSlots mapper with exactly MaxPlayers active slots. It maps monotonic PlayerIds to reusable slots, stores only the latest input per active player, and collects inputs in ascending PlayerId order. GameHost's single simulation thread owns assignment, release, input updates and collection; Simulation.Step receives the resulting arrays and count.
+- **Consequences:** Memory remains bounded by MaxPlayers, lifetime PlayerIds may exceed MaxPlayers safely, and the authoritative tick receives a stable input order. No Core gameplay rule, wire message, tick rate or dependency changes. NUnit tests cover high IDs, slot release/reuse, latest-input semantics and reversed input ordering; the real-server smoke exercises a high PlayerId through an authoritative movement update.
+- **What would change it:** A measured requirement for more concurrent players or a different input scheduling model. Any replacement must retain bounded storage and an explicitly deterministic order, and must remain owned by the single GameHost simulation thread.
+
+---
+
+## ADR-020: Temporary stacked integration branch for CI convergence
+
+- **Context:** The current ingress work (PR #17), Unity/CI baseline (PR #75), and player-slot work (PRs #46/#52) touch overlapping server, test and workflow files. PR #75 itself is based on an older main ancestry and diverges from current main.
+- **Decision:** The branch integration/ingress-on-unity-ci-20261226 and Draft PR #80 are temporary stacked validation artifacts, not a second source-of-truth branch. PR #80 targets PR #75's integration branch only to validate the combined tree. It must not merge directly into main while the parent baseline remains divergent; after the parent is reconciled, port the unique changes onto a fresh main-based branch or explicitly reconcile the ancestry, then rerun all gates. No auto-merge, direct main update or branch deletion is authorized.
+- **Consequences:** The combined ingress/Unity/player-slot source can be tested without rewriting existing PR heads. PRs #17, #46, #52 and #75 remain open until their unique changes and review evidence are reconciled. The temporary branch is removed only after a reviewed merge or explicit closure decision.
+- **What would change it:** PR #75's CI/Unity baseline is reconciled with current main and the maintainer approves a final integration plan with exact-head green checks and specialist review.

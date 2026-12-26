@@ -107,8 +107,19 @@ values. They must come from the approved deployment and client configuration.
 
 ### GitHub Actions secret environments — open security gate (2026-12-26)
 
-- The repository's normal zizmor persona reports no unsuppressed findings but suppresses lower-severity findings. The stricter --persona=auditor run must be used to disposition those findings; do not treat the normal persona result as a complete security review.
+- The normal zizmor persona filters findings according to its selected persona; the stricter --persona=auditor run surfaces additional findings, including lower-confidence cases that may be false positives. Disposition auditor findings individually; do not treat the normal persona result as a complete security review.
 - On the ingress/Unity integration branch, the auditor reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 17 medium findings are all secrets-outside-env references across apisec-scan.yml, appknox.yml, arenastrike-unity-mobile.yml, bearer.yml, crunch42.yml, and unity-license.yml.
 - Three excessive-permission findings were corrected by narrowing Bearer, DevSkim and Scorecard token permissions. The auditor count fell from 59 to 54; no suppression was added.
 - Owner action required: create protected GitHub Environments for the secret-consuming workflows, configure required reviewers/deployment restrictions, move each corresponding credential from repository-level secrets into its dedicated environment, and add the matching environment declaration to the consuming job. Do not share or copy secret values into source or chat. The exact environment names and approval policy must be chosen by the repository owner.
 - Until the environment/secrets migration is complete and the auditor passes, the Security gate is FAIL / BLOCKED. Do not merge this integration PR.
+
+
+#### Proposed environment mapping (not yet configured)
+
+- `apisec-scan` → `.github/workflows/apisec-scan.yml`
+- `appknox-scan` → `.github/workflows/appknox.yml`
+- `unity-ci` → `.github/workflows/arenastrike-unity-mobile.yml` and `.github/workflows/unity-license.yml`
+- `bearer-scan` → `.github/workflows/bearer.yml`
+- `crunch42-scan` → `.github/workflows/crunch42.yml`
+
+These are proposed names only. A repository maintainer must create each environment, configure approval rules, move the matching credential into that environment, remove the repository-level duplicate, and declare the environment on the consuming job. Do not place unrelated provider credentials in one shared environment.

@@ -173,3 +173,29 @@ Required verification before launch: trusted vs untrusted forwarded-header
 tests, allowed/denied/malformed browser Origin tests, native no-Origin tests,
 connection-flood tests, fragmentation/UTF-8/oversize tests, slow-reader tests,
 and a production WSS smoke test. All must be backed by actual test runs.
+
+
+## Protected GitHub Actions secret environments
+
+The strict zizmor auditor currently blocks the integration PR because secret-bearing workflows reference repository-level credentials instead of protected GitHub Environments. This is a maintainer action; no credential value is read, copied or changed by this runbook.
+
+Suggested separate environments:
+
+| Proposed environment | Workflow(s) |
+| --- | --- |
+| `apisec-scan` | `.github/workflows/apisec-scan.yml` |
+| `appknox-scan` | `.github/workflows/appknox.yml` |
+| `unity-ci` | `.github/workflows/arenastrike-unity-mobile.yml`, `.github/workflows/unity-license.yml` |
+| `bearer-scan` | `.github/workflows/bearer.yml` |
+| `crunch42-scan` | `.github/workflows/crunch42.yml` |
+
+For each environment, a repository maintainer should:
+
+1. Open **Settings → Environments** and create the proposed environment.
+2. Configure an appropriate required-reviewer policy for access to credentials; use a qualified independent reviewer where available.
+3. Move only that workflow's credentials from repository-level secrets into the matching environment secrets, preserving the secret names expected by the workflow.
+4. Remove the repository-level duplicate after verifying the environment secret is present; otherwise the job may still access an unprotected repository secret.
+5. Add `environment: <name>` to every job that consumes those credentials.
+6. Re-run the strict auditor and verify all `secrets-outside-env` findings are gone before considering the Security gate PASS.
+
+Do not combine unrelated scanner credentials in one shared environment. Do not paste secret values into PRs, logs, source files or chat. The current Unity Buildalon v3 workflow uses `UNITY_EMAIL` and `UNITY_PASSWORD`, not `UNITY_LICENSE`.

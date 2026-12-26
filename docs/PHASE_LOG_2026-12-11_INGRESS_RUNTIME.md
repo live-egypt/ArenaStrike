@@ -314,3 +314,15 @@ Validation status for this follow-up:
 - Removed the unsupported changelog claim of 54/54 probe sockets; retained only the verified real-server smoke evidence.
 - Unity Editor run 51899035144 was still in progress at the checkpoint; exact latest-head Unity result is not yet claimed. Android/iOS exports and device tests remain NOT RUN.
 - Known overlaps: PR #52 changes GameHost/test project/smoke paths; PR #57 changes Wire/parser/tests. No merge/rebase or source-level integration of those stacks has been performed.
+
+
+### 14. Port bounded player-slot mapping and deterministic input order from PRs #46/#52 — 2026-12-26
+
+- Ported the final PlayerInputSlots implementation from PR #52 and the InputOrderingTests dependency from PR #46 into the temporary PR #80 integration branch. PRs #46 and #52 remain open; no merge was performed.
+- Replaced GameHost's lifetime-PlayerId Dictionary input store and Dictionary iteration with a fixed MaxPlayers slot mapper. Active human and bot slots are assigned/released with lifecycle events; each tick collects latest inputs in ascending PlayerId order.
+- Integrated slot assignment into the connection lifecycle allocation callback so a connection already closing cannot evict a bot or enter the simulation. Bot removal releases its slot; bot spawn reassigns one.
+- Added four PlayerInputSlots NUnit tests (high IDs, bounded capacity/reuse, stale input rejection and latest-input semantics) and three InputOrderingTests (reversed arrays and full-player batches produce identical snapshots).
+- Extended the live WebSocket smoke with 20 churn cycles and a high PlayerId greater than MaxPlayers; it must appear in authoritative snapshots and move after accepted input. This smoke has not yet run on the new head.
+- Prior head a8950333... had CI 89/89, Policy Gate, OSV and Unity EditMode 26/26 + PlayMode 1/1 PASS. Those results predate the PlayerInputSlots port and are not validation for this new head.
+- Exact-head CI, smoke, OSV, Security and Unity after this port are PENDING. The strict zizmor auditor remains an open gate with 17 medium secrets-outside-env findings; owner environment/secret migration is required.
+- PR #57 Wire/parser/prediction overlap remains deferred. No merge, main update, deployment, release or secret change.
