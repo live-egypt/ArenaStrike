@@ -432,3 +432,25 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+## Wire parser hardening — 2026-12-22
+
+- PR #57 adds strict JSON grammar validation with a bounded maximum nesting depth of 64, matching object/array delimiters, string escape/control-character checks, number/literal grammar, and trailing-input rejection.
+- Protocol field lookup now reads root-object properties only and rejects duplicate root keys for fields consumed by the decoder; nested objects can no longer shadow `v`, `type`, or other protocol fields.
+- Regression tests cover mismatched nested delimiters, nested-field shadowing, duplicate root keys, malformed unknown fields, valid moderate nesting, and excessive nesting rejection.
+- This does not change the v1 wire schema or add a JSON dependency. `docs/PROTOCOL.md` remains frozen v1.
+- Exact head `2696a677efa4f0408a309c1ce80f64a8a5339f6a`: CI NOT RUN; local .NET build/tests NOT RUN because `dotnet` is unavailable in the execution container. Do not treat this parser change as validated until CI passes and fuzzing is added.
+- Compatibility blocker: PR #39 emits `GameEvent.MatchReset = 3`, while frozen protocol v1 documents only event types 1 and 2 and PR #57's v1 decoder rejects unknown event types. Do not merge PR #39 with PR #57 until a v2 ADR/protocol/client migration or a v1-compatible event design is approved.
+- Independent protocol/security specialist review remains required. No human review is claimed.
+
+
+- **Additional PR #57 correction (2026-12-22):** snapshot player/projectile coordinates now use the simulation's half-open arena bounds. Tests cover valid max coordinate (`width-1`, `height-1`) and reject exact upper edges. Source `b9c1f17c`; tests `cbb742e0`. Exact-head CI remains NOT RUN.
+
+
+## PR #57 protocol parser — evidence update — 2026-12-22
+
+- Exact head `9698edbb48381ea717b95ef09b68e926070d8a37` passed CI run `51064575884`: .NET build, NUnit 62/62, repository verifier, asset catalog, real WebSocket smoke and Policy Gate.
+- Security: Gitleaks PASS, zizmor FAIL due inherited workflow pinning findings. OSV failed before scan startup due deprecated upload-artifact v3. Unity failed at legacy license preflight (`UNITY_LICENSE` absent); mobile jobs skipped.
+- Strict JSON parser and snapshot half-open bound tests passed in NUnit. Fuzzing, malformed WebSocket frame tests and independent specialist review remain open.
+- PR #39 MatchReset event type 3 remains incompatible with frozen v1 and must not merge with this PR without a protocol v2 ADR or v1-compatible redesign.
