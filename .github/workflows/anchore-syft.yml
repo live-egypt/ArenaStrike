@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   Anchore-Build-Scan:
+    name: Generate and validate container SBOM
     runs-on: ubuntu-24.04
     permissions:
       contents: read
