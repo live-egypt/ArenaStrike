@@ -162,7 +162,7 @@ A decision without "what would change it" is a guess, not a decision.
 
 - **Context:** The project now ships a mobile-capable Unity client (`InputCollector` touch support, `ProceduralAudio`, `Offline AI Trial`, and `MobileBuild.cs`) built via GitHub Actions (`unity-mobile.yml`).
 - **Decision:** Android builds target minimum API 31 (Android 12), `IL2CPP`, and `ARM64` with `usesCleartextTraffic="false"` in production. iOS exports an `IL2CPP` Xcode project targeting iOS `15.0+`. CI version codes bind to `GITHUB_RUN_NUMBER`.
-- **Consequences:** The current pinned Buildalon v3 activation path uses `UNITY_EMAIL` and `UNITY_PASSWORD`; it does not consume `UNITY_LICENSE` (that secret belonged to the previous GameCI path). The workflow skips fork pull requests, but same-repository PR jobs still access repository secrets. The `zizmor` auditor flags these references until credentials are moved to a dedicated protected GitHub Environment and the workflow jobs declare that environment.
+- **Consequences:** The pinned Buildalon v3 activation path uses `UNITY_EMAIL` and `UNITY_PASSWORD`; it does not consume `UNITY_LICENSE` (that secret belonged to the previous GameCI path). The Unity Editor job is eligible on same-repository PRs and main push/schedule; fork PRs are skipped. Android and iOS export jobs run only after Editor tests succeed and only on an explicit `workflow_dispatch` from `main`. To avoid user-controlled build parameters, the dispatch has no inputs and intentionally runs both platform exports. Jobs declare the `unity-ci` environment, but a repository maintainer must still configure required reviewers/deployment restrictions and move credentials out of repository-level secrets; a YAML declaration alone is not a protection rule.
 - **What would change it:** Moving to a self-hosted Unity Licensing Server or dropping mobile targets.
 
 ## ADR-012: Deterministic integer-only multi-agent AI (`BotBrain.cs`)
@@ -258,3 +258,13 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** Track nextTick from LastAckedTick + 1. Skip every input with Tick less than nextTick, fill missing ticks with empty inputs, apply the next valid input once, then advance nextTick. Inputs remain ordered by Tick and only the local player is predicted.
 - **Consequences:** Duplicate and out-of-order input records are explicitly skipped before entering Simulation.Step. Shared Core behavior remains integer-only and is exercised by .NET tests and Unity's imported Core assembly. No wire format or server authority change.
 - **What would change it:** A versioned prediction protocol that supports rollback or multiple inputs per simulation tick; it must define deterministic ordering and add .NET/Unity replay-hash coverage.
+
+
+---
+
+## ADR-023: Unity mobile exports use a zero-input manual dispatch and scoped environments
+
+- **Context:** Checkov flagged the workflow's boolean `workflow_dispatch` inputs for selecting Android and iOS builds. The inputs controlled only job conditions, not shell commands or build settings, but the policy explicitly requires zero manual inputs. The same workflow also uses Unity credentials for Editor tests and mobile exports, so secret access needs a dedicated Environment boundary.
+- **Decision:** Remove all `workflow_dispatch` inputs. A manual dispatch from `main` runs the Editor test job first, then both Android ARM64/IL2CPP APK and unsigned iOS Xcode exports. Automatic PR/push/schedule execution remains validation-only; fork PRs do not receive Unity secrets. Secret-consuming jobs declare `environment: unity-ci`. APIsec, Appknox, Bearer and Crunch42 each declare their own dedicated named Environment. No workflow-level publishing or signing is added.
+- **Consequences:** Manual mobile validation is more expensive because both platform jobs run together; a single-platform selection is intentionally unavailable under the zero-input policy. Environment declarations are only code references. The repository owner must create/configure environments, add required reviewers and deployment branch restrictions, move matching secrets from repository-level to environment-level, and remove repository duplicates. Until that settings work is independently verified, secret protection and the strict Security gate remain BLOCKED.
+- **What would change it:** A policy-approved design using separate zero-input platform workflows or a reusable validated workflow, provided each retains main-only dispatch, editor-test dependency, artifact validation, and protected environment boundaries.
