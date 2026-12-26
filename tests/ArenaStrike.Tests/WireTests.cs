@@ -251,5 +251,36 @@ namespace ArenaStrike.Tests
         {
             Assert.That(Wire.EscapeJsonString("Player_1-OK"), Is.EqualTo("Player_1-OK"));
         }
+
+        [Test]
+        public void Encode_UsesInvariantCultureForNumbers()
+        {
+            var previous = System.Threading.Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+                culture.NumberFormat.NegativeSign = "~";
+                System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+
+                string inputJson = Wire.EncodeInput(new InputCommand(7, -1, 0, false));
+                Assert.That(inputJson, Does.Contain("\"x\":-1"));
+                Assert.That(inputJson, Does.Not.Contain("~"));
+
+                var state = new GameState();
+                Simulation.Reset(state);
+                Simulation.TryAddPlayer(state, out int sid);
+                int sIdx = state.FindPlayer(sid);
+                state.Players[sIdx].X = -5;
+                state.Players[sIdx].Y = -7;
+                string snapshotJson = Wire.EncodeSnapshot(state);
+                Assert.That(snapshotJson, Does.Contain("\"x\":-5"));
+                Assert.That(snapshotJson, Does.Contain("\"y\":-7"));
+                Assert.That(snapshotJson, Does.Not.Contain("~"));
+            }
+            finally
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = previous;
+            }
+        }
     }
 }
