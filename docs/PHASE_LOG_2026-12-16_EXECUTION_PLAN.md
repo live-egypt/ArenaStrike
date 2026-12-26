@@ -953,4 +953,34 @@ For each of the 26 non-main branches without an open PR head:
 - Codacy, Bandit, Bearer, Hadolint, MobSF, and Syft had passed; DevSkim, Defender and OSSAR were still running at the last poll.
 - This confirms the documentation PR is synchronized with main but remains blocked by repository-wide Security/OSV workflow failures. Do not merge until required checks pass and independent review requirements are satisfied.
 - No source/workflow change was made to fix these failures in this documentation PR; workflow remediation belongs in the dedicated CI integration path and must be validated there.
+---
 
+## Exact-head validation update — 2026-12-26 (post-sync current head)
+
+This checkpoint supersedes the earlier pending status for the documentation-only PR #55 head recorded immediately above. It does not alter runtime or workflow code.
+
+### PR #55 — exact current head before this documentation append
+
+- Head: `d0b562aade0c4c5b2e1cec8cfe57b9c47a2e48cf`; base/main: `44e4dad43b583edd414f93deef634ba1e07b9d07`.
+- **PASS — .NET CI / Policy Gate:** run [51891254277](https://github.com/live-egypt/ArenaStrike/actions/runs/51891254277). Release build: 0 warnings / 0 errors; NUnit: 44/44; repository verifier, asset catalog validation, real Kestrel/WebSocket smoke and Policy Gate all passed.
+- **FAIL — Security:** run [51891254234](https://github.com/live-egypt/ArenaStrike/actions/runs/51891254234). Gitleaks passed; zizmor failed with exit code 14 and 149 findings (32 high, 29 medium, 88 suppressed, 29 unsafe fixes). Findings include unpinned action references (including `.github/workflows/unity-license.yml`), `artipacked` credential-persistence warnings and broad workflow permissions. Do not apply the unsafe auto-fixes or suppress the audit wholesale.
+- **FAIL — OSV-Scanner:** run [51891254614](https://github.com/live-egypt/ArenaStrike/actions/runs/51891254614) failed during runner setup, before the scan, because the reusable workflow references deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. This is a workflow bootstrap failure, not a reported package vulnerability.
+- **PASS at workflow/job level, NOT CLEAN as an analysis:** Codacy run [51891254264](https://github.com/live-egypt/ArenaStrike/actions/runs/51891254264) completed green, but its log shows analyzer failures because Docker API client 1.39 is below the runner's minimum 1.40; multiple analyzer containers failed, and two documentation paths referenced by the scanner were absent. Do not call this a clean Codacy scan.
+- **PASS — other completed scanner workflows:** Bandit 51891254251; Syft 51891254319; Hadolint 51891254199; PSScriptAnalyzer 51891254253; Bearer 51891254207; MobSF 51891254304; OSSAR 51891254344; DevSkim 51891254225; Microsoft Defender 51891254282.
+- Unity EditMode/PlayMode, Android APK and iOS export were **NOT RUN on this documentation-only PR head**; no Unity workflow run was returned for this SHA. Do not transfer Unity evidence from another PR.
+
+### PR #75 — refreshed exact-head evidence and review state
+
+- Live PR metadata still identifies head `3c275a48bc40109e700088a2e05034d487a78d14`, Draft, base `main`.
+- **PASS — CI / Policy Gate:** run [51456722957](https://github.com/live-egypt/ArenaStrike/actions/runs/51456722957); Release build and NUnit 44/44, repository verifier, real server/WebSocket smoke and Policy Gate passed.
+- **PASS — Unity Editor:** run [51456722774](https://github.com/live-egypt/ArenaStrike/actions/runs/51456722774); EditMode 26/26 and PlayMode 1/1, failed=0/skipped=0. Android ARM64 IL2CPP APK and iOS Xcode export jobs were skipped; no device validation is established.
+- **PASS — Security and OSV workflow runs:** Security 51456722782 (Gitleaks and zizmor jobs passed); OSV 51456723384 passed.
+- **Review remains BLOCKED:** the PR has 19 inline review threads, 16 unresolved and 3 resolved/outdated. The unresolved findings include three DevSkim token/key detections on Unity workflow secret expressions, two Checkov findings on `workflow_dispatch` inputs, and eleven DevSkim localhost detections in URL-policy test cases. Each requires contextual disposition; do not delete test coverage or silence scanners to reduce the count.
+- **Documentation inconsistency found:** `docs/PR_BACKLOG_TRIAGE_2026-12-24.md` on the PR #75 branch reports current main `4625e41...` and PR #75 head `4d2575d...`, while current live PR metadata reports main base SHA `44e4dad...` and PR head `3c275a...`. Treat the embedded snapshot as stale and correct it before relying on that file as the current inventory.
+- PR #75 remains Draft and is not merge-ready. The active CODEOWNERS file names only `@live-egypt`; no independent human CODEOWNER/security/Unity approval is evidenced.
+
+### Actions and limits
+
+- This is an exact-head revalidation and documentation follow-up only. No source/runtime code, workflows, dependencies, secrets, infrastructure or `main` were changed by this checkpoint.
+- No PR was merged or closed, no branch was deleted, and no release/deployment was performed.
+- Remaining work: remediate zizmor and OSV at the approved CI integration source; repair Codacy tool compatibility and missing paths; resolve the 16 current review threads with evidence; correct the stale PR #75 audit snapshot; obtain independent qualified reviews; run mobile platform exports and device/network/performance validation.
