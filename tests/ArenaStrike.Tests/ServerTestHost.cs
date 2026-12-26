@@ -23,6 +23,7 @@ namespace ArenaStrike.Tests
         public static void Start()
         {
             Assert.That(_process, Is.Null, "Server test host already started.");
+            lock (OutputLock) Output.Clear();
 
             string serverDir = FindRepoRoot(TestContext.CurrentContext.TestDirectory);
             serverDir = Path.Combine(serverDir, "src", "ArenaStrike.Server");
@@ -34,16 +35,23 @@ namespace ArenaStrike.Tests
             string serverDll = Path.Combine(serverDir, "bin", configuration, "net10.0", "ArenaStrike.Server.dll");
             Assert.That(File.Exists(serverDll), Is.True, $"Server dll not found at {serverDll}");
 
-            string host = Environment.ProcessPath ?? "dotnet";
+            string processPath = Environment.ProcessPath ?? string.Empty;
+            string host = string.Equals(
+                Path.GetFileNameWithoutExtension(processPath),
+                "dotnet",
+                StringComparison.OrdinalIgnoreCase)
+                ? processPath
+                : "dotnet";
             var psi = new ProcessStartInfo
             {
                 FileName = host,
-                Arguments = $"exec \"{serverDll}\"",
                 WorkingDirectory = serverDir,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
             };
+            psi.ArgumentList.Add("exec");
+            psi.ArgumentList.Add(serverDll);
             psi.Environment["ARENASTRIKE_MIN_PLAYERS"] = "0";
             _process = Process.Start(psi);
             Assert.That(_process, Is.Not.Null, "Failed to start the server process.");
@@ -130,6 +138,9 @@ namespace ArenaStrike.Tests
             lock (OutputLock)
             {
                 Output.AppendLine(line);
+                const int maxCharacters = 32768;
+                if (Output.Length > maxCharacters)
+                    Output.Remove(0, Output.Length - maxCharacters);
             }
         }
 
