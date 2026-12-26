@@ -123,17 +123,18 @@ The current Buildalon workflow does **not** consume `UNITY_LICENSE`; that
 variable belonged to the previous GameCI activation path. Do not add it unless
 the workflow is deliberately migrated back to that implementation.
 
-**Security blocker:** Unity jobs now declare `environment: unity-ci`, but this
-YAML declaration does not create protection rules or move credentials. Before
-treating secret-bearing PR workflows as merge-ready, a repository maintainer
-must create/configure the `unity-ci` GitHub Environment, require an appropriate
-reviewer, restrict deployment branches, move `UNITY_EMAIL` and
-`UNITY_PASSWORD` from repository-level secrets into that environment, and
-remove the repository-level duplicates after verifying the environment
-secrets. The Editor, Android and iOS jobs all use these credentials. Fork PRs
-are skipped; same-repository PRs are eligible but must be gated by the
-configured environment. No secret value or Environment setting was changed
-by this repository patch.
+**Security blocker:** Unity jobs now declare `environment: unity-ci`, and the
+strict zizmor auditor passes on PR #80 head `131af5fb` with no findings. However,
+the YAML declaration does not create protection rules or move credentials.
+Before treating secret-bearing PR workflows as operationally protected, a
+repository maintainer must create/configure the `unity-ci` GitHub Environment,
+require an appropriate reviewer, restrict deployment branches, move
+`UNITY_EMAIL` and `UNITY_PASSWORD` from repository-level secrets into that
+environment, and remove the repository-level duplicates after verifying the
+environment secrets. The Editor, Android and iOS jobs all use these
+credentials. Fork PRs are skipped; same-repository PRs are eligible but must
+be gated by the configured environment. No secret value or Environment
+setting was changed by this repository patch.
 
 Never place these values in source files, workflow YAML, issue comments, build
 artifacts, logs, or chat. Do not send them to a reviewer. No secret value has
@@ -180,7 +181,7 @@ and a production WSS smoke test. All must be backed by actual test runs.
 
 ## Protected GitHub Actions secret environments
 
-The strict zizmor auditor currently blocks the integration PR because secret-bearing workflows reference repository-level credentials instead of protected GitHub Environments. This is a maintainer action; no credential value is read, copied or changed by this runbook.
+The strict zizmor auditor previously blocked the integration PR because secret-bearing workflow references lacked `environment:` declarations. Those declarations now exist and the strict auditor passes on exact head `131af5fb`. The remaining operational gate is a maintainer action: create the named GitHub Environments, configure reviewers/branch restrictions, migrate matching secrets from repository-level to Environment-level secrets, remove repository-level duplicates and verify the resulting settings/run. No credential value is read, copied or changed by this runbook.
 
 Suggested separate environments:
 
