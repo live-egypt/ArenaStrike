@@ -20,6 +20,7 @@ namespace ArenaStrike.Server
         private const int MaxWebSocketFramesPerSecondPerConnection = 120;
         private const int MaxInputsPerSecondPerConnection = 60;
         private const int MaxPingsPerSecondPerConnection = 10;
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
         private int _activeConnectionCount;
@@ -137,19 +138,21 @@ namespace ArenaStrike.Server
             long frameLastTimestamp = Stopwatch.GetTimestamp();
             long inputLastTimestamp = frameLastTimestamp;
             long pingLastTimestamp = frameLastTimestamp;
-            DateTimeOffset connectedAt = DateTimeOffset.UtcNow;
+            long connectedAtTimestamp = Stopwatch.GetTimestamp();
+            bool helloAccepted = false;
 
             while (!linkedCts.IsCancellationRequested && socket.State == WebSocketState.Open && !connection.CloseRequested)
             {
                 WebSocketReceiveResult result;
                 try
                 {
-                    if (connection.PlayerId == 0)
+                    if (connection.PlayerId == 0 && !helloAccepted)
                     {
-                        TimeSpan elapsed = DateTimeOffset.UtcNow - connectedAt;
-                        if (elapsed >= TimeSpan.FromSeconds(5)) break;
+                        TimeSpan elapsed = Stopwatch.GetElapsedTime(connectedAtTimestamp);
+                        TimeSpan remaining = TimeSpan.FromSeconds(5) - elapsed;
+                        if (remaining <= TimeSpan.Zero) break;
                         using var helloTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(linkedCts.Token);
-                        helloTimeoutCts.CancelAfter(TimeSpan.FromSeconds(5) - elapsed);
+                        helloTimeoutCts.CancelAfter(remaining);
                         result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), helloTimeoutCts.Token);
                     }
                     else
@@ -193,7 +196,29 @@ namespace ArenaStrike.Server
                     continue;
                 }
                 if (message.Length > maxBytes) break;
-                string text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                string text;
+                try
+                {
+                    // Decode the complete reassembled message strictly. Invalid
+                    // UTF-8 must not be replaced with U+FFFD and parsed as JSON.
+                    text = StrictUtf8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                }
+                catch (DecoderFallbackException)
+                {
+                    try
+                    {
+                        await socket.CloseOutputAsync(
+                            WebSocketCloseStatus.InvalidPayloadData,
+                            "invalid UTF-8",
+                            linkedCts.Token);
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (WebSocketException ex)
+                    {
+                        _logger.LogDebug(ex, "WebSocket invalid-UTF8 close handshake failed");
+                    }
+                    break;
+                }
                 message.SetLength(0);
 
                 if (!Wire.TryGetMessageType(text, out string type)) continue;
@@ -205,6 +230,13 @@ namespace ArenaStrike.Server
                     if (!host.RequestJoin(name, connection))
                     {
                         connection.TryRejectAndDrainClose(Wire.EncodeError("full"));
+                    }
+                    else
+                    {
+                        // The hello is accepted into the bounded join queue.
+                        // Do not apply the pre-hello timeout while GameHost assigns
+                        // the PlayerId on its next authoritative tick.
+                        helloAccepted = true;
                     }
                     continue;
                 }
