@@ -812,3 +812,15 @@ The immutable references were checked against the upstream Git reference/tag API
 - Restored MobSF mobile scan in integration branch; removed --no-fail so findings fail the scan job. Commit 0c0da57334bd76bb0df5fdf8e26e88253d2b9692 restored the workflow; commit b9815e0a3c08f4549c40ed25b87f3a8346ac7e8c removed non-failing mode. Exact-head CI is now NOT RUN / PENDING after these commits.
 - The integration candidate removes CRDA, Debricked, Frogbot, EthicalCheck and SecurityCodeScan; reasons and coverage caveats are documented in docs/INTEGRATIONS.md. MobSF was the unique mobile-source scanner and is restored. Independent security review is still required.
 - No PR merged, closed or rebased; main, infrastructure and secrets unchanged. Merge remains BLOCKED until a clean main-targeted integration PR gets full required checks, MobSF evidence, human CODEOWNER/independent specialist reviews, resolved review threads, and verified protected GitHub Environment configuration.
+
+
+## 2026-12-26 — exact PR #80 head 8687e981 validation and scanner scope
+
+- PR #80 head `8687e981d145ec8342f4d1a800c62bdf47e61031`, Draft, stacked on PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`.
+- CI [51948474118](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474118) PASS: Release build 0 warnings/0 errors; NUnit 161/161; repository verifier PASS (including full-SHA action comment invariant); asset catalog 35 records PASS; real WebSocket smoke PASS; Policy Gate PASS.
+- Unity [51948474110](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474110) PASS: Unity Personal activation; EditMode 26/26; PlayMode 1/1; 0 failed/0 skipped; artifact [17912327168](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474110/artifacts/17912327168), SHA-256 `c91ccc72a371bfa238cf57ab599b58c1f0fc798b78dce954b1f9595203a93be1`.
+- Security [51948474122](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474122) PASS: strict zizmor auditor no findings, Gitleaks PASS. OSV [51948474640](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474640) job PASS but logs say no package sources/lockfiles; NuGet dependency coverage BLOCKED pending committed packages.lock.json.
+- MobSF [51948474145](https://github.com/live-egypt/ArenaStrike/actions/runs/51948474145) PASS: `--exit-warning` and SARIF upload. Scope does not include C# or IL2CPP; keep Unity C# and binary/device security checks separate.
+- Upgraded pinned workflow actions to Node 24-compatible releases: checkout v7.0.1 SHA `3d3c42e5aac5ba805825da76410c181273ba90b1`; setup-dotnet v6.1.0 SHA `0f4a354dd5547a28c70b7853dbd95d5b67886e73`. CI completed without the prior Node.js 20 deprecation annotation.
+- Android APK and iOS Xcode export remain SKIPPED on PR events; only manual dispatch from main runs both. No physical device validation.
+- PR #75 still has 5 unresolved review threads; PR #80 remains Draft and stacked. No merge/rebase, main change, secrets or infrastructure changes.
