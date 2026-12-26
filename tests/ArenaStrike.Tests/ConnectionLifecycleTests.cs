@@ -17,5 +17,16 @@ namespace ArenaStrike.Tests
             Assert.That(connection.TrySend("late frame"), Is.False);
             connection.Complete();
         }
+
+        [Test]
+        public void TryAssignPlayerId_FailsAfterDrainCloseBegins()
+        {
+            var connection = new Connection(null!, null!);
+            connection.RequestDrainClose();
+
+            Assert.That(connection.TryAssignPlayerId(42), Is.False);
+            Assert.That(connection.PlayerId, Is.Zero);
+            connection.Complete();
+        }
     }
 }
