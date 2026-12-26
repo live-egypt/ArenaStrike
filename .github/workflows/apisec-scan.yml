@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      security-events: write
-      actions: read
+      security-events: write # Upload APIsec SARIF findings to GitHub code scanning.
+      actions: read # Read workflow run metadata needed by the SARIF upload action.
     steps:
       - name: Check APIsec configuration
         id: config
