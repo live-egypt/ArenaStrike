@@ -676,3 +676,14 @@ The immutable references were checked against the upstream Git reference/tag API
 - Security/OSV/Bandit/OSSAR/Defender/DevSkim workflow/Bearer/Hadolint/Syft/PSScriptAnalyzer workflow conclusions: PASS. Separate GHAS code-scanning results remain non-clean: DevSkim 3 errors/11 notes; Checkov 1 error/1 warning plus a configuration-parity neutral result; CodeQL PASS; Bandit GHAS comparison NEUTRAL because Defender/OSSAR workflow configuration differs from main.
 - Codacy [51455894501](https://github.com/live-egypt/ArenaStrike/actions/runs/51455894501): workflow PASS but scan NOT CLEAN/PARTIAL — 20 issues, 2 analysis errors; Checkov 6, Lizard 11 across 8 files, Prospector 2, ShellCheck 1; Semgrep 1 partial file + 7 skipped; PMD7 1 analysis error; ShellCheck 0.9.0 below required 0.11.0. Runtime installation of scanner tools means reproducibility remains to be fixed.
 - Android APK, iOS Xcode export, device tests, cross-runtime replay, network stress/load/soak and mobile performance/thermal/battery remain NOT RUN. No independent human review. PR #75 stays Draft and is not merge-ready.
+
+
+## 2026-12-26 — Ingress workstream ported onto Unity/CI integration branch
+
+- Created stacked integration branch `integration/ingress-on-unity-ci-20261226` from PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`; no existing PR or main branch was rewritten.
+- Ported PR #17 server/Core ingress implementation, tests and real-WebSocket smoke changes. Retained PR #75's CI and Unity workflow files; did not copy PR #17's older OSV workflow over the v2.7.1 CI baseline.
+- Added ADR-010 clarification for pure server-policy unit tests and updated the security threat model to distinguish per-connection token buckets from proxy-level per-IP/aggregate controls.
+- **NOT RUN:** this new stacked branch has not yet received exact-head CI, Policy Gate, Security, OSV or Unity checks. No pass is inferred from either parent PR.
+- Baseline only: PR #75 head `3c275a48...` had CI/Policy Gate PASS and Unity Editor PASS (EditMode 26/26, PlayMode 1/1); Android and iOS export jobs were skipped. PR #54's zizmor job reported no unsuppressed findings but 59 suppressed findings, which still require audit.
+- Remaining integration gates: inspect all copied source/test diffs, validate exact branch CI and Unity, audit suppressed workflow findings, resolve review threads, obtain independent network/security and Unity review, and run Android/iOS exports and device/load tests.
+- No merge, release, deployment, main update, secrets or infrastructure changes.
