@@ -128,3 +128,10 @@ These are proposed names only. A repository maintainer must create each environm
 ### Strict workflow auditor gate — 2026-12-26
 
 The strict zizmor auditor on PR #80 head 6ef7840f reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 17 medium findings are secrets referenced outside dedicated GitHub Environments. The normal persona reports no unsuppressed findings but suppresses these 54 findings; it is not a complete security pass. Three excessive-permission findings in Bearer, DevSkim and Scorecard were narrowed without suppressions. Owner action remains required: create protected GitHub Environments, migrate credentials into them, configure reviewers/deployment restrictions, and declare the matching environment on every consuming job. No secrets were read or changed. Until then, the strict Security gate remains FAIL/BLOCKED.
+
+
+### Strict auditor disposition — exact validated head 0780eb68 (2026-12-26)
+
+The strict zizmor auditor run 51903667493 reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 11 informational findings are `anonymous-definition` on unnamed workflow jobs; explicit job names were added on the integration branch in the subsequent CI cleanup. The 17 medium findings are `secrets-outside-env` in APIsec, Appknox, Unity mobile, Bearer, 42Crunch and Unity-license workflows. The 26 low findings include concurrency and permission-documentation observations surfaced by the auditor persona. The exact low-finding rule IDs and locations remain to be dispositioned; no blanket suppressions are permitted.
+
+**Credential boundary:** Adding an `environment:` declaration alone is not a fix. Each secret-bearing workflow must be bound to a protected GitHub Environment, with credentials migrated from repository-level secrets into that environment, required reviewers and deployment branch restrictions configured. This repository work cannot create the environment or move secret values. The 17 medium findings remain an owner-controlled security gate.
