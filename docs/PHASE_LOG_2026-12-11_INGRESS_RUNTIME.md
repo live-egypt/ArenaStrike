@@ -284,3 +284,19 @@ Validation status for this follow-up:
 - **Unity/mobile:** Editor tests blocked by missing `UNITY_LICENSE`; Android/iOS exports and physical devices NOT RUN.
 - **Review:** no independent network/security specialist approval is recorded. Existing Origin-test literal threads still require explicit disposition.
 - **Branch integration:** current main is `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #17 base SHA is `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`. Reconcile against current main and overlapping PR #25 / source branches before merge. PR remains open; no merge, deletion, deployment or release occurred.
+
+
+### 12. التحقق الدقيق من رأس التوثيق الحالي — 2026-12-26
+
+- رأس PR #17 قبل هذا التحديث: `11bbc3970e05443639d89397d2fd1e5cb495715b`.
+- **PASS — Release build:** 0 warnings / 0 errors.
+- **PASS — NUnit:** 86/86.
+- **PASS — CI / Policy Gate / repository verifier / asset catalog / real Kestrel-WebSocket smoke:** run [51896708156](https://github.com/live-egypt/ArenaStrike/actions/runs/51896708156). سجل المهمة يثبت `Build succeeded` و`Test Run Successful` و`SMOKE: all checks passed`.
+- **PASS — OSV-Scanner:** run [51896708455](https://github.com/live-egypt/ArenaStrike/actions/runs/51896708455).
+- **PASS — Gitleaks:** Security run [51896707968](https://github.com/live-egypt/ArenaStrike/actions/runs/51896707968). **FAIL — zizmor** في التشغيل نفسه: 149 finding (32 high، 28 medium، 89 suppressed، 29 unsafe fixes). تشمل الأنماط المثبتة مراجع Actions غير مثبتة على commit SHA، checkout دون `persist-credentials: false`، وصلاحيات واسعة. لا تستخدم unsafe autofix ولا blanket suppression.
+- **PASS على مستوى workflow/job:** Bearer 51896708000، OSSAR 51896708032، Hadolint 51896707984، DevSkim 51896707990، Microsoft Defender 51896707976، Codacy 51896707985، MobSF 51896708074، PSScriptAnalyzer 51896707970، Bandit 51896707993، Syft 51896707958. نجاح workflow لا يعني أن كل أداة فرعية خالية من findings.
+- **FAIL — Unity activation preflight:** run 51896707986؛ `HAS_UNITY_LICENSE=false` بينما `HAS_UNITY_EMAIL=true` و`HAS_UNITY_PASSWORD=true`. لم تبدأ EditMode/PlayMode؛ Android وiOS jobs SKIPPED. لا توجد نتيجة Unity Editor أو mobile build لهذا الرأس.
+- **Branch integration:** main هو `44e4dad43b583edd414f93deef634ba1e07b9d07`، وقاعدة PR ما زالت `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`. المقارنة: 65 commits ahead و3 behind، merge-base هو قاعدة PR القديمة. التغيير الذي دخل main عبر PR #79 هو ملف `docs/PRODUCTION_READINESS_MANIFEST.md` فقط؛ لا يعني ذلك أن PR #17 قد تم تحديثه. لم تتم مزامنة الفرع.
+- **Review:** 4 threads DevSkim مفتوحة على literals اختبار Origin، و2 resolved/outdated. المراجعة الأمنية المكتوبة سابقًا مقدمة من مالك المستودع نفسه وليست موافقة مستقلة. لا يوجد سجل موافقة مختص مستقل.
+- **NOT RUN:** slow-reader socket-buffer saturation وقياس fallback ذي الخمس ثواني، اختبارات أجهزة فعلية، اختبارات فقد/تذبذب الشبكة، load/soak، cross-runtime replay.
+- لا merge أو rebase أو update-branch أو تعديل main أو secrets أو infrastructure أو deployment أو release تم في هذه المرحلة. هذا التحديث توثيقي فقط، وستحتاج commits التوثيق إلى exact-head CI جديد.
