@@ -75,3 +75,15 @@ At PR #80 head fdd6477f1c127e54687cd426380ac6ce93c9b4be before MobSF restoration
 - New MobSF exact-head CI: NOT RUN / PENDING.
 - Production, infrastructure and secrets: unchanged.
 - Next: build a clean main-based integration branch from the reviewed tree diff, run the full main-targeted CI matrix, then request qualified independent review.
+
+
+### Exact-head CI correction — 2026-12-26
+
+On initial clean PR #81 head fbfb531dc879fc64e07ad623a260cd3d919b45dd:
+- Policy Gate PASS.
+- Release build and NUnit ran: 161/161 tests passed.
+- Repository verifier FAIL only because the restored MobSF action SHA lacked a trailing auditable version/provenance comment.
+- MobSF workflow PASS; SARIF validation and upload succeeded. The action defaulted to --exit-warning, so no --no-fail behavior was present.
+- DevSkim action workflow PASS, but a separate code-scanning status check named devskim reported FAIL and requires alert-level triage.
+- Gitleaks, zizmor, OSV, SBOM, Bearer, Hadolint and PSScriptAnalyzer PASS at the initial clean PR head.
+- Added a commit-only provenance comment after checking upstream refs: tag v1.2.0 points to parent e48f780d04c4fdd38ec07c1de3d2210513f48ecd; selected pin 27ff864318c5e3bf122295ad2553b441a948a3e3 is a later merge commit. New exact-head CI after this comment is required.
