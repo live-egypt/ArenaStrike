@@ -162,12 +162,22 @@ namespace ArenaStrike.Server
                 }
                 if (result.MessageType == WebSocketMessageType.Close) break;
 
+                // Once a rate limit is exceeded, stop processing input but keep
+                // receiving until the peer acknowledges the server Close frame.
+                // RequestDrainClose completes the outgoing queue and arms a
+                // bounded five-second abort fallback.
+                if (connection.DrainCloseRequested) continue;
+
                 // Count frames before decoding so fragmented, binary and
                 // unknown-message traffic all consume the same bounded budget.
                 if (!TryConsumeRateToken(
                     ref frameTokens,
                     ref frameLastTimestamp,
-                    MaxWebSocketFramesPerSecondPerConnection)) break;
+                    MaxWebSocketFramesPerSecondPerConnection))
+                {
+                    connection.RequestDrainClose();
+                    continue;
+                }
 
                 if (result.MessageType != WebSocketMessageType.Text) continue;
 
@@ -205,7 +215,11 @@ namespace ArenaStrike.Server
                     if (!TryConsumeRateToken(
                         ref inputTokens,
                         ref inputLastTimestamp,
-                        GameConfig.MaxInputsPerSecondPerPlayer)) break;
+                        GameConfig.MaxInputsPerSecondPerPlayer))
+                    {
+                        connection.RequestDrainClose();
+                        continue;
+                    }
                     if (!Wire.TryDecodeInput(text, out InputCommand input)) continue;
                     host.TryEnqueueInput(new InputEnvelope(connection.PlayerId, Validation.ClampInput(input)));
                     continue;
@@ -215,7 +229,11 @@ namespace ArenaStrike.Server
                     if (!TryConsumeRateToken(
                         ref pingTokens,
                         ref pingLastTimestamp,
-                        MaxPingsPerSecondPerConnection)) break;
+                        MaxPingsPerSecondPerConnection))
+                    {
+                        connection.RequestDrainClose();
+                        continue;
+                    }
                     if (Wire.TryDecodePing(text, out uint tick))
                     {
                         connection.TrySend(Wire.EncodePong(tick));
