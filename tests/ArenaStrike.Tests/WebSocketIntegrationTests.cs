@@ -11,6 +11,7 @@ namespace ArenaStrike.Tests
     /// fields (tick, player identity, health, alive, movement).
     /// </summary>
     [TestFixture]
+    [NonParallelizable]
     public class WebSocketIntegrationTests
     {
         [OneTimeSetUp]
