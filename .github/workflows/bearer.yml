@@ -21,6 +21,7 @@ permissions:
 
 jobs:
   bearer:
+    name: Run Bearer source security analysis
     runs-on: ubuntu-24.04
     permissions:
       contents: read
