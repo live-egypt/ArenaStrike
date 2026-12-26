@@ -203,8 +203,7 @@ namespace ArenaStrike.Server
                     if (!Wire.TryDecodeHello(text, out string name)) break;
                     if (!host.RequestJoin(name, connection))
                     {
-                        connection.TrySend(Wire.EncodeError("full"));
-                        connection.RequestClose();
+                        connection.TryRejectAndDrainClose(Wire.EncodeError("full"));
                     }
                     continue;
                 }
