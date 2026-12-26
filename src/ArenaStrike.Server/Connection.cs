@@ -48,11 +48,14 @@ namespace ArenaStrike.Server
         // Atomically allow only one pending join per socket.
         public bool TryBeginJoin() => Interlocked.CompareExchange(ref _joinStarted, 1, 0) == 0;
 
-        public bool TryAssignPlayerId(int playerId)
+        public bool TryAssignPlayerId(Func<int> allocatePlayerId)
         {
+            ArgumentNullException.ThrowIfNull(allocatePlayerId);
             lock (_lifecycleLock)
             {
                 if (_closeRequested != 0 || _drainCloseRequested != 0) return false;
+                int playerId = allocatePlayerId();
+                if (playerId <= 0) return false;
                 Volatile.Write(ref _playerId, playerId);
                 return true;
             }
