@@ -163,5 +163,71 @@ namespace ArenaStrike.Tests
             Assert.That(Wire.TryDecodeSnapshot(eventValid.Replace("\"t\":1", "\"t\":99"), new GameState()), Is.False, "unknown event type rejected");
             Assert.That(Wire.TryDecodeSnapshot(eventValid.Replace("\"p\":2", "\"p\":0"), new GameState()), Is.False, "non-positive event player id rejected");
         }
+
+        [Test]
+        public void DecodeInput_RejectsMalformedOrDuplicateOptionalFields()
+        {
+            const string valid = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0}";
+
+            Assert.That(Wire.TryDecodeInput(valid.Replace("\"s\":0", "\"s\":99"), out _), Is.False,
+                "out-of-range stance must be rejected");
+            Assert.That(Wire.TryDecodeInput(valid.Replace("\"l\":0", "\"l\":2"), out _), Is.False,
+                "out-of-range lean must be rejected");
+            Assert.That(Wire.TryDecodeInput(valid.Replace("\"sp\":0", "\"sp\":2"), out _), Is.False,
+                "sprint must be encoded as 0 or 1");
+            Assert.That(Wire.TryDecodeInput(valid.Replace("\"r\":0", "\"r\":2"), out _), Is.False,
+                "reload must be encoded as 0 or 1");
+            Assert.That(Wire.TryDecodeInput(valid.Replace("\"w\":0", "\"w\":99"), out _), Is.False,
+                "unknown weapon must be rejected");
+
+            string duplicate = valid.Replace("\"f\":0", "\"f\":0,\"s\":0,\"s\":1");
+            Assert.That(Wire.TryDecodeInput(duplicate, out _), Is.False,
+                "duplicate optional protocol fields must be rejected");
+        }
+
+        [Test]
+        public void DecodeSnapshot_RejectsMalformedOrDuplicateOptionalPlayerFields()
+        {
+            var source = new GameState();
+            Simulation.Reset(source);
+            Simulation.TryAddPlayer(source, out _);
+            string valid = Wire.EncodeSnapshot(source);
+
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"s\":0", "\"s\":99"), new GameState()), Is.False,
+                "out-of-range snapshot stance must be rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"l\":0", "\"l\":2"), new GameState()), Is.False,
+                "out-of-range snapshot lean must be rejected");
+            Assert.That(Wire.TryDecodeSnapshot(valid.Replace("\"m\":12", "\"m\":\"invalid\""), new GameState()), Is.False,
+                "malformed optional ammo must be rejected");
+
+            string duplicate = valid.Replace("\"s\":0", "\"s\":0,\"s\":1");
+            Assert.That(Wire.TryDecodeSnapshot(duplicate, new GameState()), Is.False,
+                "duplicate optional snapshot fields must be rejected");
+        }
+
+        [Test]
+        public void DecodeTickFields_AcceptsFullUInt32RangeAndRejectsOverflow()
+        {
+            const string inputPrefix = "{\"v\":1,\"type\":\"input\",\"t\":";
+            const string inputSuffix = ",\"x\":0,\"y\":0,\"f\":0}";
+            string inputAtInt32Boundary = inputPrefix + "2147483648" + inputSuffix;
+            Assert.That(Wire.TryDecodeInput(inputAtInt32Boundary, out InputCommand input), Is.True);
+            Assert.That(input.Tick, Is.EqualTo(2147483648u));
+
+            string inputAtUInt32Max = inputPrefix + "4294967295" + inputSuffix;
+            Assert.That(Wire.TryDecodeInput(inputAtUInt32Max, out input), Is.True);
+            Assert.That(input.Tick, Is.EqualTo(uint.MaxValue));
+            Assert.That(Wire.TryDecodeInput(inputPrefix + "4294967296" + inputSuffix, out _), Is.False);
+
+            Assert.That(Wire.TryDecodePing("{\"v\":1,\"type\":\"ping\",\"t\":4294967295}", out uint pingTick), Is.True);
+            Assert.That(pingTick, Is.EqualTo(uint.MaxValue));
+            Assert.That(Wire.TryDecodeWelcome("{\"v\":1,\"type\":\"welcome\",\"id\":1,\"t\":4294967295}", out _, out uint welcomeTick), Is.True);
+            Assert.That(welcomeTick, Is.EqualTo(uint.MaxValue));
+
+            var source = new GameState();
+            Simulation.Reset(source);
+            source.Tick = uint.MaxValue;
+            Assert.That(Wire.TryDecodeSnapshot(Wire.EncodeSnapshot(source), new GameState()), Is.True);
+        }
     }
 }
