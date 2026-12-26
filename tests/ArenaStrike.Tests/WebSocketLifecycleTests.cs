@@ -255,7 +255,8 @@ namespace ArenaStrike.Tests
             using ClientWebSocket ws = await ConnectAndJoinAsync("FloodBot");
 
             string input = Wire.EncodeInput(new InputCommand(1, 1, 0, false));
-            for (int i = 0; i < GameConfig.MaxInputsPerSecondPerPlayer + 10; i++)
+            // Server-owned ingress policy: 60 input messages/sec per connection.
+            for (int i = 0; i < 70; i++)
             {
                 await WebSocketTestClient.SendTextAsync(ws, input);
             }
