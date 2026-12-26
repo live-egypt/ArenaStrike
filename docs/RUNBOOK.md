@@ -69,7 +69,7 @@ without a proxy in front.
 - [ ] Proxy terminates TLS (`wss://` at the edge).
 - [ ] `ForwardedHeaders:KnownProxies`/`KnownNetworks` list the real proxy so `X-Forwarded-For` cannot be spoofed by clients.
 - [ ] Every browser origin is explicitly listed in `WebSocket:AllowedOrigins`; empty and wildcard policies are rejected.
-- [ ] Application ingress is capped at 64 concurrent sockets; proxy adds per-IP connection and connection-rate limits.
+- [ ] Application ingress is capped at 64 concurrent sockets and per-connection token buckets of 120 application-visible inbound data frames/sec, 60 gameplay inputs/sec, and 10 JSON pings/sec; proxy adds per-IP connection, connection-rate, and aggregate bandwidth limits.
 - [ ] Android production manifest has cleartext traffic disabled; mobile online config points to `wss://`.
 - [ ] Proxy rate-limits connections per IP.
 - [ ] Proxy sets client-max-body-size to 64 KB.
