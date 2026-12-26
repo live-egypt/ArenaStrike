@@ -788,3 +788,15 @@ The immutable references were checked against the upstream Git reference/tag API
 - Android APK and iOS Xcode export jobs were skipped on this PR event by workflow design. They remain NOT RUN; a zero-input workflow_dispatch on `main` runs both after Unity Editor tests.
 - PR #80 remains Draft, stacked on PR #75. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`. GitHub Environment objects, reviewers/branch restrictions and secret migration remain owner actions and have not been verified. No merge, rebase, release, deployment, secret or infrastructure action.
 - Remaining test gates: device/IL2CPP builds, cross-runtime replay hashes, packet-loss/jitter/latency/load/soak, measured slow-reader cancellation and independent Core/network/Unity security review.
+
+
+## 2026-12-26 — PR #80 exact-head verification update
+
+- Current observed PR #80 head: `fdd6477f1c127e54687cd426380ac6ce93c9b4be`, Draft, stacked on PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`. Main remains `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #75 itself is based on older main SHA `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- CI run [51944870488](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870488) PASS: Release build 0 warnings/errors; NUnit 161/161; verifier PASS; asset catalog PASS (35 records); real WebSocket smoke PASS; Policy Gate PASS.
+- Unity run [51944870458](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870458) PASS: Unity Personal activation; EditMode 26/26, PlayMode 1/1; artifact [17911365190](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870458/artifacts/17911365190). Android and iOS jobs were SKIPPED because they run only on explicit workflow_dispatch on main; no APK or Xcode export was generated.
+- Security run [51944870470](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870470) PASS: both default and strict `zizmor --persona=auditor` report no findings; Gitleaks reports no leaks. zizmor was in offline mode. Workflow YAML declares `unity-ci` for jobs using Unity credentials, but actual environment protection/reviewers and migration of credentials from repository secrets to environment secrets remain NOT VERIFIED; owner-side settings inspection is required.
+- OSV run [51944870895](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870895) PASS.
+- PR #80 has 0 inline review threads. PR #75 retains 5 unresolved review threads (3 DevSkim secret-context findings and 2 Checkov dispatch-input findings); replies explain the distinction but do not close them. PR #75 is Draft and based on stale main SHA 4625e41..., so reconcile the stack against current main before promotion.
+- Current CI log reports a Node.js 20 deprecation warning for an action forced to Node.js 24; update to a compatible action version in a separate validated change.
+- Still NOT RUN: Android APK, iOS Xcode export, physical devices, deterministic cross-runtime replay, network impairment/soak/load, slow-reader saturation, and independent specialist approvals. No merge, rebase, release, or main change.
