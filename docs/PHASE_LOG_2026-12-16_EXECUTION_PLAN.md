@@ -984,3 +984,51 @@ This checkpoint supersedes the earlier pending status for the documentation-only
 - This is an exact-head revalidation and documentation follow-up only. No source/runtime code, workflows, dependencies, secrets, infrastructure or `main` were changed by this checkpoint.
 - No PR was merged or closed, no branch was deleted, and no release/deployment was performed.
 - Remaining work: remediate zizmor and OSV at the approved CI integration source; repair Codacy tool compatibility and missing paths; resolve the 16 current review threads with evidence; correct the stale PR #75 audit snapshot; obtain independent qualified reviews; run mobile platform exports and device/network/performance validation.
+---
+
+## Source-level integration dependencies and exact-head revalidation — 2026-12-26
+
+### Current PR #55 exact-head gate
+
+- Head: `055425cad2a7c3ef0b1e2f30b6d3bbc80fb2aac6`; base/main: `44e4dad43b583edd414f93deef634ba1e07b9d07`; 3 changed files, documentation only.
+- **PASS — CI / Policy Gate:** run [51892034763](https://github.com/live-egypt/ArenaStrike/actions/runs/51892034763); build/test/verify/real WebSocket smoke and Policy Gate completed successfully.
+- **FAIL — Security:** run [51892034741](https://github.com/live-egypt/ArenaStrike/actions/runs/51892034741); Gitleaks PASS, zizmor FAIL with 149 findings (32 high, 29 medium, 88 suppressed, 29 unsafe fixes).
+- **FAIL — OSV bootstrap:** run [51892035010](https://github.com/live-egypt/ArenaStrike/actions/runs/51892035010); job did not start because inherited reusable workflow uses deprecated `actions/upload-artifact` v3 commit `a8a3f3ad30e3422c9c7b888a15615d19a852ae32`. This is not a package-vulnerability result.
+- **Codacy: NOT CLEAN despite green job:** run 51892034706 completed success, but its log shows many analyzer containers failing because Docker client API 1.39 is below runner minimum 1.40; the log also includes `MalformedInputException` during SARIF processing. Do not treat the green job as a valid clean analysis.
+- Other completed PR #55 scanners in this run set: OSSAR, Bearer, MobSF, Bandit, Hadolint, PSScriptAnalyzer, Syft, DevSkim and Microsoft Defender all completed success.
+- No Unity/Android/iOS run is associated with this documentation-only head.
+
+### PR #52 — exact-source evidence and current rerun
+
+- Latest head after evidence documentation: `e9ea71d4435e1bc623c64c98dfa1e38e2846d521`; Draft, stacked on PR #46 head `3dacdc7b35b28ed19acc1530f6be9db421920376`.
+- The code/test head immediately before the documentation-only follow-up, `bb7ec8aeda929c0e807cf6e35ba0a9a6120565fa`, passed CI run [51894587744](https://github.com/live-egypt/ArenaStrike/actions/runs/51894587744): Release build 0 warnings/errors; NUnit 51/51; repository verifier, asset catalog, Policy Gate and real Kestrel/WebSocket smoke PASS. The smoke explicitly proved PlayerId 62 (>16) moved authoritatively from (935,2392) to (955,2392) after real WebSocket inputs.
+- On the current docs-only head `e9ea71d...`, CI run 51894889448 is still **IN PROGRESS** at this checkpoint; Policy Gate PASS. Security run 51894889381: Gitleaks PASS, zizmor FAIL. Do not label the current head CI-complete until the active job finishes.
+- OSV is still **NOT RUN** for this stacked branch because the scan trigger does not include the PR #46 base branch. Unity/IL2CPP replay and device checks remain NOT RUN.
+- The completed smoke on `bb7ec8a...` also records a non-failing server warning: the flood-test client closes without replying to the server close frame, causing an incomplete WebSocket close-handshake exception. Add a close acknowledgement in the test harness before considering that log clean.
+
+### Source-level integration map — do not merge the candidates independently
+
+| Work item | Source overlap / ordering constraint | Current evidence / blocker |
+| --- | --- | --- |
+| PR #17 ingress + drain-close | Touches `GameHost.cs`, `Connection.cs`, `Wire.cs`, `GameConfig.cs`, `Program.cs` and ingress policy. It overlaps PR #52's GameHost slots and PR #57's Wire codec. Preserve all three feature sets in one reconciled patch; do not merge stale versions over one another. | Head `c6291841...`, 44 ahead / 3 behind current main. CI/Policy Gate PASS (49419315875); Gitleaks PASS / zizmor FAIL (49419315886); OSV PASS (49419316122); Unity preflight FAIL due missing `UNITY_LICENSE` (49419315781), Android/iOS skipped. Production origins and proxy addresses must be configured from real topology; no values are invented. |
+| PR #13 WebSocket lifecycle/replay + PR #44 hello window | Both modify `ConnectionManager.cs`. #13 adds strict UTF-8 decoding and live lifecycle/load/replay tests; #44 disarms the hello timeout immediately after a valid hello has been accepted and queued. Combine these changes and tests in one ConnectionManager integration review; neither branch may overwrite the other's behavior. | #13 head `3439122c...` is 25 ahead / 27 behind current main; CI PASS (49234280507), Gitleaks PASS / zizmor FAIL (49234280519), OSV failed at job setup (49234280781). #44 head `7b268278...` is 12 ahead / 3 behind; CI PASS (51066677168), Security FAIL (51066676554), OSV failed at setup (51066677483). |
+| PR #46 + PR #52 input assembly | #46 replaces dictionary enumeration with PlayerId-indexed arrays, but that representation fails for monotonic IDs greater than MaxPlayers. #52 replaces it with bounded active-player slots; retain #52's mapping and its actual movement regression. Keep the pair as one main-targeting integration unit. | #52 previous code head `bb7ec8a...`: 51/51 + real smoke PASS, including PlayerId 62 movement. Current docs head rerun is still in progress; Security zizmor remains failed. |
+| PR #47 + PR #53 spawn | #47 contains the unsafe fixed fallback. #53 supersedes it with fail-closed spawn/respawn and transactional round-placement preflight; do not merge #47 alone. #53 also overlaps PR #39's time-reset/event-cap changes in `Simulation.cs` and `GameConfig.cs`. | #53 uses a 10 cm full-arena scan: up to 390 x 290 = 113,100 candidate points per search. A blocked round reset allocates a new `Vec2[MaxPlayers]` and can repeat the full search on later ticks after returning early. No bounded worst-case tick/performance test currently proves this path is safe. |
+| PR #39 match timing/diagonal fairness | Adds match-duration reset, MatchReset event capacity and configured diagonal speeds. Combine these semantics with #53's fail-closed spawn preflight; preserve timer boundary behavior and emit the reset event only after all placements are valid. | Same Core files as #53; an isolated merge can lose either the time-reset or fail-closed behavior. |
+| PR #17 + PR #57 wire | #17 adds JSON string escaping to `Wire.cs`; #57 adds whole-envelope/root-property validation, duplicate-key rejection, snapshot field bounds and duplicate/out-of-order prediction replay handling. Keep one encoder/parser implementation and retain both behavior sets with combined robustness tests. | #57 head `8291efc...`; CI PASS (51066564225), Security FAIL (51066563749), OSV failed at setup (51066564739), Unity preflight failed (51066563779). |
+| PR #12 + PR #69 bot steering | Both touch `BotBrain.cs`; #12 adds the Flanker corner detour and `FindBlockingObstacle` in `GameConfig`, while #69 makes projectile evasion reject blocked perpendicular steps and hold if neither is clear. Integrate both policies and regression matrices; do not accept one by overwriting the other. | #69 head `d3a4b7f...`: CI PASS (50676378558); Security FAIL (50676378566); OSV/Unity failed (50676379034 / 50676378583). |
+| PR #75 CI/Unity convergence | This branch changes CI/security workflow and Unity assets/client files; it does not contain the server/Core changes above. Treat it as the separate build-pipeline workstream, not as a full project convergence PR. | Head `3c275a48...` remains Draft, based on stale main `4625e41...` (3 commits behind current main). CI, Security, OSV and Unity Editor tests PASS on that exact head; EditMode 26/26 and PlayMode 1/1; Android APK and iOS export jobs SKIPPED. Review threads: 19 total, 16 unresolved, 3 resolved/outdated. |
+
+### Architecture and release observations
+
+- PR #17's missing-Origin path intentionally permits native WebSocket clients, but this is a transport distinction, not authentication. With no identity/session layer, an arbitrary non-browser client can also omit Origin. This is a release blocker for public competitive play, not a reason to treat Origin as authentication.
+- PR #17 production config has an empty `WebSocket:AllowedOrigins`; browser-origin handshakes therefore fail closed until exact deployment origins are configured. Runbook documents this, but its deployment example saying no env vars are required should be reconciled with the deployment-specific proxy/origin values.
+- PR #17 currently caps concurrent sockets globally and input rate per joined player; per-IP limits and connection-rate/bandwidth protection depend on the edge proxy, and ping messages have no separate application rate limit. Keep proxy controls and a bounded application-level budget in the release checklist.
+- PR #75's mobile fallback visibly selects `Offline AI Trial (3 Agents)` and opens the connection panel when the mobile URL is blank/loopback. It is not an invisible fallback, but ADR-012 should explicitly state that local trial simulation is noncompetitive/local-only and cannot represent an online authoritative match.
+- PR #17 puts `DrainCloseAbortAfterMs` in Core's `GameConfig`; consider moving this server transport-lifecycle timeout to Server-owned configuration during integration. It does not add a forbidden API to Core, but its ownership is misplaced.
+- No specialist review record was found for the ingress/networking, spawn/performance, deterministic Core or Unity/mobile changes. CODEOWNERS still names only `@live-egypt`; independent CODEOWNER review is a separate human governance blocker.
+
+### Actions and limits
+
+- Re-read exact PR metadata, file patches, CI job summaries and selected job logs for the branches above; performed no runtime-source changes in this documentation checkpoint.
+- No PR was merged or closed; no branch was deleted; no main, secrets, infrastructure, release or deployment changes were made.
