@@ -9,7 +9,7 @@ concurrency:
 
 permissions:
   contents: read
-  actions: read
+  actions: read # Locate the successful Unity workflow run and its APK artifact.
 
 jobs:
   appknox:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      actions: read
-      security-events: write
+      actions: read # Read the source Unity run metadata before downloading its artifact.
+      security-events: write # Upload Appknox SARIF findings to GitHub code scanning.
     steps:
       - name: Check Appknox configuration
         id: config
