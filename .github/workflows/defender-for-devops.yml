@@ -31,6 +31,7 @@ permissions:
 
 jobs:
   MSDO:
+    name: Run Microsoft Security DevOps analysis
     # currently only windows latest is supported
     runs-on: windows-2025
     permissions:
