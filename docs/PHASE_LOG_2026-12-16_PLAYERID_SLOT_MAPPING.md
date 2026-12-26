@@ -115,3 +115,19 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 - Exact-head CI for `a1fd109...`: **NOT RUN / no workflow run returned** for either `pull_request` or `push`; combined status exposes only the CommitCheck success context. This is not CI validation. The earlier 51/51 NUnit and smoke PASS on head `49552ddb...` do not validate this new smoke assertion.
 - Required before acceptance: run exact-head .NET Release build, NUnit, repository verifier, and real Kestrel/WebSocket smoke; inspect the output for the new movement assertion. If CI does not start automatically for connector-authored commits, trigger the approved CI path or run the documented Termux workflow; do not infer success from CommitCheck.
 - PR #52 remains Draft and stacked on PR #46. Parent/child base synchronization, OSV coverage for the stacked branch, independent server/network review and final merge approval remain open.
+---
+
+## Exact-head CI result for high-PlayerId input assertion — 2026-12-26
+
+- Current PR #52 head: `bb7ec8aeda929c0e807cf6e35ba0a9a6120565fa`; parent PR #46 head/base remains `3dacdc7b35b28ed19acc1530f6be9db421920376`.
+- **PASS — .NET Release build:** CI run [51894587744](https://github.com/live-egypt/ArenaStrike/actions/runs/51894587744), 0 warnings / 0 errors.
+- **PASS — NUnit:** same run, **51/51 tests passed**.
+- **PASS — repository verification and asset catalog:** same run.
+- **PASS — real Kestrel/WebSocket smoke:** same run. The new assertion ran successfully: `PlayerId 62 above MaxPlayers accepted input and moved from (935, 2392) to (955, 2392)`; smoke ended with `SMOKE: all checks passed`. This validates that the higher lifetime ID was not only replicated but its real input reached the authoritative simulation.
+- **PASS — Policy Gate:** same CI run.
+- **PASS — Gitleaks:** Security run [51894587726](https://github.com/live-egypt/ArenaStrike/actions/runs/51894587726).
+- **FAIL — zizmor:** same Security run, 149 findings: 32 high, 29 medium, 88 suppressed and 29 unsafe fixes. Findings include unpinned actions, dangerous trigger, cache-poisoning and artifact credential-persistence warnings. Do not suppress broadly or apply unsafe auto-fixes.
+- **NOT RUN — OSV:** no OSV run was returned for this stacked PR #52 head; its current workflow trigger does not include the PR #46 base branch. This is a scan-coverage gap, not a clean dependency scan.
+- **NOT RUN — Unity cross-runtime replay/mobile/device tests:** this server input-slot phase has no Unity test run at this exact head; cross-runtime deterministic replay remains a separate acceptance gate.
+- **Non-failing test-log note:** after smoke reports success, the server log records a WebSocketException because the deliberate rate-limit flood client closes without completing the close handshake. The test job passes, but the harness should acknowledge the server close frame in a follow-up so normal abuse-test teardown is not logged as an unexpected transport error.
+- PR #52 remains Draft and stacked on #46. Its parent still requires reconciliation against current main, and independent server/network specialist review plus the repository's required security checks remain open. No merge or branch deletion was performed.
