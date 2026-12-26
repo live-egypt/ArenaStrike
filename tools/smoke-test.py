@@ -116,6 +116,15 @@ def ws_send(sock, text):
     frame += masked
     sock.sendall(bytes(frame))
 
+def ws_send_control(sock, opcode, payload=b""):
+    if opcode < 8 or opcode > 10 or len(payload) > 125:
+        fail(f"Invalid WebSocket control frame: opcode={opcode}, length={len(payload)}")
+    frame = bytearray([0x80 | opcode, 0x80 | len(payload)])
+    mask = os.urandom(4)
+    frame += mask
+    frame += bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
+    sock.sendall(bytes(frame))
+
 def ws_recv(sock, timeout=5):
     sock.settimeout(timeout)
     hdr = sock.recv(2)
@@ -306,7 +315,20 @@ def main():
                 break
         if not got_full_error:
             fail("Rejected join did not receive the 'full' error frame before close")
-        print("SMOKE: arena-full rejection delivers 'full' error frame")
+        got_close = False
+        close_deadline = time.time() + 5
+        while time.time() < close_deadline:
+            pkt = raw_ws_recv(reject_sock, timeout=max(0.1, close_deadline - time.time()))
+            if pkt is None:
+                break
+            opcode, payload = pkt
+            if opcode == 8:
+                ws_send_control(reject_sock, 8, payload)
+                got_close = True
+                break
+        if not got_close:
+            fail("Rejected join did not complete its WebSocket close handshake")
+        print("SMOKE: arena-full rejection delivers 'full' error then completes close handshake")
     finally:
         for s in filler_socks:
             try:
