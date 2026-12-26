@@ -1,0 +1,43 @@
+# MobSF static mobile security scan. Keep this independent coverage for Unity/mobile sources.
+name: MobSF
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "34 0 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobsf-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-security:
+    name: MobSF mobile source security scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run mobsfscan
+        uses: MobSF/mobsfscan@27ff864318c5e3bf122295ad2553b441a948a3e3
+        with:
+          args: . --sarif --output results.sarif --no-fail
+
+      - name: Upload MobSF SARIF
+        if: always() && hashFiles('results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        with:
+          sarif_file: results.sarif
