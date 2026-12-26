@@ -35,3 +35,7 @@ jobs:
       - name: Run zizmor (no third-party action, pipx only)
         run: |
           pipx run zizmor==1.33.1 .github/workflows/
+
+      - name: Run zizmor auditor persona (surface suppressed findings)
+        run: |
+          pipx run zizmor==1.33.1 --persona=auditor .github/workflows/
