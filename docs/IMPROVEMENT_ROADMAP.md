@@ -708,3 +708,13 @@ The immutable references were checked against the upstream Git reference/tag API
 - PRs #46/#52 remain open and unmerged. Their unique source changes are ported into PR #80; do not merge those PRs independently or close them until the integration is reviewed.
 - PR #57 Wire/parser/prediction hardening remains a separate unresolved overlap and is not included in this port.
 - No main update, merge, release, deployment, secret or infrastructure change.
+
+
+## 2026-12-26 — PR #80 latest head 6ef7840f
+
+- PR #80 remains Draft and is stacked on PR #75; no merge or main changes.
+- Exact head 6ef7840f: Policy Gate PASS; OSV run 51900794469 PASS; Gitleaks PASS. Release build completed with 0 warnings/errors and NUnit 96/96 PASS, but CI run 51900794007 FAIL because tools/smoke-test.py called undefined ws_close_gracefully at line 296. This is a test harness defect, not a product build/test failure. Added the missing helper in commit 3fddf593; fresh exact-head CI is required.
+- Security run 51900794033: strict zizmor auditor FAIL with 54 findings (11 informational, 26 low, 17 medium, 0 high); all 17 medium findings are secrets-outside-env. No suppressions or secret changes. Protected GitHub Environments and credential migration remain owner action.
+- Unity run 51900794004 remains pending with no jobs reported; Unity Editor/Android/iOS status is NOT RUN until a completed job exists.
+- Lifecycle changes: graceful full-join rejection, lifecycle-lock protection against assigning a PlayerId after drain-close, and server-only ingress limits moved from Core to Server. ADR-018 documents this boundary. Regression tests cover close ordering and player allocation.
+- Latest smoke-helper fix SHA 3fddf593 must be validated by fresh CI. Slow-reader saturation, cross-runtime replay, packet impairment/load/soak, Android/iOS exports and physical-device tests remain NOT RUN.
