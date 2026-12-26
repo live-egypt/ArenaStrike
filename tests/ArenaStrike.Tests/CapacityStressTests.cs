@@ -13,6 +13,7 @@ namespace ArenaStrike.Tests
     /// arena-wide fire flood with the projectile cap.
     /// </summary>
     [TestFixture]
+    [NonParallelizable]
     public class CapacityStressTests
     {
         [OneTimeSetUp]
