@@ -108,9 +108,17 @@ namespace ArenaStrike.Server
 
         public async Task RunSendLoopAsync(CancellationToken ct)
         {
+            // The same connection token controls both the receive loop and the
+            // outbound socket operation. RequestDrainClose allows the queued
+            // rejection frame to drain, then cancels this linked token after
+            // DrainCloseAbortAfterMs so a slow reader cannot pin SendAsync and
+            // prevent HandleConnectionAsync from completing.
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _closeCts.Token);
+            CancellationToken sendToken = linkedCts.Token;
+
             try
             {
-                await foreach (string json in _outgoing.Reader.ReadAllAsync(ct))
+                await foreach (string json in _outgoing.Reader.ReadAllAsync(sendToken))
                 {
                     string? welcome;
                     lock (_welcomeLock)
@@ -120,9 +128,9 @@ namespace ArenaStrike.Server
                     }
                     if (welcome != null)
                     {
-                        if (!await TrySendRawAsync(welcome, ct)) break;
+                        if (!await TrySendRawAsync(welcome, sendToken)) break;
                     }
-                    if (!await TrySendRawAsync(json, ct)) break;
+                    if (!await TrySendRawAsync(json, sendToken)) break;
                     if (CloseRequested) break;
                 }
                 // Drain close: the channel was completed by RequestDrainClose
@@ -130,14 +138,14 @@ namespace ArenaStrike.Server
                 // error). Half-close so the client receives the queued frame
                 // and can answer the close handshake instead of being reset
                 // with the frame still queued.
-                if (DrainCloseRequested && !CloseRequested)
+                if (DrainCloseRequested && !CloseRequested && !sendToken.IsCancellationRequested)
                 {
-                    await TryCloseOutputAsync(ct);
+                    await TryCloseOutputAsync(sendToken);
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
             {
-                // Expected on shutdown / disconnect.
+                // Expected on shutdown, disconnect, or the bounded drain-close fallback.
             }
             catch (Exception ex)
             {
