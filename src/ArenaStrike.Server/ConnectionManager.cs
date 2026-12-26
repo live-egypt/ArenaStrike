@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using ArenaStrike.Core;
@@ -8,12 +9,18 @@ namespace ArenaStrike.Server
 {
     /// <summary>
     /// Accepts WebSocket connections, enforces the per-connection rules
-    /// (first message must be hello, max message size, input rate limit),
+    /// (first message must be hello, max message size, frame/input/ping rate limits),
     /// and forwards valid messages to GameHost. Never touches GameState.
     /// </summary>
     public sealed class ConnectionManager
     {
         private const int MaxConcurrentConnections = 64;
+        // Bound all inbound WebSocket frames, including fragmented and unknown
+        // messages. Keep protocol-specific limits tighter where appropriate.
+        private const int MaxWebSocketFramesPerSecondPerConnection = 120;
+        private const int MaxInputsPerSecondPerConnection = 60;
+        private const int MaxPingsPerSecondPerConnection = 10;
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly ILogger<ConnectionManager> _logger;
         private readonly ConcurrentDictionary<Guid, Connection> _connections = new ConcurrentDictionary<Guid, Connection>();
         private int _activeConnectionCount;
@@ -89,26 +96,63 @@ namespace ArenaStrike.Server
             }
         }
 
+        private static bool TryConsumeRateToken(
+            ref long tokens,
+            ref long lastTimestamp,
+            int maxPerSecond)
+        {
+            if (maxPerSecond <= 0) return false;
+
+            long now = Stopwatch.GetTimestamp();
+            long elapsed = now - lastTimestamp;
+            long capacity = (long)maxPerSecond * Stopwatch.Frequency;
+
+            if (elapsed > 0)
+            {
+                // Cap elapsed time at one second before multiplying, avoiding
+                // overflow after long pauses or process suspension.
+                long refill = elapsed >= Stopwatch.Frequency
+                    ? capacity
+                    : elapsed * maxPerSecond;
+                long missing = capacity - tokens;
+                tokens += refill >= missing ? missing : refill;
+                lastTimestamp = now;
+            }
+
+            if (tokens < Stopwatch.Frequency) return false;
+            tokens -= Stopwatch.Frequency;
+            return true;
+        }
+
         private static async Task RunReceiveLoopAsync(WebSocket socket, Connection connection, GameHost host, CancellationToken ct)
         {
             byte[] buffer = new byte[4096];
             using var message = new MemoryStream();
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, connection.CloseToken);
-            int inputCountInWindow = 0;
-            DateTimeOffset windowStart = DateTimeOffset.UtcNow;
-            DateTimeOffset connectedAt = DateTimeOffset.UtcNow;
+            // Token buckets provide a bounded burst and a true rolling refill
+            // rate. The monotonic Stopwatch clock avoids wall-clock adjustments
+            // and fixed-window boundary bursts.
+            long frameTokens = (long)MaxWebSocketFramesPerSecondPerConnection * Stopwatch.Frequency;
+            long inputTokens = (long)MaxInputsPerSecondPerConnection * Stopwatch.Frequency;
+            long pingTokens = (long)MaxPingsPerSecondPerConnection * Stopwatch.Frequency;
+            long frameLastTimestamp = Stopwatch.GetTimestamp();
+            long inputLastTimestamp = frameLastTimestamp;
+            long pingLastTimestamp = frameLastTimestamp;
+            long connectedAtTimestamp = Stopwatch.GetTimestamp();
+            bool helloAccepted = false;
 
             while (!linkedCts.IsCancellationRequested && socket.State == WebSocketState.Open && !connection.CloseRequested)
             {
                 WebSocketReceiveResult result;
                 try
                 {
-                    if (connection.PlayerId == 0)
+                    if (connection.PlayerId == 0 && !helloAccepted)
                     {
-                        TimeSpan elapsed = DateTimeOffset.UtcNow - connectedAt;
-                        if (elapsed >= TimeSpan.FromSeconds(5)) break;
+                        TimeSpan elapsed = Stopwatch.GetElapsedTime(connectedAtTimestamp);
+                        TimeSpan remaining = TimeSpan.FromSeconds(5) - elapsed;
+                        if (remaining <= TimeSpan.Zero) break;
                         using var helloTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(linkedCts.Token);
-                        helloTimeoutCts.CancelAfter(TimeSpan.FromSeconds(5) - elapsed);
+                        helloTimeoutCts.CancelAfter(remaining);
                         result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), helloTimeoutCts.Token);
                     }
                     else
@@ -121,6 +165,24 @@ namespace ArenaStrike.Server
                     break;
                 }
                 if (result.MessageType == WebSocketMessageType.Close) break;
+
+                // Once a rate limit is exceeded, stop processing input but keep
+                // receiving until the peer acknowledges the server Close frame.
+                // RequestDrainClose completes the outgoing queue and arms a
+                // bounded five-second abort fallback.
+                if (connection.DrainCloseRequested) continue;
+
+                // Count frames before decoding so fragmented, binary and
+                // unknown-message traffic all consume the same bounded budget.
+                if (!TryConsumeRateToken(
+                    ref frameTokens,
+                    ref frameLastTimestamp,
+                    MaxWebSocketFramesPerSecondPerConnection))
+                {
+                    connection.RequestDrainClose();
+                    continue;
+                }
+
                 if (result.MessageType != WebSocketMessageType.Text) continue;
 
                 int maxBytes = connection.PlayerId == 0
@@ -134,7 +196,30 @@ namespace ArenaStrike.Server
                     continue;
                 }
                 if (message.Length > maxBytes) break;
-                string text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                string text;
+                try
+                {
+                    // Decode the complete reassembled message strictly. Invalid
+                    // UTF-8 must not be replaced with U+FFFD and parsed as JSON.
+                    text = StrictUtf8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                }
+                catch (DecoderFallbackException)
+                {
+                    try
+                    {
+                        await socket.CloseOutputAsync(
+                            WebSocketCloseStatus.InvalidPayloadData,
+                            "invalid UTF-8",
+                            linkedCts.Token);
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (WebSocketException)
+                    {
+                        // The transport may already be closing; the 1007
+                        // attempt is best-effort and the receive loop still exits.
+                    }
+                    break;
+                }
                 message.SetLength(0);
 
                 if (!Wire.TryGetMessageType(text, out string type)) continue;
@@ -145,29 +230,43 @@ namespace ArenaStrike.Server
                     if (!Wire.TryDecodeHello(text, out string name)) break;
                     if (!host.RequestJoin(name, connection))
                     {
-                        connection.TrySend(Wire.EncodeError("full"));
-                        connection.RequestClose();
+                        connection.TryRejectAndDrainClose(Wire.EncodeError("full"));
+                    }
+                    else
+                    {
+                        // The hello is accepted into the bounded join queue.
+                        // Do not apply the pre-hello timeout while GameHost assigns
+                        // the PlayerId on its next authoritative tick.
+                        helloAccepted = true;
                     }
                     continue;
                 }
                 if (type == "input")
                 {
                     if (connection.PlayerId == 0) continue; // Not joined yet.
-                    // Per-connection rate limit: 60 inputs/sec. Flooders are dropped.
-                    DateTimeOffset now = DateTimeOffset.UtcNow;
-                    if (now - windowStart > TimeSpan.FromSeconds(1))
+                    // Per-connection gameplay-input rate limit remains 60/sec.
+                    if (!TryConsumeRateToken(
+                        ref inputTokens,
+                        ref inputLastTimestamp,
+                        MaxInputsPerSecondPerConnection))
                     {
-                        windowStart = now;
-                        inputCountInWindow = 0;
+                        connection.RequestDrainClose();
+                        continue;
                     }
-                    inputCountInWindow++;
-                    if (inputCountInWindow > GameConfig.MaxInputsPerSecondPerPlayer) break;
                     if (!Wire.TryDecodeInput(text, out InputCommand input)) continue;
                     host.TryEnqueueInput(new InputEnvelope(connection.PlayerId, Validation.ClampInput(input)));
                     continue;
                 }
                 if (type == "ping")
                 {
+                    if (!TryConsumeRateToken(
+                        ref pingTokens,
+                        ref pingLastTimestamp,
+                        MaxPingsPerSecondPerConnection))
+                    {
+                        connection.RequestDrainClose();
+                        continue;
+                    }
                     if (Wire.TryDecodePing(text, out uint tick))
                     {
                         connection.TrySend(Wire.EncodePong(tick));

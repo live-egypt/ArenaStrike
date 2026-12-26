@@ -8,17 +8,24 @@ on:
   schedule:
     - cron: "28 6 * * 2"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   Anchore-Build-Scan:
+    name: Generate and validate container SBOM
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - name: Checkout the code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Build the container image
         run: docker build . --file src/ArenaStrike.Server/Dockerfile --tag localbuild/arenastrike:ci

@@ -18,8 +18,16 @@ namespace ArenaStrike.Client
         private const string PrefPlayerName = "ArenaStrike.PlayerName";
 
         [Header("Connection")]
-        public string serverUrl = "ws://localhost:8080/ws";
+        public string serverUrl = string.Empty;
         public string playerName = "Player";
+
+        [Header("Startup")]
+        [Tooltip("Start the local deterministic AI trial on any platform instead of connecting to a server.")]
+        public bool startOfflineTrialOnAwake;
+
+        public bool IsOfflineTrialActive { get { return _offlineTrialMode; } }
+        public uint CurrentClientTick { get { return _clientTick; } }
+        public int OfflinePlayerCount { get { return _offlineState == null ? 0 : _offlineState.PlayerCount; } }
 
         private UnityWebSocketClient _net;
         private InputCollector _input;
@@ -82,11 +90,21 @@ namespace ArenaStrike.Client
             _touchOverlay = new TouchControlsOverlay();
             _minimap = new MinimapOverlay();
 
-            if (Application.isMobilePlatform && serverUrl.Contains("localhost"))
+            if (startOfflineTrialOnAwake ||
+                (Application.isMobilePlatform &&
+                    (string.IsNullOrWhiteSpace(serverUrl) || ServerUrlPolicy.IsLoopbackWebSocketUrl(serverUrl))))
             {
-                // On mobile without a LAN server configured yet, start Offline AI Trial immediately
-                // while allowing the user to switch to Online anytime.
+                // Explicit startup selection also makes the same offline path testable in Editor/CI.
+                // A mobile build with no production endpoint stays in the local offline trial.
                 StartOfflineAiTrial();
+                _showConnectionPanel = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(serverUrl))
+            {
+                _statusKey = "offline_err";
+                _statusSuffix = "Enter a server URL. Mobile builds require wss://; ws:// is allowed only for desktop development.";
                 _showConnectionPanel = true;
                 return;
             }
@@ -134,12 +152,31 @@ namespace ArenaStrike.Client
                 _net = null;
             }
 
+            bool isEditor = Application.isEditor;
+            bool isDevelopmentBuild = Debug.isDebugBuild;
+            bool isMobilePlatform = Application.isMobilePlatform;
+            if (!ServerUrlPolicy.IsAllowedWebSocketUrl(
+                serverUrl, isEditor, isDevelopmentBuild, isMobilePlatform))
+            {
+                _statusKey = "offline_err";
+                _statusSuffix = "Invalid server URL. Mobile builds require wss://; ws:// is allowed only for desktop development.";
+                _showConnectionPanel = true;
+                return;
+            }
+
             _localPlayerId = 0;
             _pendingInputs.Clear();
             _pendingIds.Clear();
             _statusKey = "connecting";
             _statusSuffix = "";
-            _net = new UnityWebSocketClient { ServerUrl = serverUrl, PlayerName = playerName };
+            _net = new UnityWebSocketClient
+            {
+                ServerUrl = serverUrl,
+                PlayerName = playerName,
+                IsEditor = isEditor,
+                IsDevelopmentBuild = isDevelopmentBuild,
+                IsMobilePlatform = isMobilePlatform
+            };
 
             try
             {
@@ -153,8 +190,9 @@ namespace ArenaStrike.Client
             catch (Exception ex)
             {
                 _statusKey = "offline_err";
-                _statusSuffix = ex.Message;
-                Debug.LogError("[ArenaStrike] Could not connect to " + serverUrl + ": " + ex.Message);
+                _statusSuffix = ex.GetType().Name;
+                // Never include the configured URL or raw exception message: either may contain credentials.
+                Debug.LogError("[ArenaStrike] Could not connect to configured server endpoint (" + ex.GetType().Name + ").");
             }
         }
 
@@ -184,127 +222,144 @@ namespace ArenaStrike.Client
 
         private void OnGUI()
         {
+            float scale = PrepareGuiScale();
+            DrawMenuAndStatus();
+            if (_showConnectionPanel) DrawConnectionPanel();
+            DrawLocalHud();
+            DrawMinimap(scale);
+            DrawScoreboard(scale);
+            DrawTouchOverlay(scale);
+            DrawLanguageRestartDialog(scale);
+            DrawRespawnIndicator(scale);
+            DrawKillFeed(scale);
+        }
+
+        private float PrepareGuiScale()
+        {
             if (_arabicFont == null) _arabicFont = ArabicText.CreateArabicFont(14);
             if (_arabicFont != null) GUI.skin.font = _arabicFont;
             float scale = Mathf.Max(1f, Screen.dpi > 0 ? Screen.dpi / 160f : 1f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+            return scale;
+        }
 
+        private void DrawMenuAndStatus()
+        {
             if (GUI.Button(new Rect(10f, 10f, 100f, 32f), Loc.T(_showConnectionPanel ? "hide" : "menu")))
-            {
                 _showConnectionPanel = !_showConnectionPanel;
-            }
 
             if (GUI.Button(new Rect(116f, 10f, 130f, 32f), Loc.T(_aiAutopilot ? "ai_on" : "ai_off")))
-            {
                 _aiAutopilot = !_aiAutopilot;
-            }
 
             GUI.Label(new Rect(254f, 14f, 420f, 28f),
                 Loc.T(_statusKey) + _statusSuffix + " | " + Loc.T("watchdog_lbl") + " " + (Loc.IsRtl ? ArabicText.Fix(_watchdog.LatestAlert) : _watchdog.LatestAlert) + " (" + _watchdog.AlertCount + ")");
+        }
 
-            if (_showConnectionPanel)
+        private void DrawConnectionPanel()
+        {
+            GUI.Box(new Rect(10f, 48f, 330f, 208f), Loc.T("panel_title"));
+            GUI.Label(new Rect(20f, 72f, 80f, 24f), Loc.T("url"));
+            serverUrl = GUI.TextField(new Rect(80f, 72f, 248f, 24f), serverUrl);
+            GUI.Label(new Rect(20f, 102f, 80f, 24f), Loc.T("name"));
+            playerName = GUI.TextField(new Rect(80f, 102f, 248f, 24f), playerName);
+            if (GUI.Button(new Rect(20f, 136f, 150f, 30f), Loc.T("connect_online")))
+                _ = ConnectAsync();
+            if (GUI.Button(new Rect(178f, 136f, 150f, 30f), Loc.T("offline_trial")))
+                StartOfflineAiTrial();
+
+            string langLabel = Loc.HasPendingLanguageChange ? Loc.T("lang_btn") + " (" + Loc.PendingLanguage + ")" : Loc.T("lang_btn");
+            if (GUI.Button(new Rect(20f, 172f, 308f, 28f), langLabel))
             {
-                GUI.Box(new Rect(10f, 48f, 330f, 208f), Loc.T("panel_title"));
-                GUI.Label(new Rect(20f, 72f, 80f, 24f), Loc.T("url"));
-                serverUrl = GUI.TextField(new Rect(80f, 72f, 248f, 24f), serverUrl);
-                GUI.Label(new Rect(20f, 102f, 80f, 24f), Loc.T("name"));
-                playerName = GUI.TextField(new Rect(80f, 102f, 248f, 24f), playerName);
-                if (GUI.Button(new Rect(20f, 136f, 150f, 30f), Loc.T("connect_online")))
-                {
-                    _ = ConnectAsync();
-                }
-                if (GUI.Button(new Rect(178f, 136f, 150f, 30f), Loc.T("offline_trial")))
-                {
-                    StartOfflineAiTrial();
-                }
-                string langLabel = Loc.HasPendingLanguageChange ? Loc.T("lang_btn") + " (" + Loc.PendingLanguage + ")" : Loc.T("lang_btn");
-                if (GUI.Button(new Rect(20f, 172f, 308f, 28f), langLabel))
-                {
-                    Loc.CyclePendingLanguage();
-                    _showLangRestartDialog = Loc.HasPendingLanguageChange;
-                }
-                GUI.Label(new Rect(20f, 206f, 308f, 38f),
-                    Loc.T(Application.isMobilePlatform && serverUrl.StartsWith("ws://") ? "wss_hint" : "touch_hint"));
+                Loc.CyclePendingLanguage();
+                _showLangRestartDialog = Loc.HasPendingLanguageChange;
             }
+            GUI.Label(new Rect(20f, 206f, 308f, 38f),
+                Loc.T(Application.isMobilePlatform && serverUrl.StartsWith("ws://") ? "wss_hint" : "touch_hint"));
+        }
 
-            // Top-left Ammo / Stance / Stamina bar for local player
-            if (_localPlayerId != 0 && _latestSnapshot != null && _latestSnapshot.TryGetPlayer(_localPlayerId, out PlayerState hudP))
-            {
-                string stanceName = hudP.Stance == GameConfig.StanceCrouch ? Loc.T("crouch") : (hudP.Stance == GameConfig.StanceProne ? Loc.T("prone") : Loc.T("stand"));
-                string wpnName = hudP.Weapon == GameConfig.WeaponBurst ? Loc.T("burst") : Loc.T("rifle");
-                GUI.Label(new Rect(10f, 48f, 360f, 24f),
-                    Loc.T("ammo") + ": " + hudP.Ammo + "/" + GameConfig.MagazineSize + " | " + wpnName + " | " + stanceName + " | " + Loc.T("stam") + ": " + hudP.Stamina);
-            }
+        private void DrawLocalHud()
+        {
+            if (_localPlayerId == 0 || _latestSnapshot == null || !_latestSnapshot.TryGetPlayer(_localPlayerId, out PlayerState hudP))
+                return;
 
-            // Top-left Tactical Mini-Map (hidden while connection menu is open to prevent overlap)
+            string stanceName = hudP.Stance == GameConfig.StanceCrouch ? Loc.T("crouch") : (hudP.Stance == GameConfig.StanceProne ? Loc.T("prone") : Loc.T("stand"));
+            string wpnName = hudP.Weapon == GameConfig.WeaponBurst ? Loc.T("burst") : Loc.T("rifle");
+            GUI.Label(new Rect(10f, 48f, 360f, 24f),
+                Loc.T("ammo") + ": " + hudP.Ammo + "/" + GameConfig.MagazineSize + " | " + wpnName + " | " + stanceName + " | " + Loc.T("stam") + ": " + hudP.Stamina);
+        }
+
+        private void DrawMinimap(float scale)
+        {
             if (_minimap != null && !_showConnectionPanel)
-            {
                 _minimap.Draw(_latestSnapshot, _localPlayerId, scale);
-            }
+        }
 
-            // Top-right compact Scoreboard
-            if (_latestSnapshot != null && _latestSnapshot.PlayerCount > 0)
+        private void DrawScoreboard(float scale)
+        {
+            if (_latestSnapshot == null || _latestSnapshot.PlayerCount <= 0)
+                return;
+
+            float rightX = (Screen.width / scale) - 185f;
+            float boxH = 26f + _latestSnapshot.PlayerCount * 20f;
+            GUI.Box(new Rect(rightX, 10f, 175f, boxH), Loc.T("scoreboard"));
+            for (int i = 0; i < _latestSnapshot.PlayerCount; i++)
             {
-                float rightX = (Screen.width / scale) - 185f;
-                float boxH = 26f + _latestSnapshot.PlayerCount * 20f;
-                GUI.Box(new Rect(rightX, 10f, 175f, boxH), Loc.T("scoreboard"));
-                for (int i = 0; i < _latestSnapshot.PlayerCount; i++)
-                {
-                    PlayerState ps = _latestSnapshot.Players[i];
-                    string tag = ps.Id == _localPlayerId ? "*P" + ps.Id : "P" + ps.Id;
-                    GUI.Label(new Rect(rightX + 8f, 32f + i * 20f, 160f, 20f),
-                        tag + "  HP:" + ps.Health + "  " + ps.Kills + "/" + ps.Deaths);
-                }
+                PlayerState ps = _latestSnapshot.Players[i];
+                string tag = ps.Id == _localPlayerId ? "*P" + ps.Id : "P" + ps.Id;
+                GUI.Label(new Rect(rightX + 8f, 32f + i * 20f, 160f, 20f),
+                    tag + "  HP:" + ps.Health + "  " + ps.Kills + "/" + ps.Deaths);
             }
+        }
 
-            // PUBG-style floating joystick + Fire button overlay
+        private void DrawTouchOverlay(float scale)
+        {
             if (_touchOverlay != null && !_aiAutopilot && !_showLangRestartDialog)
-            {
                 _touchOverlay.Draw(_input, scale);
-            }
+        }
 
-            // Language Restart / Later / Cancel modal dialog
-            if (_showLangRestartDialog)
-            {
-                float dw = 330f;
-                float dh = 104f;
-                float dx = (Screen.width / scale) * 0.5f - dw * 0.5f;
-                float dy = (Screen.height / scale) * 0.35f;
-                GUI.Box(new Rect(dx, dy, dw, dh), Loc.T("lang_restart_title"));
-                if (GUI.Button(new Rect(dx + 12f, dy + 44f, 118f, 38f), Loc.T("restart_now")))
-                {
-                    _showLangRestartDialog = false;
-                    Loc.ApplyPendingLanguageForRestart();
-                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-                }
-                if (GUI.Button(new Rect(dx + 138f, dy + 44f, 86f, 38f), Loc.T("later")))
-                {
-                    _showLangRestartDialog = false;
-                }
-                if (GUI.Button(new Rect(dx + 232f, dy + 44f, 86f, 38f), Loc.T("cancel")))
-                {
-                    Loc.CancelPendingLanguage();
-                    _showLangRestartDialog = false;
-                }
-            }
+        private void DrawLanguageRestartDialog(float scale)
+        {
+            if (!_showLangRestartDialog)
+                return;
 
-            // Center Respawn indicator when local player is eliminated
-            if (_localPlayerId != 0 && _latestSnapshot != null && _latestSnapshot.TryGetPlayer(_localPlayerId, out PlayerState localP) && !localP.Alive)
+            float dw = 330f;
+            float dh = 104f;
+            float dx = (Screen.width / scale) * 0.5f - dw * 0.5f;
+            float dy = (Screen.height / scale) * 0.35f;
+            GUI.Box(new Rect(dx, dy, dw, dh), Loc.T("lang_restart_title"));
+            if (GUI.Button(new Rect(dx + 12f, dy + 44f, 118f, 38f), Loc.T("restart_now")))
             {
-                float cx = (Screen.width / scale) * 0.5f - 85f;
-                float cy = (Screen.height / scale) * 0.45f;
-                GUI.Box(new Rect(cx, cy, 170f, 34f), Loc.T("respawning"));
+                _showLangRestartDialog = false;
+                Loc.ApplyPendingLanguageForRestart();
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
+            if (GUI.Button(new Rect(dx + 138f, dy + 44f, 86f, 38f), Loc.T("later")))
+                _showLangRestartDialog = false;
+            if (GUI.Button(new Rect(dx + 232f, dy + 44f, 86f, 38f), Loc.T("cancel")))
+            {
+                Loc.CancelPendingLanguage();
+                _showLangRestartDialog = false;
+            }
+        }
 
-            // Bottom-left Kill Feed
-            if (_killFeed.Count > 0)
-            {
-                float baseY = (Screen.height / scale) - 24f - _killFeed.Count * 18f;
-                for (int i = 0; i < _killFeed.Count; i++)
-                {
-                    GUI.Label(new Rect(12f, baseY + i * 18f, 280f, 20f), _killFeed[i]);
-                }
-            }
+        private void DrawRespawnIndicator(float scale)
+        {
+            if (_localPlayerId == 0 || _latestSnapshot == null || !_latestSnapshot.TryGetPlayer(_localPlayerId, out PlayerState localP) || localP.Alive)
+                return;
+
+            float cx = (Screen.width / scale) * 0.5f - 85f;
+            float cy = (Screen.height / scale) * 0.45f;
+            GUI.Box(new Rect(cx, cy, 170f, 34f), Loc.T("respawning"));
+        }
+
+        private void DrawKillFeed(float scale)
+        {
+            if (_killFeed.Count <= 0)
+                return;
+
+            float baseY = (Screen.height / scale) - 24f - _killFeed.Count * 18f;
+            for (int i = 0; i < _killFeed.Count; i++)
+                GUI.Label(new Rect(12f, baseY + i * 18f, 280f, 20f), _killFeed[i]);
         }
 
         private void ProcessEvents(GameState state)
