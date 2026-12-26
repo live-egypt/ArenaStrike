@@ -144,3 +144,20 @@ The strict zizmor auditor run 51903667493 reported 54 findings: 11 informational
 - Exact remaining secret references: APIsec (4), Appknox (2), Unity mobile (6), Bearer (1), 42Crunch (2), Unity license validation (2). No secret values were read or modified.
 - Owner-controlled remediation: create protected GitHub Environments, move credentials from repository-level to the corresponding environment scope, configure required reviewers and deployment branch restrictions, then add the matching environment to each secret-consuming job. Do not merely add an environment declaration while leaving the credentials repository-wide; that does not scope the secrets.
 - Security status remains **FAIL / BLOCKED** until this migration is completed and a fresh strict auditor run reports no findings.
+
+
+### Exact strict-auditor finding locations — 2026-12-26
+
+The strict auditor's 17 medium findings are all `secrets-outside-env`, not literal credentials committed to source:
+
+| Workflow | Findings | Secret use |
+|---|---:|---|
+| `.github/workflows/apisec-scan.yml` | 4 | APIsec scan credentials |
+| `.github/workflows/appknox.yml` | 2 | Appknox credentials |
+| `.github/workflows/arenastrike-unity-mobile.yml` | 6 | Unity Personal username/password in Editor, Android and iOS jobs |
+| `.github/workflows/bearer.yml` | 1 | Bearer token |
+| `.github/workflows/crunch42.yml` | 2 | Crunch42 credentials |
+| `.github/workflows/unity-license.yml` | 2 | Unity Personal username/password |
+| **Total** | **17** | **All require environment scoping** |
+
+The three DevSkim comments on Unity secret expressions are not hard-coded credentials; they reference the Actions secret context. However, the separate zizmor finding is valid because those references are not protected by GitHub Environments. Do not close the underlying security gate based only on the DevSkim false-positive distinction.
