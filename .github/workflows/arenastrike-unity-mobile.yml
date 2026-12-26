@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    branches: [main, vibe/ci-zizmor-consolidation-0b70ac]
+    branches: [main, vibe/ci-zizmor-consolidation-0b70ac, integration/phase1-2-unity-ci-convergence-20261222]
     paths:
       - ".github/workflows/arenastrike-unity-mobile.yml"
       - "src/ArenaStrike.Core/**"
