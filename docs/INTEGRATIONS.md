@@ -153,3 +153,21 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - The workflow referenced `apisec-inc/ethicalcheck-action@005fac321dd843682b1af6b72f30caaf9952c641`.
 - The connected GitHub source lookup returned 404 for both the pinned commit and root `action.yml`; therefore the action source and its release identity could not be independently verified from the authorized repository context.
 - Removed `.github/workflows/ethicalcheck.yml` from active workflow discovery. This is **BLOCKED / NOT ADMITTED**, not a successful scan and not a finding-clearing action. Re-admit only after the vendor provides accessible source, immutable release evidence, license and data-flow review, and an approved secret/target policy.
+
+
+### Security scanner inventory and coverage disposition — 2026-12-26
+
+The Unity/CI integration stack removed six legacy workflow files from active discovery. The removals are not equivalent and must not be described collectively as "security coverage preserved":
+
+| Removed workflow | Prior purpose | Current disposition | Coverage caveat |
+|---|---|---|---|
+| .github/workflows/crda.yml | Red Hat dependency analytics | Optional SCA workflow not retained; OSV-Scanner remains the CVE/dependency gate. | OSV is not asserted to provide identical Red Hat analytics. Re-admit CRDA only after action/source, license, credentials and result quality are verified. |
+| .github/workflows/debricked.yml | Debricked SCA | Optional SCA workflow not retained; OSV-Scanner and dependency review remain the baseline. | No claim of vendor-feature parity. |
+| .github/workflows/frogbot-scan-and-fix.yml | Automated dependency-fix PRs with write permissions | Replaced operationally by the repository's weekly Dependabot configuration for GitHub Actions and NuGet. | Dependabot is the approved lower-privilege update path; no automatic dependency write workflow is retained. |
+| .github/workflows/ethicalcheck.yml | API security testing | NOT ADMITTED; upstream pinned action source and action.yml returned 404 during authorized source verification. | No successful scan is claimed. Re-admit only with verified upstream source, target/API spec and approved secret/data-flow review. |
+| .github/workflows/securitycodescan.yml | Manual C#/VB.NET static scan | Legacy manual workflow not retained; CodeQL C# analysis remains active. | CodeQL is the primary supported SAST path; no exact rule-for-rule parity is claimed. The legacy workflow used mutable action refs and requires a pinned, tested re-admission proposal. |
+| .github/workflows/mobsf.yml | Mobile source security scan | RESTORED on the integration branch as a dedicated MobSF workflow with immutable action pins, least-privilege permissions and persist-credentials: false. | Findings are intended to fail the job; SARIF upload runs after the scan. Exact-head execution is pending. |
+
+The restored MobSF workflow is .github/workflows/mobsf.yml. It runs on PRs/pushes targeting main and weekly schedule. The scan no longer uses --no-fail; do not classify it as passing until a fresh exact-head run completes. This restores the unique mobile-source scan that was absent from the earlier integration candidate.
+
+Before merge, a qualified security reviewer must confirm that the retained scanner set is sufficient for the product's threat model. Do not delete or suppress a scanner merely to make CI green.
