@@ -18,8 +18,16 @@ namespace ArenaStrike.Client
         private const string PrefPlayerName = "ArenaStrike.PlayerName";
 
         [Header("Connection")]
-        public string serverUrl = "ws://localhost:8080/ws";
+        public string serverUrl = string.Empty;
         public string playerName = "Player";
+
+        [Header("Startup")]
+        [Tooltip("Start the local deterministic AI trial on any platform instead of connecting to a server.")]
+        public bool startOfflineTrialOnAwake;
+
+        public bool IsOfflineTrialActive { get { return _offlineTrialMode; } }
+        public uint CurrentClientTick { get { return _clientTick; } }
+        public int OfflinePlayerCount { get { return _offlineState == null ? 0 : _offlineState.PlayerCount; } }
 
         private UnityWebSocketClient _net;
         private InputCollector _input;
@@ -82,11 +90,21 @@ namespace ArenaStrike.Client
             _touchOverlay = new TouchControlsOverlay();
             _minimap = new MinimapOverlay();
 
-            if (Application.isMobilePlatform && serverUrl.Contains("localhost"))
+            if (startOfflineTrialOnAwake ||
+                (Application.isMobilePlatform &&
+                    (string.IsNullOrWhiteSpace(serverUrl) || ServerUrlPolicy.IsLoopbackWebSocketUrl(serverUrl))))
             {
-                // On mobile without a LAN server configured yet, start Offline AI Trial immediately
-                // while allowing the user to switch to Online anytime.
+                // Explicit startup selection also makes the same offline path testable in Editor/CI.
+                // A mobile build with no production endpoint stays in the local offline trial.
                 StartOfflineAiTrial();
+                _showConnectionPanel = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(serverUrl))
+            {
+                _statusKey = "offline_err";
+                _statusSuffix = "Enter a server URL. Mobile builds require wss://; ws:// is allowed only for desktop development.";
                 _showConnectionPanel = true;
                 return;
             }
@@ -134,12 +152,31 @@ namespace ArenaStrike.Client
                 _net = null;
             }
 
+            bool isEditor = Application.isEditor;
+            bool isDevelopmentBuild = Debug.isDebugBuild;
+            bool isMobilePlatform = Application.isMobilePlatform;
+            if (!ServerUrlPolicy.IsAllowedWebSocketUrl(
+                serverUrl, isEditor, isDevelopmentBuild, isMobilePlatform))
+            {
+                _statusKey = "offline_err";
+                _statusSuffix = "Invalid server URL. Mobile builds require wss://; ws:// is allowed only for desktop development.";
+                _showConnectionPanel = true;
+                return;
+            }
+
             _localPlayerId = 0;
             _pendingInputs.Clear();
             _pendingIds.Clear();
             _statusKey = "connecting";
             _statusSuffix = "";
-            _net = new UnityWebSocketClient { ServerUrl = serverUrl, PlayerName = playerName };
+            _net = new UnityWebSocketClient
+            {
+                ServerUrl = serverUrl,
+                PlayerName = playerName,
+                IsEditor = isEditor,
+                IsDevelopmentBuild = isDevelopmentBuild,
+                IsMobilePlatform = isMobilePlatform
+            };
 
             try
             {
@@ -153,8 +190,9 @@ namespace ArenaStrike.Client
             catch (Exception ex)
             {
                 _statusKey = "offline_err";
-                _statusSuffix = ex.Message;
-                Debug.LogError("[ArenaStrike] Could not connect to " + serverUrl + ": " + ex.Message);
+                _statusSuffix = ex.GetType().Name;
+                // Never include the configured URL or raw exception message: either may contain credentials.
+                Debug.LogError("[ArenaStrike] Could not connect to configured server endpoint (" + ex.GetType().Name + ").");
             }
         }
 

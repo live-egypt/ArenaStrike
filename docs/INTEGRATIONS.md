@@ -116,3 +116,40 @@ Do not invoke every provider for every task. Select the smallest provider set th
 - The imported Contrast Scan workflow was removed from active GitHub Actions because it was not a functioning scan configuration: it ran automatically on pull requests, used the placeholder artifact `mypath/target/myartifact.jar`, used `ubuntu-latest` and mutable action tags, and required Contrast account secrets that are not in the approved repository secret allowlist.
 - This is **not** a claim that Contrast scanning passed or that its findings were cleared. Contrast is **NOT ADMITTED / NOT CONFIGURED**. No credentials were added, requested, or read.
 - Reconsider only after an explicit maintainer decision, a real .NET artifact path, vendor account approval, a documented secret/data-flow review, pinned action and runner references, and an ADR/secret-policy update. Until then, the required security coverage remains the existing approved CI/security workflows; failures in those workflows remain visible and must be investigated independently.
+
+
+## CI remediation evidence — 2026-12-12
+
+- PR #25 run 48951466845: .NET build, unit tests, repository verification, asset catalog validation, and real protocol smoke passed; Policy Gate failed on a YAML indentation error in `.github/workflows/ossar.yml`. Fixed in the PR branch.
+- PR #25 run 48951466837: Gitleaks passed. zizmor identified three cache-poisoning risks caused by a shared Unity Library restore prefix and one overly broad workflow-level OSV `security-events: write`. Unity cache keys are now ref-scoped with no restore prefix; OSV permissions are scoped to the individual reusable-workflow jobs.
+- PR #25 run 48951467206: OSV-Scanner startup_failure returned no job records. Caller workflow now uses the verified v2.7.1 reusable workflow contract with explicit `ubuntu-24.04` and per-job permissions, matching the successful PR #22 run 48950137293. A new exact-head run is required.
+- Unity Mobile run 48951466833: Core DLL build passed. Secret preflight failed because `UNITY_LICENSE` and `UNITY_EMAIL` were absent while `UNITY_PASSWORD` was present. No secret values were accessed. Unity EditMode/PlayMode and Android/iOS remain blocked until a valid license workflow is connected to the build path.
+
+
+- Appknox is manual-dispatch only. The workflow now requires a Unity run ID and validates repository, `main` branch, exact workflow path, successful conclusion and full commit SHA before downloading the APK. It remains optional and skips scanning when `APPKNOX_ACCESS_TOKEN` is not configured. No Appknox credential was read or changed.
+
+
+## Workflow action pin comment policy — 2026-12-22
+
+- Every GitHub Action reference must remain pinned to a full immutable 40-character commit SHA.
+- The trailing comment is audit metadata: use the upstream release tag where one exists; accept a major-only tag only when that is the upstream's documented reference format.
+- If the upstream action has no published semantic release, use `# commit-only: <reason>` and record the exact action repository, SHA, inspected upstream metadata, and reason here. This exception does not permit a mutable ref or an unverified action source.
+- If the upstream repository/commit cannot be verified or is inaccessible, the action is BLOCKED and must not be treated as an admitted or functioning scanner. Prefer removing an unusable optional workflow from the active workflow directory until the source can be verified.
+
+
+### 2026-12-22 action reference evidence
+
+| Workflow action | Immutable SHA | Audit comment | Evidence / disposition |
+|---|---|---|---|
+| APIsec scan | `025432089674a28ba8fb55f8ab06c10215e772ea` | `commit-only: action.yml has no upstream version field` | Inspected upstream `action.yml` at the pinned commit; no version field. No package.json at that commit. Commit-only marker is metadata, not a release claim. |
+| Appknox | `b7d2bfb2321d5544e97bffcba48557234ab953a4` | `v1.1.2` | Upstream commit title is `Version: 1.1.2`; [pinned commit](https://github.com/appknox/appknox-github-action/commit/b7d2bfb2321d5544e97bffcba48557234ab953a4). |
+| Bearer | `828eeb928ce2f4a7ca5ed57fb8b59508cb8c79bc` | `v2` | Upstream README documents `bearer/bearer-action@v2`; this project preserves the immutable commit pin and records the upstream's major-only reference format. |
+| Codacy | `d840f886c4bd4edc059706d09c6a1586111c540b` | `v1.1.0` | Upstream commit is pinned; a Dependabot update record identifies this prior action release as 1.1.0 before moving to 4.4.7. [Upstream action](https://github.com/codacy/codacy-analysis-cli-action/commit/d840f886c4bd4edc059706d09c6a1586111c540b). |
+| 42Crunch | `fc01ea7a89e6268875868f9d89598af7a9899ae0` | `commit-only: package.json version is 0.0.0` | Inspected upstream `package.json` at the pinned commit; package metadata reports version 0.0.0. Action definition is `action.yaml`. No semver version is asserted. |
+| Hadolint | `f988afea3da57ee48710a9795b6bb677cc901183` | `v2.1.0` | Upstream pin is documented as v2.1.0 in the [upstream action history](https://github.com/hadolint/hadolint-action/commit/f988afea3da57ee48710a9795b6bb677cc901183). |
+
+### EthicalCheck disposition — 2026-12-22
+
+- The workflow referenced `apisec-inc/ethicalcheck-action@005fac321dd843682b1af6b72f30caaf9952c641`.
+- The connected GitHub source lookup returned 404 for both the pinned commit and root `action.yml`; therefore the action source and its release identity could not be independently verified from the authorized repository context.
+- Removed `.github/workflows/ethicalcheck.yml` from active workflow discovery. This is **BLOCKED / NOT ADMITTED**, not a successful scan and not a finding-clearing action. Re-admit only after the vendor provides accessible source, immutable release evidence, license and data-flow review, and an approved secret/target policy.

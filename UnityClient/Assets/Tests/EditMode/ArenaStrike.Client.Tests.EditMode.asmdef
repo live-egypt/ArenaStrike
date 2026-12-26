@@ -3,20 +3,22 @@
   "rootNamespace": "ArenaStrike.Client.Tests",
   "references": [
     "ArenaStrike.Client",
-    "ArenaStrike.Client.Editor"
+    "ArenaStrike.Client.Editor",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
   ],
   "includePlatforms": [
     "Editor"
   ],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "precompiledReferences": [],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "ArenaStrike.Core.dll",
+    "nunit.framework.dll"
+  ],
   "autoReferenced": false,
   "defineConstraints": [],
   "versionDefines": [],
-  "optionalUnityReferences": [
-    "TestAssemblies"
-  ],
   "noEngineReferences": false
 }

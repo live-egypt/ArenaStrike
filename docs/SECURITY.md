@@ -36,9 +36,8 @@
 
 1. **Never use `pull_request_target`.** It checks out PR code with write
    secrets. `pull_request` is safe: read-only token, no secrets.
-2. **Never use `ubuntu-latest`.** Pin `ubuntu-24.04`.
-3. **Every `uses:` line must be `@<40-hex-SHA> # vX.Y.Z`.** No tags, no
-   branches, no `@main`. Dependabot rewrites the SHA + comment together.
+2. **Never use `ubuntu-latest` as a runner value.** Pin `ubuntu-24.04` (or a currently supported, explicitly versioned platform runner). Comments that merely mention `ubuntu-latest` are not executable runner configuration.
+3. **Every `uses:` line must use an immutable 40-hex commit SHA.** Add an auditable comment with the upstream release tag (`vX.Y.Z` where published; a shorter tag only when that is the upstream's documented release format). If the upstream action publishes no semantic release, use `# commit-only: <reason>` and record the repository, commit SHA, and verification evidence in `docs/INTEGRATIONS.md`. Never use mutable tags, branches, or `@main`.
 4. **Least-privilege permissions.** Use `contents: read` by default. The only planned write exception is the manual GHCR publish job: `packages: write` is scoped to that job, the workflow is `workflow_dispatch` only, and its `confirmation` input must equal `PUBLISH`. No automatic publication on branch pushes/tags, no `contents: write`, and no `latest` tag. Do not invoke this workflow without explicit maintainer approval.
 5. **No secrets in logs.** Logs go to stdout. Never log a full message,
    a token, or a connection string. The server logs player id + validated
@@ -60,6 +59,15 @@ trigger. It publishes only the source commit tag and writes the resulting
 registry digest to the workflow summary. The human operator must review the
 source SHA and CI/security evidence before entering the exact confirmation
 word `PUBLISH`. This repository has not authorized an actual publication.
+
+## Unity client transport policy
+
+- A non-development Unity build must connect only to an absolute `wss://` endpoint.
+- Plain `ws://` is accepted only in the Unity Editor or a **desktop** Development Build. Android/iOS builds require `wss://` even when built with development flags; Android cleartext traffic is disabled in the manifest for all build configurations.
+- The transport validates the URL again immediately before opening the socket; it does not trust the UI or PlayerPrefs.
+- Reject malformed URLs, non-WebSocket schemes, URI user-info and fragments. Do not embed tokens or credentials in a WebSocket URL.
+- The client endpoint defaults to unset. Mobile clients retain the Offline AI Trial when no endpoint or only a loopback endpoint is configured; desktop builds show the connection panel until an endpoint is supplied.
+- This client-side transport rule complements, but does not replace, production TLS termination, trusted-proxy configuration, Origin policy, authentication and edge/application limits.
 
 ## Ingress security gate — revalidated 2026-12-10
 
