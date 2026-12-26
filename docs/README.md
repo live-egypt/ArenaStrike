@@ -12,6 +12,8 @@ Read in this order:
 | `CONTRIBUTING.md` | How do I contribute? (one branch, PR gate, code rules) |
 | `WORKFLOW.md` | What is the runtime data flow and release process? |
 | `ROADMAP.md` | What is deliberately NOT in v1, and in what order will it arrive? |
+| `IMPROVEMENT_ROADMAP.md` | **Canonical operating roadmap** — policy, architecture ownership, and delivery sequence. |
+| `COMMERCIAL-ROADMAP.md` | What is the commercial store-release plan? |
 | `TESTING.md` | How do I test it? (unit, verify, smoke, Unity EditMode) |
 | `INITIAL-AUDIT.md` | Historical audit of the earlier source archive; superseded by the 2026-12-09 engineering report. |
 | `ARABIC-ENGINEERING-AUDIT-2026-12-09.md` | Detailed audit of the latest uploaded production archive and evidence-backed release gates. |
@@ -20,5 +22,5 @@ Read in this order:
 Rules:
 
 - `DECISIONS.md` is the only decision file. Do not create `docs/adr/`, `docs/decisions/`, or a second decision document.
-- `ROADMAP.md` is the only place future work is planned. Do not create `TODO.md` or `FUTURE.md`.
+- `IMPROVEMENT_ROADMAP.md` is the canonical operating roadmap (policy + delivery sequence); `ROADMAP.md` is the product feature roadmap; `COMMERCIAL-ROADMAP.md` is the commercial release plan. Do not create additional roadmap documents (`TODO.md`, `FUTURE.md`, or duplicates).
 - If a decision is not in `DECISIONS.md`, it has not been made.

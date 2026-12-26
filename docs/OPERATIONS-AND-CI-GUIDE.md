@@ -1,33 +1,28 @@
-# دليل التشغيل والـ CI وتطبيقات GitHub والحالة النهائية — ArenaStrike
+# دليل التشغيل والـ CI وتطبيقات GitHub — ArenaStrike
 
-## 1. خطوط العمل المطلوبة على GitHub (`.github/workflows/`)
+> حُدّث هذا الدليل لمطابقة Workflows الفعلية (2026-12-19). المرجع العملياتي التفصيلي: `docs/RUNBOOK.md`.
+
+## 1. خطوط العمل الفعلية على GitHub (`.github/workflows/`)
 | الملف | الوظيفة | المحفزات (`Triggers`) | الصلاحيات |
 | :--- | :--- | :--- | :--- |
-| `ci.yml` | بناء `.NET 10`، اختبارات الوحدة والإجهاد، فحص `verify-repo.py`، والاختبار الحي `smoke-test.sh`. | `pull_request`, `push` على `main`, وجدول أسبوعي (`cron`). | `contents: read` |
-| `security.yml` | فحص الأسرار (`gitleaks`) وفحص أمان الـ Workflows (`zizmor`). | `pull_request`, `push` على `main`, وجدول أسبوعي. | `contents: read` |
-| `unity-mobile.yml` | بناء `ArenaStrike.Core.dll`، اختبارات `EditMode + PlayMode`، تخزين `Library` مؤقتاً، بناء **Android 12+ APK**، تصدير **iOS Xcode**، ونشر **GitHub Release** عند وسوم `v*`. | `workflow_dispatch`, `push` على `main` و`v*`, `pull_request`, وجدول أسبوعي. | `contents: read` (`contents: write` حصراً في مهمة `publish-release-apk`) |
-| `ghcr-publish.yml` | بناء صورة Docker للسيرفر ودفعها تلقائياً إلى `ghcr.io`. | `workflow_dispatch`, `push` على `main` و`v*`. | `contents: read`, `packages: write` |
+| `arenastrike-ci.yml` | بناء `.NET 10`، الاختبارات، `verify-repo`، **Policy Gate**، والاختبار الحي `smoke-test.sh`. | `pull_request`، `push` على `main`، وجدول أسبوعي. | `contents: read` |
+| `arenastrike-security.yml` | فحص الأسرار (`gitleaks` على التاريخ الكامل) وفحص أمان الـ Workflows (`zizmor`). | `pull_request`، `push` على `main`، وجدول أسبوعي. | `contents: read` |
+| `arenastrike-unity-mobile.yml` | اختبارات Unity EditMode/PlayMode، بناء **Android 12+ APK**، تصدير **iOS Xcode** كـ artifacts. **لا ينشر GitHub Release تلقائياً** (لا يوجد job نشر في Workflow). | `workflow_dispatch`، `push` على `main` والوسوم `v*`، `pull_request` (لمسارات Core/UnityClient)، وجدول weekly. | `contents: read` |
+| `arenastrike-ghcr-publish.yml` | بناء ودفع صورة السيرفر إلى GHCR **يدوياً فقط** بعد إدخال كلمة التأكيد `PUBLISH`، ويسجل الـ digest الثابت. **لا محفزات push إطلاقاً.** | `workflow_dispatch` فقط. | `contents: read` + `packages: write` في وظيفة النشر فقط |
 
----
-
-## 2. التطبيقات والإعدادات المطلوبة داخل GitHub (`live-egypt/ArenaStrike`)
+## 2. الإعدادات المطلوبة داخل GitHub (`live-egypt/ArenaStrike`)
 1. **الأسرار (`Settings > Secrets and variables > Actions`):**
-   * `UNITY_LICENSE`، `UNITY_EMAIL`، `UNITY_PASSWORD` (لتشغيل `game-ci/unity-test-runner` و`unity-builder`).
-2. **التطبيقات والأتمتة المفعّلة:**
-   * **Dependabot (`.github/dependabot.yml`):** مفعّل لتحديث حزم NuGet وإجراءات GitHub أسبوعياً.
-   * **GitHub Actions + GHCR:** مفعّل لنشر الـ APK في Releases وحاوية السيرفر في Packages.
-   * **Branch Protection / Ruleset على `main`:** تفعيل `Require a pull request before merging` + `Require review from Code Owners` (`@live-egypt`) + إلزام نجاح فحوصات `build-test-verify-smoke` و`gitleaks` و`zizmor`.
-
----
+   * `UNITY_LICENSE`، `UNITY_EMAIL`، `UNITY_PASSWORD`.
+   * **الحالة الحالية (مؤكدة من logs CI):** `UNITY_EMAIL` و`UNITY_PASSWORD` مَعتمدان، و**`UNITY_LICENSE` ناقص** — لذلك تفشل خطوة «Validate Unity Personal activation secrets» قبل تشغيل اختبارات Unity.
+2. **Dependabot:** مفعّل لتحديث حزم NuGet وإجراءات GitHub أسبوعياً (لا يغطي صور Docker base).
+3. **Branch Protection / Ruleset على `main`:** PR + review + required checks. ملاحظة بنيوية: `CODEOWNERS` يحدد `@live-egypt` مالكاً وحيداً، لذا يلزم **مالك/collaborator ثانٍ** لتمكين موافقة مراجعة مستقلة (حالياً GitHub يرفض الدمج الآلي لذلك).
 
 ## 3. توزيع العمل على الوكلاء والمهارات
-* **وكيل المحاكاة والفيزياء (`ArenaStrike.Core`):** مسؤول عن حتمية الأعداد الصحيحة، العوائق، الوضعيات، والمقذوفات.
-* **وكيل الذكاء الاصطناعي (`BotBrain.cs`):** 3 أدوار تكتيكية (`Aggressor`, `Flanker`, `Guardian`) + التصويب الاستباقي والالتفاف.
-* **وكيل المراقبة المبكرة (`ClientWatchdog.cs`):** يراقب FPS، توقف اللقطات، تباعد التنبؤ، وسلامة الحدود على الهاتف.
-* **وكيل البناء والتجربة (`MobileBuild.cs` & `unity-mobile.yml`):** يضمن بناء Android 12+ وiOS وتقليص الحجم تلقائياً.
+* **وكيل المحاكاة والفيزياء (`ArenaStrike.Core`):** حتمية الأعداد الصحيحة، العوائق، الوضعيات، المقذوفات.
+* **وكيل الذكاء الاصطناعي (`BotBrain.cs`):** 3 أدوار تكتيكية + التصويب الاستباقي والالتفاف.
+* **وكيل المراقبة المبكرة (`ClientWatchdog.cs`):** FPS، توقف اللقطات، تباعد التنبؤ، وسلامة الحدود.
+* **وكيل البناء (`MobileBuild.cs` + `arenastrike-unity-mobile.yml`):** بناء Android 12+ وiOS.
 
----
-
-## 4. تقرير العناصر المقفلة / المؤجلة لبوابات CI (Quarantined Items)
-* **تجميع المحرك الفعلي (Unity 6.3 IL2CPP) واختبارات `PlayMode`:** لم يُشغّل محلياً لعدم توفر محرر Unity داخل حاوية الفحص؛ تم التحقق نحوياً ومعمارياً، ومُقفل للتنفيذ الفعلي على GitHub Actions (`unity-mobile.yml`).
-* **توقيع ملف `.ipa` النهائي لـ iOS:** يتطلب Runner من نوع `macos-15` وشهادات Apple Developer؛ تم تصدير مشروع Xcode تلقائياً وتأجيل التوقيع لمرحلة النشر على App Store Connect.
+## 4. العناصر المقفلة / المؤجلة لبوابات CI
+* **تشغيل Unity الفعلي (EditMode/PlayMode):** مُقفل حالياً بسبب غياب secret `UNITY_LICENSE` (انظر القسم 2). المسار البديل Buildalon قيد التقييم في PR مفتوح.
+* **توقيع ملف `.ipa` النهائي لـ iOS:** يتطلب Runner من نوع `macos` وشهادات Apple Developer؛ التصدير يتم كــ Xcode project artifact فقط، والتوقيع مؤجل لمرحلة App Store Connect بموافقة بشرية.
