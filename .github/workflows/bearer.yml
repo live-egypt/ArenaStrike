@@ -27,6 +27,7 @@ jobs:
   bearer:
     name: Run Bearer source security analysis
     runs-on: ubuntu-24.04
+    environment: security-scans # Protected environment; Bearer token must live here.
     permissions:
       contents: read
       security-events: write # upload SARIF results to code scanning
