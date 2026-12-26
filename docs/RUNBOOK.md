@@ -32,25 +32,31 @@ without a proxy in front.
    Record the digest. Never deploy `:latest`.
 2. **Run one container.** `docker run --read-only --cap-drop ALL
    --security-opt no-new-privileges:true --user 1654:1654 -p 8080:8080
-   ghcr.io/<org>/arenastrike:<digest>`. No env vars are required.
-   No secrets are passed to the container (there are none to pass).
+   ghcr.io/<org>/arenastrike:<digest>`. The current v1 server does not
+   consume application authentication secrets. This does **not** mean its
+   production ingress policy can use defaults: complete step 3 before
+   exposing the endpoint publicly.
 3. **Put a reverse proxy in front.** Caddy / Nginx / cloud LB:
    terminate TLS, forward to `http://localhost:8080`, set a sane
    client-max-body-size (64 KB is enough), and rate-limit connections
    per IP (see SECURITY.md - this is the distributed-flood control).
-   Then declare the proxy to the server so it is the only peer whose
+   Before public exposure, configure the actual trusted proxy and browser
+   origins; the committed production defaults intentionally contain empty
+   allowlists. Declare the proxy to the server so it is the only peer whose
    `X-Forwarded-*` headers are trusted: set
    `ForwardedHeaders:KnownProxies` (list of proxy IPs) and/or
-   `ForwardedHeaders:KnownNetworks` (list of CIDRs, e.g.
-   `"10.0.0.0/8"`) in `appsettings.Production.json` or env vars
-   (`ForwardedHeaders__KnownProxies__0=10.0.0.5`). Values forwarded by
-   any other peer are ignored, so clients cannot spoof their IP.
-   Browser WebSocket clients must be configured with exact origins in
-   `WebSocket:AllowedOrigins` (scheme, host and port). A missing or empty
-   allowlist denies every request carrying an Origin header; native clients
-   are eligible only when the Origin header is absent. A present but empty
-   or whitespace-only Origin header is malformed and is rejected.
-   Wildcards are rejected.
+   `ForwardedHeaders:KnownNetworks` (list of CIDRs) in
+   `appsettings.Production.json` or environment variables, for example
+   `ForwardedHeaders__KnownProxies__0=<trusted-proxy-ip>` or
+   `ForwardedHeaders__KnownNetworks__0=<trusted-proxy-cidr>`. Values
+   forwarded by any other peer are ignored, so clients cannot spoof their IP.
+   Configure `WebSocket:AllowedOrigins` with exact browser origins
+   (scheme, host and port), for example
+   `WebSocket__AllowedOrigins=https://<public-host>`. Multiple origins
+   may be comma-separated. A missing or empty allowlist denies every
+   request carrying an Origin header; native clients are eligible only
+   when the Origin header is absent. A present but empty or whitespace-only
+   Origin header is malformed and is rejected. Wildcards are rejected.
 4. **Health check from outside the container:** `curl -f https://<host>/health`.
    The chiseled image has no shell or curl, so there is no in-container
    `HEALTHCHECK`. Orchestrators must probe from outside.
