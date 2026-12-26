@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   rest-api-static-security-testing:
+    name: Run authorized 42Crunch API contract audit
     if: inputs.authorized == true
     runs-on: ubuntu-24.04
     permissions:
