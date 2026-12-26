@@ -123,29 +123,32 @@ The current Buildalon workflow does **not** consume `UNITY_LICENSE`; that
 variable belonged to the previous GameCI activation path. Do not add it unless
 the workflow is deliberately migrated back to that implementation.
 
-**Security blocker:** the strict `zizmor --persona=auditor` scan reports
-`secrets-outside-env` for these credentials. Before treating secret-bearing
-PR workflows as merge-ready, a repository maintainer must create a protected
-GitHub Environment (proposed name: `unity-ci`), configure required reviewers
-and deployment restrictions, move `UNITY_EMAIL` and `UNITY_PASSWORD` from
-repository-level secrets into that environment, and add
-`environment: unity-ci` to each Unity job that consumes them. The Editor,
-Android and iOS jobs all use the credentials. The current workflow skips fork
-PRs, but same-repository PRs can still reach the repository secrets until this
-environment gate is configured. This repository change does not create the
-environment or move secrets.
+**Security blocker:** Unity jobs now declare `environment: unity-ci`, but this
+YAML declaration does not create protection rules or move credentials. Before
+treating secret-bearing PR workflows as merge-ready, a repository maintainer
+must create/configure the `unity-ci` GitHub Environment, require an appropriate
+reviewer, restrict deployment branches, move `UNITY_EMAIL` and
+`UNITY_PASSWORD` from repository-level secrets into that environment, and
+remove the repository-level duplicates after verifying the environment
+secrets. The Editor, Android and iOS jobs all use these credentials. Fork PRs
+are skipped; same-repository PRs are eligible but must be gated by the
+configured environment. No secret value or Environment setting was changed
+by this repository patch.
 
 Never place these values in source files, workflow YAML, issue comments, build
 artifacts, logs, or chat. Do not send them to a reviewer. No secret value has
 been read, copied, or changed during this work.
 
-Run **Actions → Unity Mobile Build (Android 12+ & iOS) → Run workflow** only
-when a Unity-enabled branch is checked out. The job first builds Core and runs
-.NET tests, then executes Unity EditMode/PlayMode tests. Android IL2CPP runs on
-the Windows runner because the available matching GameCI Android editor image
-is a Windows image. The iOS job exports an Xcode project; it is not an iOS
-code-signing or App Store release. A signed iOS application requires a
-separate macOS/Xcode signing process and explicit release approval.
+Run **Actions → Unity Mobile Build (Android 12+ & iOS) → Run workflow**
+only from `main`, after the Unity Environment is configured. The manual
+dispatch has **no inputs**: after Core/.NET and EditMode/PlayMode validation
+succeed, both the Android 12+ ARM64/IL2CPP APK job (Ubuntu runner) and the
+unsigned iOS 15+ IL2CPP Xcode export job (macOS 15 runner) run. Both artifacts
+are uploaded for inspection; no release or deployment occurs. This is
+intentionally more expensive than selecting one platform, but avoids
+user-controlled build-dispatch parameters. The iOS export is not code signing
+or an App Store release. A signed iOS application requires a separate
+macOS/Xcode signing process and explicit release approval.
 
 Unity test artifacts are diagnostic evidence, not a release approval. Check
 that EditMode and PlayMode test counts are non-zero and that both suites pass.
@@ -189,13 +192,15 @@ Suggested separate environments:
 | `bearer-scan` | `.github/workflows/bearer.yml` |
 | `crunch42-scan` | `.github/workflows/crunch42.yml` |
 
-For each environment, a repository maintainer should:
+Workflow jobs now contain matching `environment:` declarations, but the
+Environment settings and secret migration have **not** been performed by this
+repository change. For each environment, a repository maintainer must:
 
-1. Open **Settings → Environments** and create the proposed environment.
-2. Configure an appropriate required-reviewer policy for access to credentials; use a qualified independent reviewer where available.
+1. Open **Settings → Environments** and create the named environment if it does not exist.
+2. Configure required reviewers and deployment branch restrictions appropriate to the credential's risk.
 3. Move only that workflow's credentials from repository-level secrets into the matching environment secrets, preserving the secret names expected by the workflow.
-4. Remove the repository-level duplicate after verifying the environment secret is present; otherwise the job may still access an unprotected repository secret.
-5. Add `environment: <name>` to every job that consumes those credentials.
-6. Re-run the strict auditor and verify all `secrets-outside-env` findings are gone before considering the Security gate PASS.
+4. Verify the environment secret works in an approved run, then remove the repository-level duplicate. Leaving the repository-level copy means the job may still access an unprotected repository secret.
+5. Verify the workflow job declares the exact environment name shown above.
+6. Re-run strict zizmor and verify all `secrets-outside-env` findings are gone. Then separately review Environment settings to verify protection rules; a green static auditor does not prove reviewers or branch restrictions are configured.
 
 Do not combine unrelated scanner credentials in one shared environment. Do not paste secret values into PRs, logs, source files or chat. The current Unity Buildalon v3 workflow uses `UNITY_EMAIL` and `UNITY_PASSWORD`, not `UNITY_LICENSE`.
