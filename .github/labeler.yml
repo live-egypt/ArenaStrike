@@ -1,0 +1,24 @@
+core:
+  - changed-files:
+      - any-glob-to-any-file: src/ArenaStrike.Core/**
+
+server:
+  - changed-files:
+      - any-glob-to-any-file: src/ArenaStrike.Server/**
+
+unity:
+  - changed-files:
+      - any-glob-to-any-file: UnityClient/**
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file: tests/**
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: docs/**
+      - any-glob-to-any-file: "*.md"
