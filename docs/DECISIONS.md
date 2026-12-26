@@ -147,6 +147,12 @@ A decision without "what would change it" is a guess, not a decision.
   + zizmor. All actions are SHA-pinned with version comments.
 - **Consequences:** CI is slower than a unit-test-only pipeline (it boots
   a server). That is the point: it catches wiring bugs unit tests cannot.
+  The NUnit project may reference `ArenaStrike.Server` to unit-test pure,
+  transport-independent server policies (for example ingress admission and
+  forwarded-header parsing). This is a project reference, not a new external
+  package or a fake HTTP/WebSocket host. Socket, handshake, and wire behavior
+  remain verified by the real-server smoke test; do not add TestHost solely
+  to simulate the transport boundary.
 - **What would change it:** CI time becoming the bottleneck (then split
   smoke-test into its own job, but keep it as a required gate).
 
@@ -156,7 +162,7 @@ A decision without "what would change it" is a guess, not a decision.
 
 - **Context:** The project now ships a mobile-capable Unity client (`InputCollector` touch support, `ProceduralAudio`, `Offline AI Trial`, and `MobileBuild.cs`) built via GitHub Actions (`unity-mobile.yml`).
 - **Decision:** Android builds target minimum API 31 (Android 12), `IL2CPP`, and `ARM64` with `usesCleartextTraffic="false"` in production. iOS exports an `IL2CPP` Xcode project targeting iOS `15.0+`. CI version codes bind to `GITHUB_RUN_NUMBER`.
-- **Consequences:** `unity-mobile.yml` requires Unity license secrets (`UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`), guarded so fork pull requests cannot access them.
+- **Consequences:** The pinned Buildalon v3 activation path uses `UNITY_EMAIL` and `UNITY_PASSWORD`; it does not consume `UNITY_LICENSE` (that secret belonged to the previous GameCI path). The Unity Editor job is eligible on same-repository PRs and main push/schedule; fork PRs are skipped. Android and iOS export jobs run only after Editor tests succeed and only on an explicit `workflow_dispatch` from `main`. To avoid user-controlled build parameters, the dispatch has no inputs and intentionally runs both platform exports. Jobs declare the `unity-ci` environment, but a repository maintainer must still configure required reviewers/deployment restrictions and move credentials out of repository-level secrets; a YAML declaration alone is not a protection rule.
 - **What would change it:** Moving to a self-hosted Unity Licensing Server or dropping mobile targets.
 
 ## ADR-012: Deterministic integer-only multi-agent AI (`BotBrain.cs`)
@@ -189,3 +195,76 @@ A decision without "what would change it" is a guess, not a decision.
 - **Decision:** Maintain the integration inventory and admission policy in `docs/INTEGRATIONS.md`. ChatGPT-connected apps and developer tools are used only in authorized development workflows outside the gameplay hot path. `ArenaStrike.Core` remains dependency-free and deterministic; `ArenaStrike.Server` remains the sole gameplay authority; `UnityClient` receives no ChatGPT or third-party service credentials. No new Unity package, runtime SDK, backend service, database, networking framework, serializer, or production hosting integration is admitted by this ADR. Each such runtime/service integration requires its own evidence-backed ADR, privacy/security review, tests, rollback plan, and explicit human approval.
 - **Consequences:** The team can use connected ChatGPT capabilities for repository inspection, research, design, documentation, and bounded PR work without coupling the game binary or server to those providers. Provider access remains conditional on the user's actual account connection and granted scopes. Existing integrations must be audited for coverage, permissions, action pinning, license, and real CI results; mere workflow presence is not a passing check.
 - **What would change it:** A concrete shipped-game requirement that cannot be met by the existing platform/runtime, with a documented threat model, data-flow/privacy assessment, supported-platform evidence, measured performance impact, cost/availability plan, specialist review, and maintainer approval. Any proposed in-game AI or external service must be server-side and must never gain authority over deterministic gameplay outcomes.
+
+
+## ADR-016: Unity built-in module packages in the client manifest
+
+- **Context:** Commit `4625e41` added `com.unity.modules.imgui`, `com.unity.modules.physics`, and `com.unity.modules.particlesystem` (all `1.0.0`) to `UnityClient/Packages/manifest.json`, next to the existing `com.unity.modules.audio`. These are Unity built-in (bundled) module packages, not external registry assets. The Policy Gate requires any dependency-manifest change to be accompanied by a `docs/DECISIONS.md` entry; this commit merged without one, leaving main's Policy Gate red.
+- **Decision:** Adopt the three built-in module packages at their stock `1.0.0` versions. They ship with the Unity 6.3 editor and carry no third-party license, registry, or version-pinning obligations beyond the editor version itself. No third-party runtime SDK is admitted; ADR-015's admission policy is unchanged. The server and `ArenaStrike.Core` are unaffected.
+- **Consequences:** The Unity client can use IMGUI debug overlays, physics queries, and particle effects. `manifest.json` stays a small, auditable allowlist of built-in modules only. Future additions of external (registry) packages still require their own evidence-backed ADR per ADR-015.
+- **What would change it:** Any external package, asset-store dependency, or version-pinned registry requirement for the client; or a decision to strip the client back to zero module packages for a minimal build.
+
+## ADR-017: Unity Test Framework for Editor test assemblies
+
+- **Context:** The exact Unity Editor log from workflow run `49869690647` shows `CS0246` for `NUnit` and `UnityTest` in both test assemblies. The project manifest did not declare `com.unity.test-framework`, so the test runner and its NUnit dependency were not resolved. The tests are development-time validation, not gameplay functionality.
+- **Decision:** Add `com.unity.test-framework` version `1.4.6` to `UnityClient/Packages/manifest.json`. Use the package's transitive `com.unity.ext.nunit` dependency and explicitly reference `UnityEngine.TestRunner`, `UnityEditor.TestRunner` (EditMode only), and `nunit.framework.dll` from the test assembly definitions. Keep `ArenaStrike.Core.dll` as a precompiled reference only in the test assemblies that consume its types. Do not add NUnit NuGet packages or any test framework to `ArenaStrike.Core` or the server.
+- **Consequences:** EditMode and PlayMode tests compile against the same pinned Unity Test Framework package; the test framework remains editor/test infrastructure and does not grant client code authority or add a runtime networking/service dependency. CI must verify package resolution, assembly compilation, and non-empty passing test results before this change is accepted.
+- **What would change it:** A Unity Editor upgrade that requires a different compatible Test Framework version, or removal/replacement of the Unity EditMode/PlayMode test suites after equivalent automated coverage is established.
+
+
+---
+
+## ADR-018: Server ingress budgets and connection lifecycle stay in ArenaStrike.Server
+
+- **Context:** The ingress hardening work initially placed the per-connection input rate budget and the five-second WebSocket drain-close fallback in `ArenaStrike.Core.GameConfig`. These are server abuse-control and transport-lifecycle settings, not deterministic gameplay rules or shared wire schema. A further disconnect race allowed `TryAssignPlayerId` to succeed after drain-close had begun.
+- **Decision:** Keep frame/input/ping rate budgets and drain-close timeout in `ArenaStrike.Server`. `Connection.RequestDrainClose` and `Connection.TryAssignPlayerId` serialize through the lifecycle lock; once graceful drain-close begins, the connection cannot be assigned a player slot. `ArenaStrike.Core` remains limited to deterministic simulation, game rules, validation and protocol constants.
+- **Consequences:** Moving the settings does not change the 120 data-frame/sec, 60 input/sec, 10 JSON-ping/sec budgets or the five-second fallback. It removes server transport policy from the shared deterministic Core assembly and closes the pending-join/drain-close race. No wire message or gameplay rule changes.
+- **What would change it:** A future versioned protocol contract that requires clients and servers to share an input-rate value; that must be separately justified and must not move transport timeout settings into Core.
+
+
+---
+
+## ADR-019: Bounded active-player input slots and deterministic input ordering
+
+- **Context:** PlayerIds increase monotonically across reconnects while the number of concurrent players is bounded by MaxPlayers. The previous GameHost keyed latest inputs by lifetime PlayerId in a Dictionary and enumerated that collection for each simulation tick. This couples storage to lifetime IDs and makes authoritative input order depend on collection iteration behavior.
+- **Decision:** ArenaStrike.Server owns a bounded PlayerInputSlots mapper with exactly MaxPlayers active slots. It maps monotonic PlayerIds to reusable slots, stores only the latest input per active player, and collects inputs in ascending PlayerId order. GameHost's single simulation thread owns assignment, release, input updates and collection; Simulation.Step receives the resulting arrays and count.
+- **Consequences:** Memory remains bounded by MaxPlayers, lifetime PlayerIds may exceed MaxPlayers safely, and the authoritative tick receives a stable input order. No Core gameplay rule, wire message, tick rate or dependency changes. NUnit tests cover high IDs, slot release/reuse, latest-input semantics and reversed input ordering; the real-server smoke exercises a high PlayerId through an authoritative movement update.
+- **What would change it:** A measured requirement for more concurrent players or a different input scheduling model. Any replacement must retain bounded storage and an explicitly deterministic order, and must remain owned by the single GameHost simulation thread.
+
+---
+
+## ADR-020: Temporary stacked integration branch for CI convergence
+
+- **Context:** The current ingress work (PR #17), Unity/CI baseline (PR #75), and player-slot work (PRs #46/#52) touch overlapping server, test and workflow files. PR #75 itself is based on an older main ancestry and diverges from current main.
+- **Decision:** The branch integration/ingress-on-unity-ci-20261226 and Draft PR #80 are temporary stacked validation artifacts, not a second source-of-truth branch. PR #80 targets PR #75's integration branch only to validate the combined tree. It must not merge directly into main while the parent baseline remains divergent; after the parent is reconciled, port the unique changes onto a fresh main-based branch or explicitly reconcile the ancestry, then rerun all gates. No auto-merge, direct main update or branch deletion is authorized.
+- **Consequences:** The combined ingress/Unity/player-slot source can be tested without rewriting existing PR heads. PRs #17, #46, #52 and #75 remain open until their unique changes and review evidence are reconciled. The temporary branch is removed only after a reviewed merge or explicit closure decision.
+- **What would change it:** PR #75's CI/Unity baseline is reconciled with current main and the maintainer approves a final integration plan with exact-head green checks and specialist review.
+
+
+---
+
+## ADR-021: Strict bounded JSON parsing and atomic snapshot validation in Core
+
+- **Context:** The previous wire parser searched for fields without validating the complete JSON envelope. Malformed trailing data, duplicate known properties, invalid nested values and out-of-range snapshot fields could be accepted or leave partially updated client state. The Core target is netstandard2.0 and must remain compatible with Unity/IL2CPP without adding a JSON dependency.
+- **Decision:** Keep a small hand-written JSON grammar parser in ArenaStrike.Core. It accepts a single root object, validates JSON whitespace, strings, escapes, numbers and nested structures with a bounded depth, rejects duplicate known properties and trailing data, and parses integer protocol fields using invariant culture. Optional known fields may use backward-compatible defaults only when absent; if present, they must be unique, integer-encoded and within their field's protocol range. Tick fields are parsed as unsigned 32-bit integers (`0..uint.MaxValue`), while other signed integer fields retain Int32 bounds. Snapshot data is parsed and validated into temporary bounded arrays; the destination GameState is copied only after the entire snapshot is valid. Wire numeric encoding appends invariant ASCII digits directly to StringBuilder so netstandard2.0 does not need per-number temporary strings.
+- **Consequences:** No external JSON library, dependency, float-based gameplay field or protocol-version change. Malformed input, duplicate optional fields, wrong-type/out-of-range optional values and invalid snapshots fail closed without partial state mutation. Existing messages that omit optional fields continue to decode using documented defaults. Full-width unsigned ticks are preserved instead of being truncated to Int32. The decoder currently uses temporary arrays and object substrings; its allocation budget and mobile IL2CPP performance still require measurement before competitive launch.
+- **What would change it:** A measured need for a maintained parser library or a zero-allocation span parser compatible with both netstandard2.0 and Unity IL2CPP, documented through a separate ADR and cross-runtime tests.
+
+---
+
+## ADR-022: Prediction replay uses a monotonic per-replay tick cursor
+
+- **Context:** PredictionBuffer replays locally buffered inputs after an authoritative snapshot. Comparing each input only with LastAckedTick does not explicitly reject a duplicate tick after the replay cursor has already advanced; Simulation.Step currently rejects stale ticks too, but the replay loop still performs redundant calls and leaves the ordering rule implicit.
+- **Decision:** Track nextTick from LastAckedTick + 1. Skip every input with Tick less than nextTick, fill missing ticks with empty inputs, apply the next valid input once, then advance nextTick. Inputs remain ordered by Tick and only the local player is predicted.
+- **Consequences:** Duplicate and out-of-order input records are explicitly skipped before entering Simulation.Step. Shared Core behavior remains integer-only and is exercised by .NET tests and Unity's imported Core assembly. No wire format or server authority change.
+- **What would change it:** A versioned prediction protocol that supports rollback or multiple inputs per simulation tick; it must define deterministic ordering and add .NET/Unity replay-hash coverage.
+
+
+---
+
+## ADR-023: Unity mobile exports use a zero-input manual dispatch and scoped environments
+
+- **Context:** Checkov flagged the workflow's boolean `workflow_dispatch` inputs for selecting Android and iOS builds. The inputs controlled only job conditions, not shell commands or build settings, but the policy explicitly requires zero manual inputs. The same workflow also uses Unity credentials for Editor tests and mobile exports, so secret access needs a dedicated Environment boundary.
+- **Decision:** Remove all `workflow_dispatch` inputs. A manual dispatch from `main` runs the Editor test job first, then both Android ARM64/IL2CPP APK and unsigned iOS Xcode exports. Automatic PR/push/schedule execution remains validation-only; fork PRs do not receive Unity secrets. Secret-consuming jobs declare `environment: unity-ci`. APIsec, Appknox, Bearer and Crunch42 each declare their own dedicated named Environment. No workflow-level publishing or signing is added.
+- **Consequences:** Manual mobile validation is more expensive because both platform jobs run together; a single-platform selection is intentionally unavailable under the zero-input policy. Environment declarations are only code references. The repository owner must create/configure environments, add required reviewers and deployment branch restrictions, move matching secrets from repository-level to environment-level, and remove repository duplicates. Until that settings work is independently verified, secret protection and the strict Security gate remain BLOCKED.
+- **What would change it:** A policy-approved design using separate zero-input platform workflows or a reusable validated workflow, provided each retains main-only dispatch, editor-test dependency, artifact validation, and protected environment boundaries.

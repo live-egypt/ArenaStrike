@@ -1,38 +1,43 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
+# MobSF static mobile security scan. Keep this independent coverage for Unity/mobile sources.
 name: MobSF
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main", "integration/phase1-2-unity-ci-convergence-20261222"]
   schedule:
-    - cron: '34 0 * * 0'
+    - cron: "34 0 * * 0"
 
 permissions:
   contents: read
 
+concurrency:
+  group: mobsf-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   mobile-security:
-    permissions:
-      contents: read # for actions/checkout to fetch code
-      security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
-      actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
+    name: MobSF mobile source security scan
     runs-on: ubuntu-24.04
-
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # Required by upload-sarif to publish MobSF findings to GitHub code scanning.
+      actions: read # Required by upload-sarif to associate SARIF with the current workflow run.
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run mobsfscan
         uses: MobSF/mobsfscan@27ff864318c5e3bf122295ad2553b441a948a3e3
         with:
-          args: . --sarif --output results.sarif --no-fail
+          args: . --sarif --output results.sarif --exit-warning
 
-      - name: Upload mobsfscan report
+      - name: Upload MobSF SARIF
+        if: always() && hashFiles('results.sarif') != ''
         uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         with:
           sarif_file: results.sarif

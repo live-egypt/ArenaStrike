@@ -9,19 +9,27 @@ on:
         default: false
         type: boolean
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   rest-api-static-security-testing:
+    name: Run authorized 42Crunch API contract audit
     if: inputs.authorized == true
     runs-on: ubuntu-24.04
+    environment: crunch42-scan # Environment scope; owner must configure reviewers and move the Crunch42 token here.
     permissions:
       contents: read
-      security-events: write
+      security-events: write # Upload 42Crunch API contract SARIF findings to code scanning.
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check API contract and 42Crunch configuration
         id: config
@@ -44,7 +52,7 @@ jobs:
 
       - name: 42Crunch REST API Static Security Testing
         if: steps.config.outputs.enabled == 'true'
-        uses: 42Crunch/api-security-audit-action@fc01ea7a89e6268875868f9d89598af7a9899ae0
+        uses: 42Crunch/api-security-audit-action@fc01ea7a89e6268875868f9d89598af7a9899ae0 # commit-only: package.json version is 0.0.0
         with:
           api-token: ${{ secrets.API_TOKEN }}
           min-score: 75

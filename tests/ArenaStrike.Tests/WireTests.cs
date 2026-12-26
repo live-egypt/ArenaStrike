@@ -215,5 +215,72 @@ namespace ArenaStrike.Tests
             Assert.That(decoded.ProjectileCount, Is.EqualTo(GameConfig.MaxProjectiles));
             Assert.That(decoded.EventCount, Is.EqualTo(GameConfig.MaxEventsPerTick));
         }
+
+        [Test]
+        public void EncodeHello_SpecialCharacters_AreEscapedToJsonSafe()
+        {
+            string json = Wire.EncodeHello("a\"b\\c");
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"hello\",\"name\":\"a\\\"b\\\\c\"}"));
+        }
+
+        [Test]
+        public void EncodeHello_ControlCharacters_AreUnicodeEscaped()
+        {
+            string json = Wire.EncodeHello("a\nb\tc");
+            Assert.That(json, Does.Not.Contain("\n"));
+            Assert.That(json, Does.Not.Contain("\t"));
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"hello\",\"name\":\"a\\nb\\tc\"}"));
+        }
+
+        [Test]
+        public void EncodeError_SpecialCharacters_AreEscapedToJsonSafe()
+        {
+            string json = Wire.EncodeError("quote\" backslash\\ end");
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"error\",\"msg\":\"quote\\\" backslash\\\\ end\"}"));
+        }
+
+        [Test]
+        public void EncodeError_NullMessage_ProducesEmptyJsonString()
+        {
+            string json = Wire.EncodeError(null);
+            Assert.That(json, Is.EqualTo("{\"v\":1,\"type\":\"error\",\"msg\":\"\"}"));
+        }
+
+        [Test]
+        public void EscapeJsonString_PlainName_IsUnchanged()
+        {
+            Assert.That(Wire.EscapeJsonString("Player_1-OK"), Is.EqualTo("Player_1-OK"));
+        }
+
+        [Test]
+        public void Encode_UsesInvariantCultureForNumbers()
+        {
+            var previous = System.Threading.Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+                culture.NumberFormat.NegativeSign = "~";
+                System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+
+                string inputJson = Wire.EncodeInput(new InputCommand(7, -1, 0, false));
+                Assert.That(inputJson, Does.Contain("\"x\":-1"));
+                Assert.That(inputJson, Does.Not.Contain("~"));
+
+                var state = new GameState();
+                Simulation.Reset(state);
+                Simulation.TryAddPlayer(state, out int sid);
+                int sIdx = state.FindPlayer(sid);
+                state.Players[sIdx].X = -5;
+                state.Players[sIdx].Y = -7;
+                string snapshotJson = Wire.EncodeSnapshot(state);
+                Assert.That(snapshotJson, Does.Contain("\"x\":-5"));
+                Assert.That(snapshotJson, Does.Contain("\"y\":-7"));
+                Assert.That(snapshotJson, Does.Not.Contain("~"));
+            }
+            finally
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = previous;
+            }
+        }
     }
 }
