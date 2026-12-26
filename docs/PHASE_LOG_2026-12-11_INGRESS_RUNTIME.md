@@ -209,3 +209,30 @@ Validation status for this follow-up:
 ### 8.6 بند مراجعة بشرية
 
 - **مراجعة أخصائي شبكات/WS:** هل يُفضَّل إرسال رمز إغلاق `EndpointUnavailable (503)` بدل `NormalClosure` لرفض "الساحة ممتلئة" حتى يميز العملاء نوع الرفض من حالة الإغلاق نفسها دون تحليل `msg`؟ (القرار يمس بروتوكول السلك ويحتاج ADR صغيراً.)
+---
+
+### 9. التحقق من مهلة drain-close على الإرسال — 2026-12-26
+
+#### السبب الجذري والتغيير
+
+- PR #17 exact pre-fix source showed `RequestDrainClose()` applying `CancelAfter(DrainCloseAbortAfterMs)` to `_closeCts`, while `RunSendLoopAsync()` passed only the host token `ct` to `ReadAllAsync`, `SendAsync` and `CloseOutputAsync`. A blocked outbound send therefore did not observe the advertised five-second drain timeout; the receive loop could time out while `HandleConnectionAsync` remained awaiting the send task.
+- Commit `73242470167185db201778c1e2148fa34bdad860` links the send loop to both the host cancellation token and `_closeCts.Token`, and uses the linked token for queue reads, socket sends and close output. The cancellation fallback now applies to a pending outbound send as intended.
+- Commit `c72dfce71cb67acfd0d628442e4e3852795a3749` extends the real-server smoke path: fill the arena to 16, verify the 17th client's `error full` frame arrives first, then receive the server Close frame and acknowledge it.
+- No networking framework, fake WebSocket, package, protocol field, serializer, tick or simulation change was introduced.
+
+#### Exact-head CI and security evidence
+
+- PR #17 current source head at this checkpoint: `c72dfce71cb67acfd0d628442e4e3852795a3749`; target main base SHA `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- **PASS — CI / Policy Gate:** [run 51895464819](https://github.com/live-egypt/ArenaStrike/actions/runs/51895464819). Release build: 0 warnings / 0 errors; NUnit: **86/86**; repository verifier, asset catalog and real Kestrel/WebSocket smoke passed.
+- Smoke explicitly reported: arena filled to 16; rejected player received `full` before Close; close handshake completed; filler disconnect left no ghost players; `SMOKE: all checks passed`. Server/job log search returned no `unexpected error`, incomplete remote close-handshake or close-warning messages.
+- **PASS — OSV-Scanner:** [run 51895465288](https://github.com/live-egypt/ArenaStrike/actions/runs/51895465288); reusable workflow pulled pinned upstream v2.7.1 and the scan completed successfully.
+- **PASS — Gitleaks / FAIL — zizmor:** Security run [51895464836](https://github.com/live-egypt/ArenaStrike/actions/runs/51895464836). zizmor: 149 findings (32 high, 28 medium, 89 suppressed, 29 unsafe fixes), including dangerous trigger, cache poisoning and unpinned action findings. Do not apply unsafe auto-fixes or suppress findings wholesale.
+- **FAIL — Unity preflight:** run [51895464859](https://github.com/live-egypt/ArenaStrike/actions/runs/51895464859); `UNITY_LICENSE=false`. EditMode/PlayMode did not run; Android APK and iOS export jobs were skipped. This is not a Unity code-test failure and not evidence of mobile builds.
+
+#### Remaining gaps / human gates
+
+- The smoke verifies successful drain-close delivery and close acknowledgment. It does **not** deliberately saturate a real socket send buffer to measure the five-second slow-reader cancellation fallback; that remains **NOT RUN**. The source cancellation path is now linked, but a measured slow-reader/soak test remains required.
+- Current PR #17 review-thread API reports 6 threads: 2 resolved/outdated and 4 unresolved DevSkim warnings on inert `http://` Origin test literals. Existing maintainer replies explain their purpose; they are not scanner suppressions. A qualified reviewer must disposition these test-only findings.
+- The earlier self-authored maintainer comment dated 2026-12-12 is not an independent specialist/security review. No independent network/security specialist approval is recorded.
+- PR #17 remains open, based on older main SHA `4625e41...`; reconcile the branch against current main before any merge. No merge or branch deletion was performed.
+- OSV configuration on this branch still filters `pull_request` by base branch `main`; it covers this main-targeting PR but not stacked PRs such as #52 targeting #46. Broaden pull-request scan coverage in the dedicated CI integration unit; do not misclassify stacked PRs with no OSV run as scanned.
