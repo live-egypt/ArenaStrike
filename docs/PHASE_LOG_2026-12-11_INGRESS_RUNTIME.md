@@ -388,3 +388,22 @@ Validation status for this follow-up:
 - Unity test job is restricted to `main` and same-repository PRs; fork PR jobs are skipped. The Environment owner configuration and repository-secret migration remain a hard security gate.
 - Added ADR-023 and corrected ADR-011/Runbook/SECURITY/roadmap. Fresh exact-head CI, Unity, OSV and strict Security checks are pending after this source/doc patch.
 - PR #75 retains five unresolved threads on its older workflow (three secret-context notes and two Checkov dispatch-input notes); PR #80 has no inline review threads. The parent PR and branch-base ancestry still require reconciliation with current main. No merge, main update, settings change or secret operation.
+
+
+### 17. Strict optional wire fields and full-width unsigned ticks — 2026-12-26
+
+#### Test-first evidence
+
+- Added three NUnit cases in `tests/ArenaStrike.Tests/WireRobustnessTests.cs`: malformed/duplicate optional input fields; malformed/duplicate optional snapshot player fields; and full `uint` tick support with overflow rejection.
+- Red head `d00411ed578353747b4e40c26843f510bf9d8f9c`, CI run 51944110705: Release build PASS (0 warnings/0 errors); NUnit **158 passed / 3 failed / 161 total**. The 3 failing tests were exactly the new regressions; the pre-existing 158 tests passed.
+- Implemented the fix in `src/ArenaStrike.Core/Wire.cs`: `TryFindOptionalValueStart` reports absent vs present/malformed/duplicate; `TryFindOptionalInt` applies defaults only when a field is absent and fails closed for malformed/duplicate present fields. Input stance/lean/sprint/reload/weapon and snapshot stance/lean/ammo/weapon are strict. The scanner also accepts a valid empty JSON object when an optional field is absent.
+- Added unsigned parser for protocol tick fields in input/ping/welcome/snapshot. `uint.MaxValue` is accepted; negative and over-`uint.MaxValue` values are rejected. Other signed fields retain their Int32 limits. Missing optional fields remain backward compatible; no protocol version/schema name or dependency changed.
+
+#### Exact green head evidence
+
+- Green head `131af5fb0a6d4dd94a24fa24cd747f2a2aea21c0`.
+- CI [51944383323](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383323) PASS: Release build 0 warnings/0 errors; NUnit **161/161**; verifier PASS; Asset Catalog PASS (35 concept records); real Kestrel/WebSocket smoke PASS; Policy Gate PASS.
+- Unity [51944383254](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383254) PASS: Personal activation; EditMode **26/26**; PlayMode **1/1**; failed=0, skipped=0. Evidence artifact [17910319679](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383254/artifacts/17910319679), SHA-256 `826c238477df6db0ca12c0593e65ad88ea199b4cb27b01af1b81e18efc0efe5c`.
+- Security [51944383294](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383294) PASS: Gitleaks and strict zizmor auditor report no findings/no suppressions. OSV [51944383584](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383584) PASS.
+- Android and iOS jobs SKIPPED because this run was a PR event; the zero-input manual `workflow_dispatch` on `main` runs both exports only after Editor tests succeed. No APK/Xcode artifact is claimed.
+- No merge/rebase/main update. Environment object/protection/secrets settings remain not verified. Cross-runtime replay, physical-device, packet impairment/load/soak, measured slow-reader saturation and independent specialist sign-off remain NOT RUN.
