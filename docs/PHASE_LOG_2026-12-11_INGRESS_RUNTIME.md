@@ -300,3 +300,17 @@ Validation status for this follow-up:
 - **Review:** 4 threads DevSkim مفتوحة على literals اختبار Origin، و2 resolved/outdated. المراجعة الأمنية المكتوبة سابقًا مقدمة من مالك المستودع نفسه وليست موافقة مستقلة. لا يوجد سجل موافقة مختص مستقل.
 - **NOT RUN:** slow-reader socket-buffer saturation وقياس fallback ذي الخمس ثواني، اختبارات أجهزة فعلية، اختبارات فقد/تذبذب الشبكة، load/soak، cross-runtime replay.
 - لا merge أو rebase أو update-branch أو تعديل main أو secrets أو infrastructure أو deployment أو release تم في هذه المرحلة. هذا التحديث توثيقي فقط، وستحتاج commits التوثيق إلى exact-head CI جديد.
+
+### 13. PR #80 stacked ingress integration, graceful join rejection and Core boundary correction — 2026-12-26
+
+- Created Draft PR #80 on top of PR #75's Unity/CI integration branch. PR #17 remains Draft; neither PR has been merged.
+- Ported Core/Server ingress changes, tests, smoke probes, Runbook and phase evidence while retaining PR #75's Buildalon Unity workflow and OSV v2.7.1 baseline. The stacked PR extends the OSV and Unity PR base-branch filters so those checks can run against the temporary integration target.
+- Exact previous source head f4f7c52b6dfa3a41aff3777feb621e8e56ceaa07: CI run 51899035146 PASS (0 warnings/errors, NUnit 87/87, Policy Gate, verifier, catalog and real WebSocket smoke); OSV 51899035559 PASS; Gitleaks PASS. Security run 51899035299: normal zizmor persona has 54 suppressed findings; strict auditor FAIL with 54 findings (11 informational, 26 low, 17 medium, 0 high).
+- The 17 medium auditor findings are secrets-outside-env in APIsec, Appknox, Unity, Bearer, Crunch42 and Unity-license workflows. No credentials were read or moved. The repository owner must create protected environments, migrate secrets, configure approval rules, and update consuming jobs. Three excessive-permission findings in Bearer, DevSkim and Scorecard were corrected; no finding was suppressed.
+- Added ConnectionLifecycleTests for final rejection-frame queue ordering. A first CI attempt failed to compile because the helper was not implemented (expected red stage); implementation added TryRejectAndDrainClose and both ConnectionManager and GameHost use it. Exact previous-head CI passed 87/87 and real smoke confirms full-arena rejection delivers full before close.
+- Added a regression test for refusing player assignment after drain-close begins. Implementation serializes RequestDrainClose and TryAssignPlayerId with the lifecycle lock.
+- Removed per-connection input rate and drain-close timeout constants from ArenaStrike.Core.GameConfig; these server abuse/transport settings now belong to ArenaStrike.Server. ADR-018 records the boundary.
+- Corrected stale Unity CI documentation: current Buildalon v3 uses UNITY_EMAIL and UNITY_PASSWORD; it does not use UNITY_LICENSE. Repository-level secret use remains an auditor blocker until protected environments are configured.
+- Removed the unsupported changelog claim of 54/54 probe sockets; retained only the verified real-server smoke evidence.
+- Unity Editor run 51899035144 was still in progress at the checkpoint; exact latest-head Unity result is not yet claimed. Android/iOS exports and device tests remain NOT RUN.
+- Known overlaps: PR #52 changes GameHost/test project/smoke paths; PR #57 changes Wire/parser/tests. No merge/rebase or source-level integration of those stacks has been performed.
