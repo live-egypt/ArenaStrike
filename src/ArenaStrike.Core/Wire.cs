@@ -244,7 +244,7 @@ namespace ArenaStrike.Core
             if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "input") return false;
-            if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
+            if (!TryFindUInt(json, "t", out uint tick)) return false;
             if (!TryFindInt(json, "x", out int x)) return false;
             if (!TryFindInt(json, "y", out int y)) return false;
             if (!TryFindInt(json, "f", out int f)) return false;
@@ -252,16 +252,19 @@ namespace ArenaStrike.Core
             if (y < -1 || y > 1) return false;
             if (f != 0 && f != 1) return false;
 
-            int stance = 0;
-            if (TryFindInt(json, "s", out int sv) && sv >= 0 && sv <= GameConfig.StanceProne) stance = sv;
-            int lean = 0;
-            if (TryFindInt(json, "l", out int lv) && lv >= -1 && lv <= 1) lean = lv;
-            bool sprint = TryFindInt(json, "sp", out int spv) && spv == 1;
-            bool reload = TryFindInt(json, "r", out int rv) && rv == 1;
-            int weapon = 0;
-            if (TryFindInt(json, "w", out int wv) && wv == GameConfig.WeaponBurst) weapon = wv;
+            if (!TryFindOptionalInt(json, "s", 0, out int stance)) return false;
+            if (stance < 0 || stance > GameConfig.StanceProne) return false;
+            if (!TryFindOptionalInt(json, "l", 0, out int lean)) return false;
+            if (lean < -1 || lean > 1) return false;
 
-            input = new InputCommand((uint)tick, x, y, f == 1, stance, lean, sprint, reload, weapon);
+            if (!TryFindOptionalInt(json, "sp", 0, out int sprintValue)) return false;
+            if (sprintValue != 0 && sprintValue != 1) return false;
+            if (!TryFindOptionalInt(json, "r", 0, out int reloadValue)) return false;
+            if (reloadValue != 0 && reloadValue != 1) return false;
+            if (!TryFindOptionalInt(json, "w", GameConfig.WeaponRifle, out int weapon)) return false;
+            if (weapon != GameConfig.WeaponRifle && weapon != GameConfig.WeaponBurst) return false;
+
+            input = new InputCommand(tick, x, y, f == 1, stance, lean, sprintValue == 1, reloadValue == 1, weapon);
             return true;
         }
 
@@ -272,8 +275,7 @@ namespace ArenaStrike.Core
             if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "ping") return false;
-            if (!TryFindInt(json, "t", out int v) || v < 0) return false;
-            tick = (uint)v;
+            if (!TryFindUInt(json, "t", out tick)) return false;
             return true;
         }
 
@@ -286,8 +288,7 @@ namespace ArenaStrike.Core
             if (!TryFindInt(json, "v", out int ver) || ver != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "welcome") return false;
             if (!TryFindInt(json, "id", out playerId) || playerId <= 0) return false;
-            if (!TryFindInt(json, "t", out int tv) || tv < 0) return false;
-            tick = (uint)tv;
+            if (!TryFindUInt(json, "t", out tick)) return false;
             return true;
         }
 
@@ -297,7 +298,7 @@ namespace ArenaStrike.Core
             if (!IsSingleJsonObject(json)) return false;
             if (!TryFindInt(json, "v", out int v) || v != GameConfig.ProtocolVersion) return false;
             if (!TryFindString(json, "type", out string t) || t != "snap") return false;
-            if (!TryFindInt(json, "t", out int tick) || tick < 0) return false;
+            if (!TryFindUInt(json, "t", out uint tick)) return false;
 
             if (!TryFindArrayObjects(json, "p", out string[] playerObjs)) return false;
             if (playerObjs.Length > GameConfig.MaxPlayers) return false;
@@ -318,10 +319,10 @@ namespace ArenaStrike.Core
                 players[i].Alive = alive == 1;
                 if (!TryFindInt(o, "k", out players[i].Kills)) return false;
                 if (!TryFindInt(o, "d", out players[i].Deaths)) return false;
-                players[i].Stance = TryFindInt(o, "s", out int ps) ? ps : 0;
-                players[i].Lean = TryFindInt(o, "l", out int pl) ? pl : 0;
-                players[i].Ammo = TryFindInt(o, "m", out int pm) ? pm : GameConfig.MagazineSize;
-                players[i].Weapon = TryFindInt(o, "w", out int pw) ? pw : 0;
+                if (!TryFindOptionalInt(o, "s", 0, out players[i].Stance)) return false;
+                if (!TryFindOptionalInt(o, "l", 0, out players[i].Lean)) return false;
+                if (!TryFindOptionalInt(o, "m", GameConfig.MagazineSize, out players[i].Ammo)) return false;
+                if (!TryFindOptionalInt(o, "w", GameConfig.WeaponRifle, out players[i].Weapon)) return false;
                 players[i].Stamina = GameConfig.MaxStamina;
                 players[i].FireCooldown = 0;
                 players[i].FacingX = 1;
@@ -581,7 +582,27 @@ namespace ArenaStrike.Core
         {
             value = 0;
             if (!TryFindValueStart(json, key, out int pos)) return false;
+            return TryParseIntAt(json, pos, out value);
+        }
 
+        private static bool TryFindUInt(string json, string key, out uint value)
+        {
+            value = 0;
+            if (!TryFindValueStart(json, key, out int pos)) return false;
+            return TryParseUIntAt(json, pos, out value);
+        }
+
+        private static bool TryFindOptionalInt(string json, string key, int defaultValue, out int value)
+        {
+            value = defaultValue;
+            if (!TryFindOptionalValueStart(json, key, out bool found, out int pos)) return false;
+            if (!found) return true;
+            return TryParseIntAt(json, pos, out value);
+        }
+
+        private static bool TryParseIntAt(string json, int pos, out int value)
+        {
+            value = 0;
             bool neg = false;
             if (pos < json.Length && json[pos] == '-') { neg = true; pos++; }
             long limit = neg ? 2147483648L : 2147483647L;
@@ -600,6 +621,29 @@ namespace ArenaStrike.Core
 
             if (neg) acc = -acc;
             value = (int)acc;
+            return true;
+        }
+
+        private static bool TryParseUIntAt(string json, int pos, out uint value)
+        {
+            value = 0;
+            if (pos >= json.Length || json[pos] < '0' || json[pos] > '9') return false;
+
+            const ulong limit = uint.MaxValue;
+            ulong acc = 0;
+            int digits = 0;
+            while (pos < json.Length && json[pos] >= '0' && json[pos] <= '9')
+            {
+                uint digit = (uint)(json[pos] - '0');
+                // Check before multiplying so arbitrary-length input cannot overflow.
+                if (acc > (limit - digit) / 10UL) return false;
+                acc = acc * 10UL + digit;
+                pos++;
+                digits++;
+            }
+            if (digits == 0 || !IsJsonValueTerminator(json, pos)) return false;
+
+            value = (uint)acc;
             return true;
         }
 
@@ -674,6 +718,22 @@ namespace ArenaStrike.Core
         private static bool TryFindValueStart(string json, string key, out int valueStart)
         {
             valueStart = 0;
+            if (!TryFindOptionalValueStart(json, key, out bool found, out int optionalValueStart))
+                return false;
+            if (!found) return false;
+            valueStart = optionalValueStart;
+            return true;
+        }
+
+        /// <summary>
+        /// Finds a root property while distinguishing an absent optional field
+        /// from a malformed or duplicate one. The full root object is parsed so
+        /// duplicate keys cannot be hidden after the first occurrence.
+        /// </summary>
+        private static bool TryFindOptionalValueStart(string json, string key, out bool found, out int valueStart)
+        {
+            found = false;
+            valueStart = 0;
             if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(key)) return false;
 
             int pos = 0;
@@ -682,7 +742,6 @@ namespace ArenaStrike.Core
             pos++;
             SkipJsonWhitespace(json, ref pos);
 
-            bool found = false;
             while (pos < json.Length && json[pos] != '}')
             {
                 if (!TryReadJsonString(json, ref pos, out string propertyName))
@@ -694,8 +753,8 @@ namespace ArenaStrike.Core
 
                 if (string.Equals(propertyName, key, StringComparison.Ordinal))
                 {
-                    // Duplicate root keys are ambiguous and therefore invalid
-                    // for fields consumed by this protocol decoder.
+                    // Duplicate root keys are ambiguous and invalid for all
+                    // consumed fields, including fields that are optional.
                     if (found) return false;
                     found = true;
                     valueStart = pos;
@@ -707,7 +766,7 @@ namespace ArenaStrike.Core
                 if (json[pos] == '}')
                 {
                     pos++;
-                    return found;
+                    return true;
                 }
                 if (json[pos] != ',') return false;
                 pos++;
