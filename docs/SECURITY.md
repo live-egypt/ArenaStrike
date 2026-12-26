@@ -104,3 +104,11 @@ Before any public deployment:
 
 Do not invent proxy IPs, networks, browser origins, or native-client policy
 values. They must come from the approved deployment and client configuration.
+
+### GitHub Actions secret environments — open security gate (2026-12-26)
+
+- The repository's normal zizmor persona reports no unsuppressed findings but suppresses lower-severity findings. The stricter --persona=auditor run must be used to disposition those findings; do not treat the normal persona result as a complete security review.
+- On the ingress/Unity integration branch, the auditor reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 17 medium findings are all secrets-outside-env references across apisec-scan.yml, appknox.yml, arenastrike-unity-mobile.yml, bearer.yml, crunch42.yml, and unity-license.yml.
+- Three excessive-permission findings were corrected by narrowing Bearer, DevSkim and Scorecard token permissions. The auditor count fell from 59 to 54; no suppression was added.
+- Owner action required: create protected GitHub Environments for the secret-consuming workflows, configure required reviewers/deployment restrictions, move each corresponding credential from repository-level secrets into its dedicated environment, and add the matching environment declaration to the consuming job. Do not share or copy secret values into source or chat. The exact environment names and approval policy must be chosen by the repository owner.
+- Until the environment/secrets migration is complete and the auditor passes, the Security gate is FAIL / BLOCKED. Do not merge this integration PR.
