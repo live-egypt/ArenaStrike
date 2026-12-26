@@ -167,7 +167,7 @@ namespace ArenaStrike.Tests
         [Test]
         public void DecodeInput_RejectsMalformedOrDuplicateOptionalFields()
         {
-            const string valid = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0}";
+            const string valid = "{\"v\":1,\"type\":\"input\",\"t\":1,\"x\":0,\"y\":0,\"f\":0,\"s\":0,\"l\":0,\"sp\":0,\"r\":0,\"w\":0}";
 
             Assert.That(Wire.TryDecodeInput(valid.Replace("\"s\":0", "\"s\":99"), out _), Is.False,
                 "out-of-range stance must be rejected");
