@@ -177,3 +177,12 @@ The three DevSkim comments on Unity secret expressions are not hard-coded creden
 - Security run [51944383294](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383294): Gitleaks PASS; zizmor normal persona PASS; strict `--persona=auditor` PASS, `No findings to report`, zero suppressions.
 - The strict scan now recognizes each secret reference as scoped to a named workflow Environment. This only validates the workflow YAML. The Environment resources, required-reviewer rules, deployment-branch restrictions, environment-scoped secret migration and removal of repository-level duplicate secrets have **not** been verified or changed here.
 - Static workflow security: PASS. Operational secret/environment configuration: BLOCKED / NOT VERIFIED pending repository-owner evidence. No secret values or settings were accessed.
+
+
+### Exact-head strict workflow audit — 2026-12-26 (PR #80)
+
+At PR #80 head `fdd6477f1c127e54687cd426380ac6ce93c9b4be`, Security run [51944870470](https://github.com/live-egypt/ArenaStrike/actions/runs/51944870470) completed both the default zizmor persona and `--persona=auditor` with `No findings to report`; Gitleaks also reported no leaks. This is a verified static workflow audit result, superseding the earlier 17 `secrets-outside-env` findings on prior heads.
+
+The Unity test, Android and iOS jobs declare the `unity-ci` environment in workflow YAML. This only proves job-level environment scoping is declared. The actual GitHub Environment's required reviewers, deployment branch restrictions, and whether Unity credentials have been migrated from repository-level secrets into environment-scoped secrets were **not independently verified** through the available GitHub integration. Owner-side environment configuration remains a release gate until inspected in repository Settings.
+
+The auditor ran in offline mode; online-only audits/fixes were unavailable. Therefore record this as static workflow audit PASS in offline mode, not as proof of complete security assurance. The workflow run also reports a Node.js 20 deprecation warning for an action; update the affected pinned action to a Node 24-compatible release in a separately tested CI change.
