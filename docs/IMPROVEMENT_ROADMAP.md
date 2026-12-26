@@ -456,3 +456,9 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Exact-head result for `49552ddb4cac8acb69e9fa249c5a33016bf9e915`:** CI / Policy Gate PASS, Release build PASS, NUnit 51/51 PASS, repository verifier PASS, asset catalog PASS, and live WebSocket smoke PASS (run [49762591547](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591547)). The churn regression observed active PlayerId 62, greater than `MaxPlayers=16`.
 - **Security:** Gitleaks PASS, zizmor FAIL (run [49762591595](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591595)); repository-wide workflow remediation remains open.
 - **OSV:** NOT RUN for PR #52 because the stacked PR #46 base branch is not in its trigger filter; extend coverage without creating branch-specific permanent policy.
+### 2026-12-26 — High-PlayerId authoritative input regression
+
+- Strengthened `tools/smoke-test.py` on PR #52 so a player ID greater than 16 must move after real WebSocket input; a snapshot-only presence check was insufficient to prove the bounded slot map delivered input to the simulation.
+- Test commit: `a1fd109644c47511514c3ab1877d3eb86db8f372`.
+- Exact-head CI and smoke: **NOT RUN**; no workflow run was returned on the new SHA. Previous passing CI evidence is from a different commit and is not transferable.
+- Acceptance requires the new real-protocol assertion to pass on the exact head before PR #52 can leave Draft.
