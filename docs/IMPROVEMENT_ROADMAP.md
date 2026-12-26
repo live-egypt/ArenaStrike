@@ -474,3 +474,13 @@ This is a content-production workstream. It does not bypass the current reposito
 - PR #55 exact head 9d3f2530: CI 44/44 + live smoke PASS; Gitleaks PASS; zizmor FAIL (149 findings); OSV FAIL before scan startup due actions/upload-artifact v3. This evidence applies only to that SHA.
 - File-scope triage is complete; code-level review, exact-head CI for integration candidates, reviewer arrangement and branch-retention decisions remain open.
 
+
+## Closed PR and branch retention audit — 2026-12-26
+
+- GitHub reports 29 closed PRs: 4 merged and 25 closed without merge. Closed does not mean integrated.
+- Of 26 non-main branches without an open PR head, 23 correspond to closed/unmerged PR heads; three have no matching closed PR head.
+- The branch fix/unity-editor-compilation-20261213 remains the base of open PR #30 and must be retained.
+- Three refs have zero commits ahead of current main and no open PR head/base usage: docs/agent-capability-matrix-20261213, feature/production-readiness-final, and fix/android-launcher-entry-20261214. They are cleanup candidates only; no deletion was performed.
+- Large retained histories still require content reconciliation: CI branches (#25/#38/#21/#51), Core branches (#14/#16), WebSocket branch (#20), and security branches (#40/#50).
+- Phase A remains open until unique changes from the 25 unmerged closed PRs are accounted for and a maintainer approves any branch cleanup.
+

@@ -801,3 +801,81 @@ On documentation commit 9d3f2530d9849a54e413b70bbc1815d7efbac8a2:
 
 This classification is a triage map, not an approval list. No PR is approved for merge and no branch is approved for deletion.
 
+
+---
+
+# Closed-PR and retained-branch disposition — 2026-12-26
+
+## Closed pull-request inventory
+
+GitHub returned 29 closed PRs: four merged and 25 closed without merge. The merged PRs in this result set are #79, #19, #18 and #4. The other 25 must not be assumed integrated merely because they are closed.
+
+Of the 26 non-main branch refs with no currently open PR as head:
+- 23 correspond to closed, unmerged PR heads.
+- Three have no matching closed PR head in the retrieved inventory.
+- One closed-PR branch, fix/unity-editor-compilation-20261213, remains the base of open PR #30 and must be retained until that stack is reconciled.
+
+## Comparison of non-open-head branches against main
+
+Ahead/behind counts below compare each branch head with main SHA 44e4dad43b583edd414f93deef634ba1e07b9d07. They indicate ancestry divergence, not whether the branch's content has been superseded.
+
+| Branch | Closed PR | Ahead | Behind | Current disposition |
+|---|---:|---:|---:|---|
+| automation/dxf-acis-manifold-verifier | #3 | 2 | 29 | Compare its workflow with #75 before retirement |
+| brand/production-system-2026-12 | #34 | 7 | 3 | Compare with open brand PR #33 |
+| ci/asset-coroner-20261214 | #38 | 67 | 6 | Compare with #28 and #75; retain pending content reconciliation |
+| ci/pin-actions-fix-recurring-20261212 | #25 | 75 | 3 | Large workflow history; compare with #54/#75 |
+| ci/unity-license-pin-fix-20261212 | #23 | 1 | 21 | Old license workflow branch; compare with #75 |
+| ci/unity-personal-license-activation | #21 | 63 | 6 | Personal activation history; compare exact files with #75 |
+| dependabot/github_actions/codacy/codacy-analysis-cli-action-4.4.7 | #6 | 1 | 27 | Old dependency branch; verify replacement version |
+| dependabot/github_actions/microsoft/setup-msbuild-3.0.0 | #5 | 1 | 27 | Old dependency branch; verify replacement version |
+| dependabot/github_actions/nuget/setup-nuget-3.1.0 | #8 | 1 | 27 | Old dependency branch; verify replacement version |
+| docs/agent-capability-matrix-20261213 | none | 0 | 4 | No unique commits ahead of main; cleanup candidate, not deleted |
+| docs/phase-execution-control-20261214 | #32 | 15 | 3 | Compare with current #55 execution plan |
+| docs/qarar-brand-handoff | #31 | 7 | 3 | Compare with open brand PR #33 |
+| docs/unity-module-admission-adr | #42 | 3 | 3 | Compare with #48 ADR-016 |
+| feature/production-readiness-final | none | 0 | 55 | No unique commits ahead of main; cleanup candidate, not deleted |
+| fix/android-launcher-entry-20261214 | none | 0 | 3 | No unique commits ahead of main; cleanup candidate, not deleted |
+| fix/round-spawn-invariants-20261211 | #16 | 24 | 27 | Core history diverged; compare with #47/#53/#39 |
+| fix/unity-editor-compilation-20261213 | #29 | 27 | 3 | RETAIN: base branch of open PR #30 |
+| fix/websocket-frame-validation-20261211 | #20 | 18 | 3 | Compare with #13 and #17 before retirement |
+| integration/unity-launcher-supply-chain-20261216 | #51 | 77 | 3 | Large Unity/CI history; compare with #75 |
+| maintenance/remove-unused-workflows-20261212 | #22 | 16 | 6 | Compare workflow deletions with #54/#75; do not transplant blindly |
+| security/unity-release-cache-hardening | #40 | 5 | 3 | Separate cache hardening; prior review found no safe broad transplant |
+| security/workflow-supply-chain-hardening-20261215 | #50 | 14 | 3 | Compare with #54/#75 and current action pins |
+| vibe/bot-aim-round-timer-46354e | #14 | 53 | 3 | Large Core/server history; compare with #39/#12/#69 and current main |
+| vibe/docs-ci-accuracy-56548c | #65 | 1 | 3 | Compare with #68 documentation corrections |
+| vibe/docs-workflow-names-56548c | #66 | 1 | 3 | Compare with canonical workflow names in #68 |
+| vibe/phase0-evidence-log-43e2dc | #26 | 1 | 4 | Compare evidence against current #55 and main |
+
+## Safe cleanup candidates — evidence only
+
+The three branches below have zero commits ahead of current main, are not used as the head or base of an open PR, and have no matching closed PR head in the retrieved inventory:
+
+- docs/agent-capability-matrix-20261213 — 0 ahead / 4 behind.
+- feature/production-readiness-final — 0 ahead / 55 behind.
+- fix/android-launcher-entry-20261214 — 0 ahead / 3 behind.
+
+Their tips are ancestors of current main, so deleting the refs would not remove unique commits from main's reachable history. They remain undeleted pending maintainer confirmation and a final live reference check.
+
+## Retention and supersession rules
+
+- Keep any branch used as the base of an open PR, regardless of its closed originating PR.
+- A closed, unmerged PR branch can be retired only after its unique file changes are proven present in main or a retained open PR.
+- For large branches, compare both the full changed-file list and the actual blob contents. Similar PR titles or matching filenames are not proof of equivalent implementation.
+- A branch with zero commits ahead of main is a cleanup candidate only after confirming it is not an open PR base, release ref, deployment ref, or externally consumed integration ref.
+- Do not force-push, delete, or rewrite a branch during this audit.
+
+## Phase A branch gate
+
+- [x] All 73 branch refs enumerated.
+- [x] All 46 open PR heads mapped.
+- [x] All 26 non-open-head branches compared with main.
+- [x] Closed PR merge state counted: 4 merged / 25 unmerged.
+- [x] Three zero-ahead, unreferenced branch cleanup candidates identified.
+- [ ] Unique changes from 23 closed-unmerged PR branches reconciled.
+- [ ] Retained branch dependencies reduced to an approved integration graph.
+- [ ] Cleanup of the three candidates explicitly approved and rechecked.
+
+No branch deletion or PR closure was performed.
+
