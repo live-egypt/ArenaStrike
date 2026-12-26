@@ -367,3 +367,14 @@ Validation status for this follow-up:
 - Secret references are confined to APIsec (4), Appknox (2), Unity mobile (6), Bearer (1), 42Crunch (2) and Unity-license (2). No secret values were read or changed. Repository owner must migrate them to protected environments and set required reviewers/branch restrictions; a YAML environment declaration alone is insufficient.
 - PR #80 remains Draft, stacked on PR #75. PR #75 has 19 unresolved automated review threads; no human specialist review is recorded. Both remain based on old main SHA 4625e41; main is 44e4dad (3 commits ahead, only one added documentation file in comparison). No merge or branch reconciliation performed.
 - No Android/iOS export, device validation, slow-reader saturation, load/soak, network impairment, or cross-runtime IL2CPP replay was performed.
+
+
+### 15. Exact-head Unity and CI evidence — 2026-12-26
+
+- PR #80 head at evidence collection: `b9641a5bf12994b2898679a9f3567b6dfe045268`, Draft, base PR #75. Main SHA remained `44e4dad43b583edd414f93deef634ba1e07b9d07`.
+- CI run 51929223958 PASS: Release build 0 warnings/errors; NUnit 158/158; verifier, asset catalog and real WebSocket smoke PASS.
+- Unity run 51929224014 PASS: Unity 6000.3.30f1 installed; Personal activation successful; EditMode 26/26, PlayMode 1/1; result XML and editor logs uploaded (artifact 17904637138).
+- Android and iOS jobs were skipped by their explicit condition `github.event_name == 'workflow_dispatch' && inputs.build_android/build_ios == true`; this is NOT RUN, not a failure. No workflow-dispatch action is available in the current GitHub integration. Updated only the workflow header comment to remove inaccurate wording (commit 11bf0457af91d409b6a3e837ceb5d38780191bc8); rerun exact-head checks after documentation updates.
+- OSV 51929224213 PASS; Gitleaks PASS. Strict zizmor 51929223971 FAIL with 17 medium `secrets-outside-env` findings (0 info, 0 low, 0 high); standard persona suppresses 17. Protected environments and credential migration remain owner action.
+- PR #80 has no inline review threads; base PR #75 has 19 unresolved review threads. No merge/rebase/production/secret changes.
+- Remaining NOT RUN: Android/iOS build artifacts, device testing, deterministic cross-runtime replay, network impairment/soak/load, slow-reader saturation, and independent specialist reviews.
