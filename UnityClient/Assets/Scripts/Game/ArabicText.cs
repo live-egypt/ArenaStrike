@@ -102,7 +102,32 @@ namespace ArenaStrike.Client
 
             char[] arr = shaped.ToString().ToCharArray();
             Array.Reverse(arr);
+            RestoreLtrRuns(arr);
             return new string(arr);
+        }
+
+        // OnGUI renders left-to-right with no bidi support. After shaping and
+        // reversing, contiguous Latin/digit runs must be restored to logical
+        // order so mixed text such as "abc دفاع 12" keeps "abc" and "12"
+        // readable instead of reversed.
+        private static void RestoreLtrRuns(char[] arr)
+        {
+            int i = 0;
+            while (i < arr.Length)
+            {
+                if (!IsLtrChar(arr[i])) { i++; continue; }
+                int j = i;
+                while (j < arr.Length && IsLtrChar(arr[j])) j++;
+                Array.Reverse(arr, i, j - i);
+                i = j;
+            }
+        }
+
+        private static bool IsLtrChar(char c)
+        {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                   (c >= '0' && c <= '9') || c == '#' || c == '+' ||
+                   c == '-' || c == '.' || c == '/';
         }
     }
 }

@@ -54,6 +54,43 @@ namespace ArenaStrike.Client.Tests
 
             Loc.SetLanguage("ar");
         }
+
+        [Test]
+        public void ArabicFix_PreservesLatinAndDigitOrder_AndIsIdempotent()
+        {
+            string mixed = ArabicText.Fix("abc دفاع 12");
+            StringAssert.Contains("abc", mixed);
+            Assert.IsFalse(mixed.Contains("cba"), "Latin run must keep logical order");
+            StringAssert.Contains("12", mixed);
+            Assert.IsFalse(mixed.Contains("21"), "Digit run must keep logical order");
+            Assert.AreEqual(mixed, ArabicText.Fix(mixed), "Fix must be idempotent on already-shaped text");
+        }
+
+        [Test]
+        public void ArabicFix_PureArabic_StillShapesAndReverses()
+        {
+            const string input = "سلام";
+            string fixedText = ArabicText.Fix(input);
+            Assert.AreEqual(input.Length, fixedText.Length);
+            Assert.AreNotEqual(input, fixedText, "Pure Arabic must be shaped/reversed for LTR OnGUI");
+            foreach (char c in fixedText)
+            {
+                Assert.IsFalse(c >= '\u0600' && c <= '\u06FF', "Base Arabic letters must become presentation forms");
+            }
+        }
+
+        [Test]
+        public void PendingLanguage_IsNotPersistedBeforeApply()
+        {
+            Loc.SetLanguage("ar");
+            Loc.RequestLanguage("en");
+            Assert.IsTrue(Loc.HasPendingLanguageChange);
+            // Simulate a process restart: prefs must still hold the applied language.
+            Loc.LoadSavedLanguage();
+            Assert.AreEqual("ar", Loc.CurrentLanguage, "Pending choice must not persist before Apply");
+            Loc.CancelPendingLanguage();
+            Loc.SetLanguage("ar");
+        }
     }
 }
 #endif
