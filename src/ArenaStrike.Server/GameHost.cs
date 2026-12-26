@@ -25,10 +25,9 @@ namespace ArenaStrike.Server
         private readonly Channel<InputEnvelope> _inputs;
         private readonly Channel<JoinCommand> _joins;
         private readonly Channel<LeaveCommand> _leaves;
-        // Slot arrays indexed by PlayerId (1..MaxPlayers). Deterministic
-        // collection order replaces Dictionary iteration in the tick path.
-        private readonly InputCommand[] _latestInputs = new InputCommand[GameConfig.MaxPlayers + 1];
-        private readonly bool[] _hasInput = new bool[GameConfig.MaxPlayers + 1];
+        // Bounded active-player slots decouple storage indices from monotonic PlayerIds.
+        // Collection order is explicitly sorted by PlayerId for deterministic ticks.
+        private readonly PlayerInputSlots _inputSlots = new PlayerInputSlots();
         private readonly List<int> _botPlayerIds = new List<int>();
         private readonly InputCommand[] _inputArray = new InputCommand[GameConfig.MaxPlayers];
         private readonly int[] _inputPlayerIds = new int[GameConfig.MaxPlayers];
@@ -118,6 +117,7 @@ namespace ArenaStrike.Server
                 {
                     int botId = _botPlayerIds[_botPlayerIds.Count - 1];
                     _botPlayerIds.RemoveAt(_botPlayerIds.Count - 1);
+                    _inputSlots.Release(botId);
                     Simulation.RemovePlayer(_state, botId);
                     _logger.LogInformation("Bot {BotId} yielded slot to human player", botId);
                 }
@@ -139,6 +139,13 @@ namespace ArenaStrike.Server
                     Simulation.RemovePlayer(_state, playerId);
                     continue;
                 }
+                if (!_inputSlots.TryAssign(playerId))
+                {
+                    Simulation.RemovePlayer(_state, playerId);
+                    join.Connection.TrySend(Wire.EncodeError("full"));
+                    join.Connection.RequestClose();
+                    continue;
+                }
                 join.Connection.Name = join.Name;
                 join.Connection.SendWelcome(Wire.EncodeWelcome(playerId, _state.Tick));
                 _logger.LogInformation("Player {PlayerId} joined as {Name}", playerId, join.Name);
@@ -150,6 +157,7 @@ namespace ArenaStrike.Server
             while (_leaves.Reader.TryRead(out LeaveCommand? leave))
             {
                 if (leave == null) continue;
+                _inputSlots.Release(leave.PlayerId);
                 Simulation.RemovePlayer(_state, leave.PlayerId);
                 _logger.LogInformation("Player {PlayerId} left", leave.PlayerId);
             }
@@ -165,6 +173,7 @@ namespace ArenaStrike.Server
                 // Keep arena idle with zero bots when no humans are connected.
                 for (int i = _botPlayerIds.Count - 1; i >= 0; i--)
                 {
+                    _inputSlots.Release(_botPlayerIds[i]);
                     Simulation.RemovePlayer(_state, _botPlayerIds[i]);
                 }
                 _botPlayerIds.Clear();
@@ -174,6 +183,11 @@ namespace ArenaStrike.Server
             while (_state.PlayerCount < _targetBotPopulatedPlayers && _state.PlayerCount < GameConfig.MaxPlayers)
             {
                 if (!Simulation.TryAddPlayer(_state, out int botId)) break;
+                if (!_inputSlots.TryAssign(botId))
+                {
+                    Simulation.RemovePlayer(_state, botId);
+                    break;
+                }
                 _botPlayerIds.Add(botId);
                 _logger.LogInformation("Spawned AI bot {BotId}", botId);
             }
@@ -182,6 +196,7 @@ namespace ArenaStrike.Server
             {
                 int botId = _botPlayerIds[_botPlayerIds.Count - 1];
                 _botPlayerIds.RemoveAt(_botPlayerIds.Count - 1);
+                _inputSlots.Release(botId);
                 Simulation.RemovePlayer(_state, botId);
             }
         }
@@ -194,9 +209,7 @@ namespace ArenaStrike.Server
                 if (envelope.PlayerId <= 0) continue;
                 if (_state.FindPlayer(envelope.PlayerId) < 0) continue;
                 if (!Validation.IsTickPlausible(envelope.Input.Tick, _state.Tick)) continue;
-                if (envelope.PlayerId >= _latestInputs.Length) continue;
-                _latestInputs[envelope.PlayerId] = envelope.Input;
-                _hasInput[envelope.PlayerId] = true;
+                _inputSlots.TrySet(envelope.PlayerId, envelope.Input);
             }
         }
 
@@ -205,23 +218,13 @@ namespace ArenaStrike.Server
             for (int i = 0; i < _botPlayerIds.Count; i++)
             {
                 int botId = _botPlayerIds[i];
-                if (botId <= 0 || botId >= _latestInputs.Length) continue;
-                _latestInputs[botId] = BotBrain.Decide(_state, botId);
-                _hasInput[botId] = true;
+                _inputSlots.TrySet(botId, BotBrain.Decide(_state, botId));
             }
         }
 
         private void StepAndBroadcast()
         {
-            int count = 0;
-            for (int playerId = 1; playerId < _latestInputs.Length && count < GameConfig.MaxPlayers; playerId++)
-            {
-                if (!_hasInput[playerId]) continue;
-                _inputArray[count] = _latestInputs[playerId];
-                _inputPlayerIds[count] = playerId;
-                _hasInput[playerId] = false;
-                count++;
-            }
+            int count = _inputSlots.Collect(_inputArray, _inputPlayerIds);
             Simulation.Step(_state, _inputArray, _inputPlayerIds, count);
             Volatile.Write(ref _tickCache, (int)_state.Tick);
             Volatile.Write(ref _playerCountCache, _state.PlayerCount);

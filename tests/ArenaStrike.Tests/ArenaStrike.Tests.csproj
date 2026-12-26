@@ -8,11 +8,10 @@
     <AssemblyName>ArenaStrike.Tests</AssemblyName>
     <RootNamespace>ArenaStrike.Tests</RootNamespace>
     <!--
-      Tests cover Core only. The Server is thin (sockets + tick loop) and
-      is covered by the live smoke test (tools/smoke-test.py) which starts
-      the real server and speaks the real wire protocol. Do not add a
-      TestHost / in-memory server dependency to fake the socket layer:
-      it would test the fake, not the server.
+      Core behavior and focused server-owned deterministic data structures
+      are unit tested here. Socket lifecycle remains covered by the live
+      smoke test (tools/smoke-test.py), which starts the real server and
+      speaks the real wire protocol. Do not add TestHost or fake sockets.
     -->
   </PropertyGroup>
   <ItemGroup>
@@ -23,5 +22,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ArenaStrike.Core\ArenaStrike.Core.csproj" />
+    <ProjectReference Include="..\..\src\ArenaStrike.Server\ArenaStrike.Server.csproj" />
   </ItemGroup>
 </Project>

@@ -432,3 +432,47 @@ This is a content-production workstream. It does not bypass the current reposito
 - **Acceptance gate:** provenance/license, editable source, reproducible export, Unity import, camera-scale readability, mobile budgets, QA evidence and specialist review must all pass for each batch.
 - **Current state:** concept metadata and validator are being introduced; finished 3D/audio files, Unity Editor validation, device tests and specialist approval are not yet evidenced.
 
+
+
+### 2026-12-16 — Server PlayerId slot mapping
+
+- **Implemented on a follow-up branch stacked on PR #46:** decoupled monotonic lifetime PlayerIds from the bounded active-player input storage.
+- The server now uses an explicit bounded active-slot map and collects pending inputs in ascending PlayerId order.
+- Added unit tests for IDs beyond `MaxPlayers`, slot reuse, stale-input rejection, bounded concurrent capacity, and latest-input coalescing.
+- Exact-head CI and repository verification: **PENDING**.
+- PR #46 remains open pending review of the parent deterministic input assembly change and this follow-up.
+- Evidence: `docs/PHASE_LOG_2026-12-16_PLAYERID_SLOT_MAPPING.md`.
+
+
+### 2026-12-16 — PlayerId lifetime-boundary integration test
+
+- Extended the real Kestrel/WebSocket smoke test to exercise 20 sequential join/disconnect cycles and then require a live player with a monotonic ID greater than the concurrent 16-player limit.
+- The regression sends a real input frame and verifies the high-ID player remains present in authoritative snapshots.
+- Code/test commit: `3f1059305be4b4cccb2534763a9de17c1e98c167`; evidence update: `4537a94d7c962279c12543cfb41531865f844073`.
+- Exact-head CI and smoke result: **PENDING**. Existing PR #52 CI PASS applies to the prior head only.
+- PR #52 remains stacked on PR #46; neither is approved or merged.
+
+
+- **Exact-head result for `49552ddb4cac8acb69e9fa249c5a33016bf9e915`:** CI / Policy Gate PASS, Release build PASS, NUnit 51/51 PASS, repository verifier PASS, asset catalog PASS, and live WebSocket smoke PASS (run [49762591547](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591547)). The churn regression observed active PlayerId 62, greater than `MaxPlayers=16`.
+- **Security:** Gitleaks PASS, zizmor FAIL (run [49762591595](https://github.com/live-egypt/ArenaStrike/actions/runs/49762591595)); repository-wide workflow remediation remains open.
+- **OSV:** NOT RUN for PR #52 because the stacked PR #46 base branch is not in its trigger filter; extend coverage without creating branch-specific permanent policy.
+### 2026-12-26 — High-PlayerId authoritative input regression
+
+- Strengthened `tools/smoke-test.py` on PR #52 so a player ID greater than 16 must move after real WebSocket input; a snapshot-only presence check was insufficient to prove the bounded slot map delivered input to the simulation.
+- Test commit: `a1fd109644c47511514c3ab1877d3eb86db8f372`.
+- Exact-head CI and smoke: **NOT RUN**; no workflow run was returned on the new SHA. Previous passing CI evidence is from a different commit and is not transferable.
+- Acceptance requires the new real-protocol assertion to pass on the exact head before PR #52 can leave Draft.
+### 2026-12-26 — Exact-head PlayerId input regression result
+
+- PR #52 current head `bb7ec8aeda929c0e807cf6e35ba0a9a6120565fa`: Release build 0 warnings/errors; NUnit 51/51; repository verifier, asset catalog and Policy Gate PASS (run 51894587744).
+- The real WebSocket smoke proved actual input application for monotonic PlayerId 62: authoritative position changed from (935,2392) to (955,2392), then the smoke suite completed successfully.
+- Gitleaks PASS; zizmor FAIL (149 findings: 32 high, 29 medium, 88 suppressed, 29 unsafe fixes; run 51894587726).
+- OSV NOT RUN for this stacked PR because the current trigger omits its PR #46 base branch. Unity/IL2CPP replay and device tests NOT RUN.
+- PR #52 remains Draft and stacked on #46; no merge or branch cleanup is authorized by this checkpoint.
+- **Current-head completion for PR #52 SHA `e9ea71d`:** CI / Policy Gate PASS, Release build 0 warnings/errors, NUnit 51/51, verifier and real WebSocket smoke PASS (51894889448). High-ID PlayerId 62 moved from (494,1838) to (514,1838) after input. Gitleaks PASS / zizmor FAIL with 149 findings (51894889381); OSV NOT RUN due stacked-branch trigger coverage. PR #52 remains Draft on PR #46.
+### 2026-12-26 — Smoke close-handshake follow-up
+
+- PR #52 test commit `438a309fbe632d339bf1f7e9d73ee72741551791` adds proper WebSocket close-frame send/receive helpers and closes successful sockets gracefully; invalid-name and rate-limit scenarios acknowledge server close frames.
+- Exact-head CI/Policy Gate PASS (run 51895222258): Release build 0 warnings/errors, NUnit 51/51, verifier, asset catalog and real Kestrel/WebSocket smoke PASS. PlayerId 62 moved from (3208,643) to (3228,643) after real input. Close-handshake assertions passed and the server log contained no unexpected-close warning.
+- Security run 51895222257: Gitleaks PASS, zizmor FAIL (149 findings, 32 high / 29 medium / 88 suppressed / 29 unsafe fixes). OSV NOT RUN because PR #52 base is PR #46's branch and workflow only selects pull_request base `main`.
+- PR #52 remains Draft and stacked on #46. Runtime gameplay code is unchanged by this smoke-harness fix.
