@@ -123,3 +123,8 @@ values. They must come from the approved deployment and client configuration.
 - `crunch42-scan` → `.github/workflows/crunch42.yml`
 
 These are proposed names only. A repository maintainer must create each environment, configure approval rules, move the matching credential into that environment, remove the repository-level duplicate, and declare the environment on the consuming job. Do not place unrelated provider credentials in one shared environment.
+
+
+### Strict workflow auditor gate — 2026-12-26
+
+The strict zizmor auditor on PR #80 head 6ef7840f reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 17 medium findings are secrets referenced outside dedicated GitHub Environments. The normal persona reports no unsuppressed findings but suppresses these 54 findings; it is not a complete security pass. Three excessive-permission findings in Bearer, DevSkim and Scorecard were narrowed without suppressions. Owner action remains required: create protected GitHub Environments, migrate credentials into them, configure reviewers/deployment restrictions, and declare the matching environment on every consuming job. No secrets were read or changed. Until then, the strict Security gate remains FAIL/BLOCKED.
