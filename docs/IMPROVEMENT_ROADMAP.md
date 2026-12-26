@@ -469,3 +469,4 @@ This is a content-production workstream. It does not bypass the current reposito
 - Gitleaks PASS; zizmor FAIL (149 findings: 32 high, 29 medium, 88 suppressed, 29 unsafe fixes; run 51894587726).
 - OSV NOT RUN for this stacked PR because the current trigger omits its PR #46 base branch. Unity/IL2CPP replay and device tests NOT RUN.
 - PR #52 remains Draft and stacked on #46; no merge or branch cleanup is authorized by this checkpoint.
+- **Current-head completion for PR #52 SHA `e9ea71d`:** CI / Policy Gate PASS, Release build 0 warnings/errors, NUnit 51/51, verifier and real WebSocket smoke PASS (51894889448). High-ID PlayerId 62 moved from (494,1838) to (514,1838) after input. Gitleaks PASS / zizmor FAIL with 149 findings (51894889381); OSV NOT RUN due stacked-branch trigger coverage. PR #52 remains Draft on PR #46.
