@@ -369,29 +369,39 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
-        public async Task PingFlood_400Pings_ConnectionSurvives_PongStillEchoes()
+        public async Task PingFlood_400Pings_TriggersGracefulClose_AndCapacityRecovers()
         {
             (ClientWebSocket ws, int _) = await JoinPair("PingFlood");
             try
             {
                 for (int i = 0; i < 400; i++)
                 {
-                    await WebSocketTestClient.SendTextAsync(ws, Wire.EncodePing((uint)i));
+                    try
+                    {
+                        await WebSocketTestClient.SendTextAsync(ws, Wire.EncodePing((uint)i));
+                    }
+                    catch (WebSocketException)
+                    {
+                        break; // The server may close while the burst is still being sent.
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        break;
+                    }
                 }
-                // The outbound channel is DropOldest, so most pongs are dropped.
-                // The newest ones survive; read until the final tick echoes.
-                uint pongTick = await ReceivePongTickEventuallyAsync(ws, 399, TimeSpan.FromSeconds(10));
-                Assert.That(pongTick, Is.EqualTo(399u), "Pong echo broken after the ping flood.");
 
-                // The connection still plays: snapshots keep flowing.
-                string snap = await WebSocketTestClient.ReceiveUntilTypeAsync(ws, "snap", TimeSpan.FromSeconds(5));
-                Assert.That(snap, Does.Contain("\"type\":\"snap\""), "Snapshots stopped after the ping flood.");
+                // The JSON ping token bucket is 10/sec. Exceeding it must
+                // drain the outbound queue, send Close and await our ack.
+                await WebSocketTestClient.ExpectServerCloseAsync(ws, TimeSpan.FromSeconds(5));
             }
             finally
             {
                 DisposeQuiet(ws);
             }
+
             await DrainAsync();
+            Assert.That(await TryFreshJoinAsync("AfterPingFlood"), Is.True,
+                "The server must release capacity after a rate-limited connection closes.");
         }
 
         private static async Task<uint> ReceivePongTickEventuallyAsync(WebSocket ws, uint expectedTick, TimeSpan timeout)
