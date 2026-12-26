@@ -326,3 +326,13 @@ Validation status for this follow-up:
 - Prior head a8950333... had CI 89/89, Policy Gate, OSV and Unity EditMode 26/26 + PlayMode 1/1 PASS. Those results predate the PlayerInputSlots port and are not validation for this new head.
 - Exact-head CI, smoke, OSV, Security and Unity after this port are PENDING. The strict zizmor auditor remains an open gate with 17 medium secrets-outside-env findings; owner environment/secret migration is required.
 - PR #57 Wire/parser/prediction overlap remains deferred. No merge, main update, deployment, release or secret change.
+
+
+### 14. Latest PR #80 exact-head verification and smoke harness repair — 2026-12-26
+
+- Rechecked PR #80: head 6ef7840f4123f4f3890ec508d1495977e9358eeb, base PR #75 branch 3c275a48bc40109e700088a2e05034d487a78d14; Draft, not merged.
+- CI run 51900794007: Release build PASS (0 warnings/errors), NUnit PASS (96/96), repository verifier PASS, asset catalog PASS; real WebSocket smoke FAIL because tools/smoke-test.py called ws_close_gracefully before the function existed. Added ws_close_gracefully to send a client close frame and await/acknowledge the server close frame. Commit 3fddf59315c0a8c366f08e4a5f3a8de6b88a5c4d. Exact-head rerun pending.
+- Policy Gate PASS; OSV run 51900794469 PASS; Gitleaks PASS. Strict zizmor auditor run 51900794033 FAIL: 54 findings (11 info, 26 low, 17 medium, 0 high), with 17 medium secrets-outside-env findings. No suppressions and no secrets accessed. Owner must configure protected environments and move credentials.
+- Unity run 51900794004 was pending with no jobs at the check; no Editor, Android or iOS success is claimed.
+- The previous exact-head 6ef7840f includes lifecycle-lock protection and two regression tests: allocation is not attempted after drain-close begins; allocation succeeds while open. NUnit 96/96 includes these tests.
+- All merge, production, secret and infrastructure changes remain prohibited pending explicit approval. PR #52/#57 overlap review and independent network/security/Unity review remain outstanding.
