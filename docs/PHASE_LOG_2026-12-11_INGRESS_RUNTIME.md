@@ -419,3 +419,15 @@ Validation status for this follow-up:
 - PR #75 review: 14/19 threads resolved; five remain open (3 DevSkim secret-context, 2 Checkov dispatch input). PR #80 has no inline review threads.
 - Node.js 20 deprecation warning remains in CI action runtime compatibility.
 - No merge, rebase, deployment, secret mutation, or main change. Android/iOS artifacts, devices, replay, impairment/soak/load, slow-reader saturation, independent specialist review remain NOT RUN.
+
+
+### 17. Exact-head CI, Unity and scanner validation — 2026-12-26
+
+- PR #80 head `8687e981d145ec8342f4d1a800c62bdf47e61031`; Draft; base PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`. Main `44e4dad43b583edd414f93deef634ba1e07b9d07`.
+- CI 51948474118 PASS: Release build 0 warnings/errors, NUnit 161/161, repository verifier including full-SHA/version-comment rule, 35-record asset catalog, real WebSocket smoke, Policy Gate.
+- Unity 51948474110 PASS: Personal activation; EditMode 26/26; PlayMode 1/1; no failures/skips; artifact 17912327168, SHA-256 c91ccc72a371bfa238cf57ab599b58c1f0fc798b78dce954b1f9595203a93be1.
+- Security 51948474122 PASS: strict zizmor auditor no findings and Gitleaks PASS. MobSF 51948474145 PASS with `--exit-warning` and SARIF upload. MobSF is not a C# or IL2CPP scanner; scope caveat documented in SECURITY.md and INTEGRATIONS.md.
+- OSV 51948474640 workflow PASS but logs show no package sources/no lockfiles. No tracked packages.lock.json exists; NuGet dependency coverage remains BLOCKED pending committed lockfiles and verified scanner detection.
+- CI action pins upgraded to checkout v7.0.1 and setup-dotnet v6.1.0 immutable SHAs; verifier passed and the previous Node 20 deprecation annotation was absent from the latest CI log.
+- Android/iOS exports NOT RUN (manual workflow dispatch on main only); physical-device, cross-runtime replay, network impairment/soak/load, slow-reader saturation and independent specialist reviews remain NOT RUN.
+- No merge/rebase/release/deployment/secret mutation/main update.
