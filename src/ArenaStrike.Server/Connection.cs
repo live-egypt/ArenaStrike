@@ -99,6 +99,17 @@ namespace ArenaStrike.Server
             catch (ObjectDisposedException) { }
         }
 
+        /// <summary>
+        /// Queues a final rejection frame before completing the outbound
+        /// channel and beginning the graceful WebSocket close handshake.
+        /// </summary>
+        public bool TryRejectAndDrainClose(string json)
+        {
+            bool queued = TrySend(json);
+            RequestDrainClose();
+            return queued;
+        }
+
         public void Complete()
         {
             _outgoing.Writer.TryComplete();
