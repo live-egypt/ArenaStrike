@@ -478,3 +478,11 @@ This is a content-production workstream. It does not bypass the current reposito
 - Commit `c69f8e15e0f2e18ab5bc17361f6f78c9b5e7dd70` clarifies that production must set deployment-specific trusted proxy IPs/CIDRs and exact browser origins before public exposure. “No application auth secrets required in v1” is no longer conflated with “no ingress env/config required”.
 - Real topology values remain deployment-owner inputs; placeholders only, no production configuration or infrastructure changed.
 - Exact-head CI after this docs-only commit: PENDING / NOT RUN at checkpoint.
+## Application ingress token buckets — PR #17 — 2026-12-26
+
+- Server now enforces monotonic per-connection token buckets: **120 application-visible inbound data frames/sec**, **60 gameplay inputs/sec**, **10 JSON pings/sec**. Frame bucket counts data frames including fragmented/binary/unknown; transport-level control frames remain the WebSocket implementation's responsibility. Per-IP and aggregate admission/bandwidth controls remain at the proxy.
+- Rate-limit breaches use graceful `RequestDrainClose`, waiting for peer Close acknowledgement with a five-second fallback.
+- Exact source head `a59f979e22dc9f9d59f1e95ab78320f991485745`: Release build 0 warnings/errors, NUnit 86/86, Policy Gate, verifier, asset catalog and real Kestrel/WebSocket smoke PASS (run 51896448468). Smoke proves input, general frame and JSON-ping floods each receive/acknowledge Close, and arena-full rejection still delivers `full` first.
+- OSV PASS 51896448797, Gitleaks PASS / zizmor FAIL (149 findings: 32 high, 28 medium, 89 suppressed, 29 unsafe fixes) 51896448450; Bearer PASS 51896448506.
+- Unity Core DLL build PASS but Personal activation FAIL because UNITY_LICENSE is absent (51896448460); Editor tests NOT RUN, Android/iOS skipped. Slow-reader socket-buffer saturation remains NOT RUN.
+- PR #17 is based on `4625e41...`, while current main is `44e4dad...`; rebase/reconcile and qualified independent network/security review remain required. No merge.
