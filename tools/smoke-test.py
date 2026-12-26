@@ -368,19 +368,9 @@ def main():
         base_t = w.get("t", 0) + 1
         for k in range(70):
             ws_send(flood_sock, json.dumps({"v": 1, "type": "input", "t": base_t + k, "x": 1, "y": 0, "f": 0}))
-        flood_sock.settimeout(3)
-        closed = False
-        try:
-            while True:
-                pkt = flood_sock.recv(1024)
-                if not pkt or (pkt[0] & 0x0F == 8):
-                    closed = True
-                    break
-        except (ConnectionResetError, BrokenPipeError, socket.timeout):
-            closed = True
-        if not closed:
-            fail("Expected flooder connection to be closed")
-        print("SMOKE: rate-limit enforcement ok")
+        if not ws_ack_server_close(flood_sock, timeout=5):
+            fail("Expected input-rate enforcement with a completed WebSocket close handshake")
+        print("SMOKE: input rate-limit enforcement and close handshake ok")
     finally:
         flood_sock.close()
 
