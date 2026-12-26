@@ -135,3 +135,12 @@ The strict zizmor auditor on PR #80 head 6ef7840f reported 54 findings: 11 infor
 The strict zizmor auditor run 51903667493 reported 54 findings: 11 informational, 26 low, 17 medium, and 0 high. The 11 informational findings are `anonymous-definition` on unnamed workflow jobs; explicit job names were added on the integration branch in the subsequent CI cleanup. The 17 medium findings are `secrets-outside-env` in APIsec, Appknox, Unity mobile, Bearer, 42Crunch and Unity-license workflows. The 26 low findings include concurrency and permission-documentation observations surfaced by the auditor persona. The exact low-finding rule IDs and locations remain to be dispositioned; no blanket suppressions are permitted.
 
 **Credential boundary:** Adding an `environment:` declaration alone is not a fix. Each secret-bearing workflow must be bound to a protected GitHub Environment, with credentials migrated from repository-level secrets into that environment, required reviewers and deployment branch restrictions configured. This repository work cannot create the environment or move secret values. The 17 medium findings remain an owner-controlled security gate.
+
+
+### Strict auditor exact-head result — 2026-12-26, PR #80 head 5f40adf6
+
+- Strict zizmor run [51928692110](https://github.com/live-egypt/ArenaStrike/actions/runs/51928692110): **17 findings, all medium `secrets-outside-env`; 0 high, 0 low, 0 informational**. The normal persona reports no unsuppressed findings but suppresses all 17; this is not a strict security pass.
+- The previously reported 11 informational anonymous-job findings and 26 low findings were corrected without suppressions: explicit workflow/job names, workflow concurrency limits, and inline explanations for non-obvious token permissions. The new exact-head run confirms these classes are gone.
+- Exact remaining secret references: APIsec (4), Appknox (2), Unity mobile (6), Bearer (1), 42Crunch (2), Unity license validation (2). No secret values were read or modified.
+- Owner-controlled remediation: create protected GitHub Environments, move credentials from repository-level to the corresponding environment scope, configure required reviewers and deployment branch restrictions, then add the matching environment to each secret-consuming job. Do not merely add an environment declaration while leaving the credentials repository-wide; that does not scope the secrets.
+- Security status remains **FAIL / BLOCKED** until this migration is completed and a fresh strict auditor run reports no findings.
