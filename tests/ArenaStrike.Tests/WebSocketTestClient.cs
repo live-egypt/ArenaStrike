@@ -143,7 +143,17 @@ namespace ArenaStrike.Tests
                 while (true)
                 {
                     WebSocketReceiveResult result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
-                    if (result.MessageType == WebSocketMessageType.Close) return;
+                    if (result.MessageType == WebSocketMessageType.Close)
+                    {
+                        if (ws.State == WebSocketState.CloseReceived)
+                        {
+                            await ws.CloseOutputAsync(
+                                result.CloseStatus ?? WebSocketCloseStatus.NormalClosure,
+                                result.CloseStatusDescription ?? string.Empty,
+                                CancellationToken.None);
+                        }
+                        return;
+                    }
                 }
             }
             catch (WebSocketException)
