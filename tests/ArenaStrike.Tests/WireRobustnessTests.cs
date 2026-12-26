@@ -79,6 +79,31 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void Decode_AcceptsValidUnknownJsonNumbers()
+        {
+            string[] validNumbers = { "0", "-0", "12", "-12", "1.25", "-0.5", "1e3", "1E+3", "-1.25e-3" };
+            foreach (string number in validNumbers)
+            {
+                string json = ValidInput.Substring(0, ValidInput.Length - 1) + ",\"extra\":" + number + "}";
+                Assert.That(Wire.TryGetMessageType(json, out string type), Is.True, number);
+                Assert.That(type, Is.EqualTo("input"), number);
+                Assert.That(Wire.TryDecodeInput(json, out _), Is.True, number);
+            }
+        }
+
+        [Test]
+        public void Decode_RejectsMalformedUnknownJsonNumbers()
+        {
+            string[] malformedNumbers = { "01", "-01", "-", "+1", ".1", "1.", "1e", "1e+", "1e-", "1.2.3", "--1" };
+            foreach (string number in malformedNumbers)
+            {
+                string json = ValidInput.Substring(0, ValidInput.Length - 1) + ",\"extra\":" + number + "}";
+                Assert.That(Wire.TryGetMessageType(json, out _), Is.False, number);
+                Assert.That(Wire.TryDecodeInput(json, out _), Is.False, number);
+            }
+        }
+
+        [Test]
         public void Decode_DeepNesting_DoesNotThrow_AndValidFieldsStillDecode()
         {
             string deep = new string('[', 40) + new string(']', 40);
