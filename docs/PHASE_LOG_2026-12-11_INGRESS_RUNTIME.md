@@ -356,3 +356,14 @@ Validation status for this follow-up:
 - Unity run 51903667416 passed: Personal activation completed; EditMode 26/26 and PlayMode 1/1, zero failures and skipped tests. Artifact ID 17895305485 stores test evidence. Android and iOS jobs were skipped by workflow conditions (manual dispatch only); no APK/Xcode export is claimed.
 - OSV 51903667838 PASS; Gitleaks PASS. Strict zizmor auditor 51903667493 FAIL with 54 findings: 11 informational anonymous job definitions, 26 low, 17 medium secrets-outside-env, 0 high. Added explicit names to the 11 unnamed jobs across the affected workflows; new Security scan is pending on latest head. The 17 medium findings require protected environments, secret migration and owner approval. No secrets accessed or changed.
 - PR #80 remains Draft and targets PR #75's integration branch; PR #75 has 19 unresolved review threads. Main remains 44e4dad43b583edd414f93deef634ba1e07b9d07. No merge.
+
+
+### 16. Workflow audit cleanup and exact-head CI/Unity validation — 2026-12-26
+
+- Final code/workflow head validated: `5f40adf6df3525099260fffc5c66c44509ed3e94`.
+- CI 51928692078 PASS: .NET Release build 0 warnings/errors, NUnit 158/158, repository verifier, asset catalog and real Kestrel/WebSocket smoke; Policy Gate PASS.
+- Unity 51928692142 PASS: Personal activation succeeded through Unity Licensing Client fallback; EditMode 26/26, PlayMode 1/1, failures=0, skipped=0; evidence artifact 17904533638. Android and iOS jobs SKIPPED because the workflow requires explicit manual dispatch; no APK or Xcode export is claimed.
+- OSV 51928692464 PASS; Gitleaks PASS. Strict zizmor 51928692110 FAIL with 17 medium `secrets-outside-env` findings and 0 high/low/informational. The previous 11 informational anonymous-definition and 26 low findings were removed without suppressions by naming workflow/jobs, adding concurrency controls to 18 previously unbounded workflows (Unity mobile already had one), and documenting non-obvious permission scopes.
+- Secret references are confined to APIsec (4), Appknox (2), Unity mobile (6), Bearer (1), 42Crunch (2) and Unity-license (2). No secret values were read or changed. Repository owner must migrate them to protected environments and set required reviewers/branch restrictions; a YAML environment declaration alone is insufficient.
+- PR #80 remains Draft, stacked on PR #75. PR #75 has 19 unresolved automated review threads; no human specialist review is recorded. Both remain based on old main SHA 4625e41; main is 44e4dad (3 commits ahead, only one added documentation file in comparison). No merge or branch reconciliation performed.
+- No Android/iOS export, device validation, slow-reader saturation, load/soak, network impairment, or cross-runtime IL2CPP replay was performed.
