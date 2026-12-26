@@ -407,3 +407,15 @@ Validation status for this follow-up:
 - Security [51944383294](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383294) PASS: Gitleaks and strict zizmor auditor report no findings/no suppressions. OSV [51944383584](https://github.com/live-egypt/ArenaStrike/actions/runs/51944383584) PASS.
 - Android and iOS jobs SKIPPED because this run was a PR event; the zero-input manual `workflow_dispatch` on `main` runs both exports only after Editor tests succeed. No APK/Xcode artifact is claimed.
 - No merge/rebase/main update. Environment object/protection/secrets settings remain not verified. Cross-runtime replay, physical-device, packet impairment/load/soak, measured slow-reader saturation and independent specialist sign-off remain NOT RUN.
+
+
+### 16. Exact-head verification after workflow hardening — 2026-12-26
+
+- PR #80 head `fdd6477f1c127e54687cd426380ac6ce93c9b4be`; Draft, based on PR #75 head `3c275a48bc40109e700088a2e05034d487a78d14`. Main SHA `44e4dad43b583edd414f93deef634ba1e07b9d07`; PR #75 base SHA remains stale at `4625e41ffaae3d8071335fe8cc454e3e9f2ff800`.
+- CI 51944870488 PASS: Release build 0 warnings/errors, NUnit 161/161, repository verifier, asset catalog (35 records), real WebSocket smoke, Policy Gate.
+- Unity 51944870458 PASS: Personal activation; EditMode 26/26, PlayMode 1/1; artifact 17911365190. Android/iOS jobs skipped by explicit manual-dispatch-on-main conditions; no mobile package/export generated.
+- Security 51944870470 PASS: default and strict zizmor auditor both state no findings; Gitleaks no leaks. zizmor ran offline, limiting online-only audits. Unity jobs declare `environment: unity-ci`; actual environment protection reviewers/branch policy and whether credentials have been migrated into environment-scoped secrets were not verified. Treat owner-side settings verification as BLOCKED.
+- OSV 51944870895 PASS.
+- PR #75 review: 14/19 threads resolved; five remain open (3 DevSkim secret-context, 2 Checkov dispatch input). PR #80 has no inline review threads.
+- Node.js 20 deprecation warning remains in CI action runtime compatibility.
+- No merge, rebase, deployment, secret mutation, or main change. Android/iOS artifacts, devices, replay, impairment/soak/load, slow-reader saturation, independent specialist review remain NOT RUN.
