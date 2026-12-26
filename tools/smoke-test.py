@@ -187,6 +187,18 @@ def raw_ws_recv(sock, timeout=5):
         payload += chunk
     return (opcode, payload)
 
+def ws_ack_server_close(sock, timeout=5):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        pkt = raw_ws_recv(sock, timeout=max(0.1, deadline - time.monotonic()))
+        if pkt is None:
+            return False
+        opcode, payload = pkt
+        if opcode == 8:
+            ws_send_control(sock, 8, payload)
+            return True
+    return False
+
 def get_info():
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
     conn.request("GET", "/api/info")
@@ -367,6 +379,39 @@ def main():
         print("SMOKE: rate-limit enforcement ok")
     finally:
         flood_sock.close()
+
+    # Bound non-input traffic too: unknown text messages remain compatible
+    # at normal rates, but cannot be used as an unbounded parser/CPU flood.
+    frame_flood_sock = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(frame_flood_sock)
+        ws_send(frame_flood_sock, json.dumps({"v": 1, "type": "hello", "name": "FrameFlood"}))
+        ws_recv(frame_flood_sock)
+        for index in range(150):
+            ws_send(frame_flood_sock, json.dumps({
+                "v": 1, "type": "future-noop", "n": index
+            }))
+        if not ws_ack_server_close(frame_flood_sock, timeout=5):
+            fail("Expected per-connection WebSocket frame-rate enforcement")
+        print("SMOKE: general WebSocket frame-rate limit ok")
+    finally:
+        frame_flood_sock.close()
+
+    # JSON pings are control traffic, so enforce a tighter application limit.
+    ping_flood_sock = socket.create_connection((HOST, PORT), timeout=5)
+    try:
+        ws_handshake(ping_flood_sock)
+        ws_send(ping_flood_sock, json.dumps({"v": 1, "type": "hello", "name": "PingFlood"}))
+        ws_recv(ping_flood_sock)
+        for tick in range(20):
+            ws_send(ping_flood_sock, json.dumps({
+                "v": 1, "type": "ping", "t": tick
+            }))
+        if not ws_ack_server_close(ping_flood_sock, timeout=5):
+            fail("Expected per-connection JSON ping-rate enforcement")
+        print("SMOKE: JSON ping-rate limit ok")
+    finally:
+        ping_flood_sock.close()
 
     print("SMOKE: all checks passed")
 
