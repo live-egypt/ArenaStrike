@@ -21,7 +21,7 @@ jobs:
     name: Run authorized 42Crunch API contract audit
     if: inputs.authorized == true
     runs-on: ubuntu-24.04
-    environment: security-scans # Environment scope; owner must configure reviewers and move the Crunch42 token here.
+    environment: crunch42-scan # Environment scope; owner must configure reviewers and move the Crunch42 token here.
     permissions:
       contents: read
       security-events: write # Upload 42Crunch API contract SARIF findings to code scanning.
