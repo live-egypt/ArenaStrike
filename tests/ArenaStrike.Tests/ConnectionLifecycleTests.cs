@@ -19,13 +19,29 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
-        public void TryAssignPlayerId_FailsAfterDrainCloseBegins()
+        public void TryAssignPlayerId_DoesNotAllocateAfterDrainCloseBegins()
         {
             var connection = new Connection(null!, null!);
             connection.RequestDrainClose();
+            bool allocationRan = false;
 
-            Assert.That(connection.TryAssignPlayerId(42), Is.False);
+            Assert.That(connection.TryAssignPlayerId(() =>
+            {
+                allocationRan = true;
+                return 42;
+            }), Is.False);
+            Assert.That(allocationRan, Is.False);
             Assert.That(connection.PlayerId, Is.Zero);
+            connection.Complete();
+        }
+
+        [Test]
+        public void TryAssignPlayerId_AllocatesAndAssignsWhileConnectionIsOpen()
+        {
+            var connection = new Connection(null!, null!);
+
+            Assert.That(connection.TryAssignPlayerId(() => 42), Is.True);
+            Assert.That(connection.PlayerId, Is.EqualTo(42));
             connection.Complete();
         }
     }
