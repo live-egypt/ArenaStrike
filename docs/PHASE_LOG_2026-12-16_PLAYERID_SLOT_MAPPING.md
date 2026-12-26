@@ -142,3 +142,15 @@ Open a stacked draft PR against PR #46, inspect exact-head CI and code review fe
 - **NOT RUN — OSV:** no OSV job was triggered for this stacked PR #52 branch because the current scan trigger omits PR #46's base branch.
 - **NOT RUN — Unity EditMode/PlayMode, Android/iOS export, IL2CPP replay and device tests.**
 - PR #52 remains Draft and stacked on PR #46; no approval, merge or branch cleanup performed. A server/network specialist review and required Security gate remain open.
+---
+
+## WebSocket close-handshake smoke hardening — exact-head result — 2026-12-26
+
+- Test harness commit: `438a309fbe632d339bf1f7e9d73ee72741551791`.
+- Updated the real-protocol smoke client to frame and parse control messages, perform the client-initiated close handshake for successful joins, and acknowledge server-initiated close frames for invalid-name and rate-limit rejection.
+- **PASS — exact-head CI / Policy Gate:** run [51895222258](https://github.com/live-egypt/ArenaStrike/actions/runs/51895222258); Release build 0 warnings / 0 errors; NUnit 51/51; repository verifier, asset catalog and live Kestrel/WebSocket smoke all passed.
+- High-ID regression remained active: PlayerId 62 moved authoritatively from (3208,643) to (3228,643) after WebSocket input.
+- The smoke explicitly reported `bad-name rejection and close handshake ok` and `rate-limit enforcement and close handshake ok`. No `unexpected error`, remote close-handshake or `SMOKE WARNING` entries were found in the server/job logs for this run.
+- **PASS — Gitleaks; FAIL — zizmor:** run [51895222257](https://github.com/live-egypt/ArenaStrike/actions/runs/51895222257); zizmor still reports 149 findings (32 high, 29 medium, 88 suppressed, 29 unsafe fixes).
+- **NOT RUN — OSV:** no scan run was returned for the stacked PR #52 base branch. Existing OSV trigger uses `pull_request.branches: [main]`, which matches the PR base branch, not the PR source branch. PR #52 targets PR #46's branch, so the OSV workflow is not selected. This is a CI coverage issue to fix in the CI integration workstream; do not count it as dependency scan PASS.
+- No gameplay/server runtime source, protocol schema, dependencies, secrets, infrastructure or `main` changed. PR #52 remains Draft and stacked on PR #46; no merge or branch deletion occurred.
