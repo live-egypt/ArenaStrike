@@ -473,3 +473,8 @@ This is a content-production workstream. It does not bypass the current reposito
 - Unity preflight FAIL because UNITY_LICENSE is absent (51895464859); Editor tests did not run and Android/iOS jobs were skipped.
 - The smoke verifies graceful rejection but does not intentionally saturate the send buffer to test the 5-second slow-reader fallback. That remains NOT RUN.
 - PR #17 remains based on old main SHA 4625e41..., with 4 unresolved DevSkim test-literal review threads and no independent specialist approval. No merge or branch deletion.
+### 2026-12-26 — Production ingress runbook alignment
+
+- Commit `c69f8e15e0f2e18ab5bc17361f6f78c9b5e7dd70` clarifies that production must set deployment-specific trusted proxy IPs/CIDRs and exact browser origins before public exposure. “No application auth secrets required in v1” is no longer conflated with “no ingress env/config required”.
+- Real topology values remain deployment-owner inputs; placeholders only, no production configuration or infrastructure changed.
+- Exact-head CI after this docs-only commit: PENDING / NOT RUN at checkpoint.
