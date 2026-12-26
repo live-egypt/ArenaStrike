@@ -26,6 +26,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   zizmor:
+    name: Audit GitHub Actions workflows with zizmor
     runs-on: ubuntu-24.04
     permissions:
       contents: read
