@@ -171,3 +171,8 @@ The Unity/CI integration stack removed six legacy workflow files from active dis
 The restored MobSF workflow is .github/workflows/mobsf.yml. It runs on PRs/pushes targeting main and weekly schedule. The scan no longer uses --no-fail; do not classify it as passing until a fresh exact-head run completes. This restores the unique mobile-source scan that was absent from the earlier integration candidate.
 
 Before merge, a qualified security reviewer must confirm that the retained scanner set is sufficient for the product's threat model. Do not delete or suppress a scanner merely to make CI green.
+
+
+### MobSF action pin provenance — 2026-12-26
+
+The restored workflow pins MobSF/mobsfscan to commit 27ff864318c5e3bf122295ad2553b441a948a3e3. Upstream tag refs show v1.2.0 points to parent commit e48f780d04c4fdd38ec07c1de3d2210513f48ecd; the selected SHA is a later upstream merge commit, so the workflow records it as commit-only rather than falsely labeling it v1.2.0. The upstream action metadata was inspected at the pinned SHA. The workflow uses --sarif and relies on the action's default --exit-warning behavior; it does not use --no-fail.
