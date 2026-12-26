@@ -1,6 +1,7 @@
 name: Unity Mobile Build (Android 12+ & iOS)
-# One verified pipeline: Unity tests first, then Android on main/manual runs,
-# and optional iOS Xcode export on explicit manual dispatch.
+# One verified pipeline: Unity EditMode/PlayMode tests run on eligible PRs,
+# pushes and schedules. Android APK and iOS Xcode export are explicit manual
+# dispatch jobs only; their inputs default to false and are never auto-published.
 
 on:
   workflow_dispatch:
