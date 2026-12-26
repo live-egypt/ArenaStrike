@@ -464,3 +464,12 @@ This is a content-production workstream. It does not bypass the current reposito
 - PR #25 is the separate workflow-remediation candidate. It remains Draft and reports `mergeable=false`; its Security pass does not authorize merging or imply that its changes are present in PR #17.
 - PR #17 is still Draft and based on an older main SHA. Reconcile it with current main and PR #25's overlapping workflow changes before any merge.
 - Independent network/security specialist review, deployment-specific proxy/origin values, production WSS/edge controls, authentication, device tests, cross-runtime replay, and load/soak evidence remain open gates.
+## Drain-close cancellation remediation — PR #17 — 2026-12-26
+
+- Root cause: `RequestDrainClose` timed out `_closeCts`, but the original send loop passed only the host token into `SendAsync`. A slow reader could leave the send task blocked after the receive-side timeout.
+- Commits `73242470167185db201778c1e2148fa34bdad860` and `c72dfce71cb67acfd0d628442e4e3852795a3749` link send operations to connection cancellation and extend real WebSocket smoke to require `error full` followed by a completed server-close handshake.
+- Exact-head CI/Policy Gate PASS run 51895464819: build 0 warnings/errors, NUnit 86/86, repository verifier, asset catalog and live Kestrel/WebSocket smoke PASS. Server log had no unexpected close-handshake warning.
+- OSV PASS run 51895465288 (pinned v2.7.1); Gitleaks PASS / zizmor FAIL with 149 findings (32 high, 28 medium, 89 suppressed, 29 unsafe fixes) run 51895464836.
+- Unity preflight FAIL because UNITY_LICENSE is absent (51895464859); Editor tests did not run and Android/iOS jobs were skipped.
+- The smoke verifies graceful rejection but does not intentionally saturate the send buffer to test the 5-second slow-reader fallback. That remains NOT RUN.
+- PR #17 remains based on old main SHA 4625e41..., with 4 unresolved DevSkim test-literal review threads and no independent specialist approval. No merge or branch deletion.
