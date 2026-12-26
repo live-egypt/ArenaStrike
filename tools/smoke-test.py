@@ -63,15 +63,98 @@ def ws_handshake(sock):
         fail(f"WebSocket handshake failed: {resp[:200]}")
     print("SMOKE: WebSocket handshake ok")
 
-def ws_send(sock, text):
-    data = text.encode()
-    # FIN + text opcode 0x81, masked, len < 126
-    frame = bytearray([0x81, 0x80 | len(data)])
+def ws_send_frame(sock, opcode, payload):
+    payload = bytes(payload)
+    if opcode >= 8 and len(payload) > 125:
+        raise ValueError("WebSocket control frames cannot exceed 125 bytes")
+
+    frame = bytearray([0x80 | (opcode & 0x0F)])
+    length = len(payload)
+    if length < 126:
+        frame.append(0x80 | length)
+    elif length < 65536:
+        frame.append(0x80 | 126)
+        frame += struct.pack(">H", length)
+    else:
+        frame.append(0x80 | 127)
+        frame += struct.pack(">Q", length)
+
     mask = os.urandom(4)
     frame += mask
-    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-    frame += masked
+    frame += bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
     sock.sendall(bytes(frame))
+
+def ws_send(sock, text):
+    ws_send_frame(sock, 1, text.encode())
+
+def ws_recv_exact(sock, count):
+    chunks = bytearray()
+    while len(chunks) < count:
+        part = sock.recv(count - len(chunks))
+        if not part:
+            return None
+        chunks += part
+    return bytes(chunks)
+
+def ws_recv_frame(sock, timeout=5):
+    sock.settimeout(timeout)
+    header = ws_recv_exact(sock, 2)
+    if header is None:
+        return None
+
+    first, second = header
+    opcode = first & 0x0F
+    masked = (second & 0x80) != 0
+    length = second & 0x7F
+    if length == 126:
+        extended = ws_recv_exact(sock, 2)
+        if extended is None:
+            raise ConnectionError("WebSocket frame ended in its 16-bit length")
+        length = struct.unpack(">H", extended)[0]
+    elif length == 127:
+        extended = ws_recv_exact(sock, 8)
+        if extended is None:
+            raise ConnectionError("WebSocket frame ended in its 64-bit length")
+        length = struct.unpack(">Q", extended)[0]
+
+    if length > 65536:
+        raise ValueError(f"WebSocket control/smoke frame is too large: {length}")
+
+    mask = b""
+    if masked:
+        mask = ws_recv_exact(sock, 4)
+        if mask is None:
+            raise ConnectionError("WebSocket frame ended before its mask")
+    payload = ws_recv_exact(sock, length)
+    if payload is None:
+        raise ConnectionError("WebSocket frame ended before its payload")
+    if masked:
+        payload = bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
+    return opcode, payload
+
+def ws_wait_for_close(sock, timeout=3, acknowledge_server_close=False):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        remaining = max(0.1, deadline - time.monotonic())
+        frame = ws_recv_frame(sock, timeout=remaining)
+        if frame is None:
+            return False
+
+        opcode, payload = frame
+        if opcode == 8:
+            if acknowledge_server_close:
+                ws_send_frame(sock, 8, payload)
+            return True
+        if opcode == 9:
+            ws_send_frame(sock, 10, payload)
+    return False
+
+def ws_close_gracefully(sock, timeout=3):
+    try:
+        ws_send_frame(sock, 8, struct.pack(">H", 1000))
+        return ws_wait_for_close(sock, timeout=timeout)
+    except (OSError, ValueError, ConnectionError, socket.timeout):
+        return False
 
 def ws_recv(sock, timeout=5):
     sock.settimeout(timeout)
@@ -170,6 +253,8 @@ def main():
         if not got_pong:
             fail("No pong within 5 s")
     finally:
+        if not ws_close_gracefully(sock):
+            print("SMOKE WARNING: primary client close handshake was not acknowledged")
         sock.close()
     # Exercise monotonic PlayerIds beyond the concurrent-player slot limit.
     # The server may create bots while a human is present; wait for the arena
@@ -185,6 +270,8 @@ def main():
             if churn_welcome.get("type") != "welcome":
                 fail(f"Player churn {churn_index}: expected welcome, got {churn_welcome}")
         finally:
+            if not ws_close_gracefully(churn_sock):
+                print(f"SMOKE WARNING: churn cycle {churn_index} close handshake was not acknowledged")
             churn_sock.close()
 
         idle_deadline = time.time() + 5
@@ -278,6 +365,8 @@ def main():
             f"({moved_player.get('x')}, {moved_player.get('y')})"
         )
     finally:
+        if not ws_close_gracefully(high_id_sock):
+            print("SMOKE WARNING: high-PlayerId client close handshake was not acknowledged")
         high_id_sock.close()
 
     # Verify invalid hello name is rejected (connection closed)
@@ -285,11 +374,9 @@ def main():
     try:
         ws_handshake(bad_sock)
         ws_send(bad_sock, json.dumps({"v": 1, "type": "hello", "name": "bad name!"}))
-        bad_sock.settimeout(3)
-        data = bad_sock.recv(1024)
-        if data and not (data[0] & 0x0F == 8):
-            fail(f"Expected close on bad name, got: {data}")
-        print("SMOKE: bad-name rejection ok")
+        if not ws_wait_for_close(bad_sock, timeout=3, acknowledge_server_close=True):
+            fail("Expected server close handshake for invalid hello name")
+        print("SMOKE: bad-name rejection and close handshake ok")
     finally:
         bad_sock.close()
 
@@ -302,19 +389,9 @@ def main():
         base_t = w.get("t", 0) + 1
         for k in range(70):
             ws_send(flood_sock, json.dumps({"v": 1, "type": "input", "t": base_t + k, "x": 1, "y": 0, "f": 0}))
-        flood_sock.settimeout(3)
-        closed = False
-        try:
-            while True:
-                pkt = flood_sock.recv(1024)
-                if not pkt or (pkt[0] & 0x0F == 8):
-                    closed = True
-                    break
-        except (ConnectionResetError, BrokenPipeError, socket.timeout):
-            closed = True
-        if not closed:
-            fail("Expected flooder connection to be closed")
-        print("SMOKE: rate-limit enforcement ok")
+        if not ws_wait_for_close(flood_sock, timeout=3, acknowledge_server_close=True):
+            fail("Expected server close handshake after input-rate limit")
+        print("SMOKE: rate-limit enforcement and close handshake ok")
     finally:
         flood_sock.close()
 
