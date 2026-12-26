@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build-test-verify-smoke:
+    name: Build, test, verify and real-server smoke
     runs-on: ubuntu-24.04
     permissions:
       contents: read
