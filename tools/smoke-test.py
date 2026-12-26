@@ -366,8 +366,14 @@ def main():
         ws_send(flood_sock, json.dumps({"v": 1, "type": "hello", "name": "FloodCheck"}))
         w = json.loads(ws_recv(flood_sock))
         base_t = w.get("t", 0) + 1
-        for k in range(70):
-            ws_send(flood_sock, json.dumps({"v": 1, "type": "input", "t": base_t + k, "x": 1, "y": 0, "f": 0}))
+        input_burst = b"".join(
+            ws_encode_text_frame(json.dumps({
+                "v": 1, "type": "input",
+                "t": base_t + index, "x": 1, "y": 0, "f": 0
+            }))
+            for index in range(70)
+        )
+        flood_sock.sendall(input_burst)
         if not ws_ack_server_close(flood_sock, timeout=5):
             fail("Expected input-rate enforcement with a completed WebSocket close handshake")
         print("SMOKE: input rate-limit enforcement and close handshake ok")
@@ -381,10 +387,13 @@ def main():
         ws_handshake(frame_flood_sock)
         ws_send(frame_flood_sock, json.dumps({"v": 1, "type": "hello", "name": "FrameFlood"}))
         ws_recv(frame_flood_sock)
-        for index in range(150):
-            ws_send(frame_flood_sock, json.dumps({
+        frame_burst = b"".join(
+            ws_encode_text_frame(json.dumps({
                 "v": 1, "type": "future-noop", "n": index
             }))
+            for index in range(150)
+        )
+        frame_flood_sock.sendall(frame_burst)
         if not ws_ack_server_close(frame_flood_sock, timeout=5):
             fail("Expected per-connection WebSocket frame-rate enforcement")
         print("SMOKE: general WebSocket frame-rate limit ok")
