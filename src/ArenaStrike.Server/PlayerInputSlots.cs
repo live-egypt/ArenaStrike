@@ -61,7 +61,7 @@ namespace ArenaStrike.Server
                 for (int slot = 0; slot < _playerIds.Length; slot++)
                 {
                     int playerId = _playerIds[slot];
-                    if (!_hasInput[slot] || playerId <= 0 || playerId >= selectedPlayerId) continue;
+                    if (!_hasInput[slot] || playerId <= 0 || playerId > selectedPlayerId) continue;
                     selectedSlot = slot;
                     selectedPlayerId = playerId;
                 }

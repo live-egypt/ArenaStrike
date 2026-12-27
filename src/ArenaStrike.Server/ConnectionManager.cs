@@ -141,7 +141,10 @@ namespace ArenaStrike.Server
             long connectedAtTimestamp = Stopwatch.GetTimestamp();
             bool helloAccepted = false;
 
-            while (!linkedCts.IsCancellationRequested && socket.State == WebSocketState.Open && !connection.CloseRequested)
+            while (!linkedCts.IsCancellationRequested &&
+                   (socket.State == WebSocketState.Open ||
+                    (connection.DrainCloseRequested && socket.State == WebSocketState.CloseSent)) &&
+                   !connection.CloseRequested)
             {
                 WebSocketReceiveResult result;
                 try

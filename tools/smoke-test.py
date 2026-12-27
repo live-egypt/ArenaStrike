@@ -129,25 +129,37 @@ def ws_send_control(sock, opcode, payload=b""):
     frame += bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
     sock.sendall(bytes(frame))
 
+def recv_exact(sock, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk:
+            return None
+        data.extend(chunk)
+    return bytes(data)
+
 def ws_recv(sock, timeout=5):
     sock.settimeout(timeout)
-    hdr = sock.recv(2)
-    if len(hdr) < 2:
+    hdr = recv_exact(sock, 2)
+    if hdr is None:
         fail("WebSocket recv: connection closed")
     b1, b2 = hdr[0], hdr[1]
     opcode = b1 & 0x0F
     length = b2 & 0x7F
     if length == 126:
-        length = struct.unpack(">H", sock.recv(2))[0]
+        ext = recv_exact(sock, 2)
+        if ext is None:
+            fail("WebSocket recv: connection closed in extended length")
+        length = struct.unpack(">H", ext)[0]
     elif length == 127:
-        length = struct.unpack(">Q", sock.recv(8))[0]
+        ext = recv_exact(sock, 8)
+        if ext is None:
+            fail("WebSocket recv: connection closed in extended length")
+        length = struct.unpack(">Q", ext)[0]
     # Server frames are not masked.
-    payload = b""
-    while len(payload) < length:
-        chunk = sock.recv(length - len(payload))
-        if not chunk:
-            fail("WebSocket recv: connection closed mid-frame")
-        payload += chunk
+    payload = recv_exact(sock, length)
+    if payload is None:
+        fail("WebSocket recv: connection closed mid-frame")
     if opcode == 8:
         fail("WebSocket: server closed the connection")
     return payload.decode()
@@ -156,39 +168,30 @@ def raw_ws_recv(sock, timeout=5):
     """Return (opcode, payload) or None on timeout/reset. Tolerates close frames."""
     sock.settimeout(timeout)
     try:
-        hdr = sock.recv(2)
+        hdr = recv_exact(sock, 2)
     except (socket.timeout, ConnectionResetError, OSError):
         return None
-    if len(hdr) < 2:
+    if hdr is None:
         return None
     b1, b2 = hdr[0], hdr[1]
     opcode = b1 & 0x0F
     length = b2 & 0x7F
-    if length == 126:
-        ext = b""
-        while len(ext) < 2:
-            chunk = sock.recv(2 - len(ext))
-            if not chunk:
+    try:
+        if length == 126:
+            ext = recv_exact(sock, 2)
+            if ext is None:
                 return None
-            ext += chunk
-        length = struct.unpack(">H", ext)[0]
-    elif length == 127:
-        ext = b""
-        while len(ext) < 8:
-            chunk = sock.recv(8 - len(ext))
-            if not chunk:
+            length = struct.unpack(">H", ext)[0]
+        elif length == 127:
+            ext = recv_exact(sock, 8)
+            if ext is None:
                 return None
-            ext += chunk
-        length = struct.unpack(">Q", ext)[0]
-    payload = b""
-    while len(payload) < length:
-        try:
-            chunk = sock.recv(length - len(payload))
-        except (socket.timeout, ConnectionResetError, OSError):
-            return None
-        if not chunk:
-            break
-        payload += chunk
+            length = struct.unpack(">Q", ext)[0]
+        payload = recv_exact(sock, length)
+    except (socket.timeout, ConnectionResetError, OSError):
+        return None
+    if payload is None:
+        return None
     return (opcode, payload)
 
 def ws_ack_server_close(sock, timeout=5):

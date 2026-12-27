@@ -68,6 +68,20 @@ namespace ArenaStrike.Tests
         }
 
         [Test]
+        public void Collect_IncludesLargestPositivePlayerId()
+        {
+            var slots = new PlayerInputSlots();
+            Assert.That(slots.TryAssign(int.MaxValue), Is.True);
+            Assert.That(slots.TrySet(int.MaxValue, new InputCommand(7, 1, 0, false)), Is.True);
+
+            var inputs = new InputCommand[GameConfig.MaxPlayers];
+            var ids = new int[GameConfig.MaxPlayers];
+            Assert.That(slots.Collect(inputs, ids), Is.EqualTo(1));
+            Assert.That(ids[0], Is.EqualTo(int.MaxValue));
+            Assert.That(inputs[0].Tick, Is.EqualTo(7));
+        }
+
+        [Test]
         public void RepeatedSetForPlayer_CollectsOnlyLatestInputOnce()
         {
             var slots = new PlayerInputSlots();
