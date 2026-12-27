@@ -23,8 +23,9 @@
    ```sh
    bash tools/termux-import.sh
    ```
-6. سيقوم السكربت باستنساخ `live-egypt/ArenaStrike`، وإنشاء فرع:
-   `import/phase2-source`
+6. سيقوم السكربت باستنساخ `live-egypt/ArenaStrike` من الفرع الافتراضي **`main`**
+   (بعد إتمام استيراد المصدر ودمجه في PR #4؛ الفرع المؤقت `import/phase2-source` متقاعد وفق ADR-013).
+   يمكن تجاوز الفرع الافتراضي صراحة عبر المتغير `ARENASTRIKE_BRANCH`.
    ثم ينسخ المصدر ويتجنب الكتابة فوق ملفات GitHub Actions الموجودة، ويضيف Workflows المشروع بأسماء مستقلة.
 7. راجع قائمة الملفات، ثم اكتب `PUSH` عند السؤال للموافقة على commit وpush.
 8. عند طلب المصادقة، استخدم GitHub CLI أو بيانات Git HTTPS/رمز وصول شخصي (PAT) بصلاحية Contents: Read and write. لا تضع الرمز داخل السكربت ولا ترسله في المحادثة.
@@ -34,7 +35,7 @@
 - السكربت لا يغيّر `main` ولا يستخدم force push.
 - يرفض أي مستودع غير `live-egypt/ArenaStrike`.
 - يحافظ على Workflows الموجودة على GitHub ويضيف Workflows الحزمة بأسماء `arenastrike-*`.
-- إذا كان فرع `import/phase2-source` موجودًا بالفعل، أوقف العملية وغيّر `ARENASTRIKE_BRANCH` إلى اسم جديد.
+- إذا كان الفرع المستهدف موجودًا بالفعل، أوقف العملية وغيّر `ARENASTRIKE_BRANCH` إلى اسم جديد.
 - راجع أي أسرار أو ملفات محلية قبل الموافقة على الرفع.
 - نجاح push يعني رفع الملفات فقط، ولا يعني نجاح بناء .NET أو Unity أو اختبارات الأجهزة.
 
