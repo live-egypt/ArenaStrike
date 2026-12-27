@@ -43,6 +43,8 @@ namespace ArenaStrike.Tests
                     PlayerState p = state.Players[i];
                     Assert.That(p.X, Is.InRange(0, GameConfig.ArenaWidthCm));
                     Assert.That(p.Y, Is.InRange(0, GameConfig.ArenaHeightCm));
+                    Assert.That(GameConfig.PointHitsObstacle(p.X, p.Y, GameConfig.PlayerRadiusCm), Is.False,
+                        "Players must never overlap cover obstacles even at body radius");
                 }
             }
         }
