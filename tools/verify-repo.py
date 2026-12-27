@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static repository guardrails; intentionally not a substitute for tests/SAST."""
 from pathlib import Path
+import json
 import re
 import sys
 
@@ -23,23 +24,90 @@ def code_only(text: str) -> str:
     text = re.sub(r"'(?:\\.|[^'\\])*'", ' ', text, flags=re.S)
     return text
 
-# Workflow policy.
+def split_yaml_comment(line: str) -> tuple[str, str]:
+    """Split a YAML line at its first unquoted comment marker."""
+    quote = None
+    i = 0
+    while i < len(line):
+        char = line[i]
+        if quote == '"' and char == "\\":
+            i += 2
+            continue
+        if quote == "'" and char == "'" and i + 1 < len(line) and line[i + 1] == "'":
+            i += 2
+            continue
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in ("'", '"'):
+            quote = char
+        elif char == '#' and (i == 0 or line[i - 1].isspace()):
+            return line[:i].rstrip(), line[i + 1:].strip()
+        i += 1
+    return line.rstrip(), ''
+
+def parse_action_uses_line(line: str) -> tuple[str, str] | None:
+    content, comment = split_yaml_comment(line)
+    match = re.match(r'^\s*(?:-\s*)?uses\s*:\s*(.*?)\s*$', content)
+    if not match:
+        return None
+    ref = match.group(1).strip()
+    if len(ref) >= 2 and ref[0] in ("'", '"') and ref[-1] == ref[0]:
+        if ref[0] == "'":
+            ref = ref[1:-1].replace("''", "'")
+        else:
+            try:
+                ref = json.loads(ref)
+            except json.JSONDecodeError:
+                ref = ref[1:-1]
+    return ref, comment
+
+# Workflow policy applies to every active repository workflow, not only
+# files carrying the ArenaStrike prefix. GitHub Actions loads every workflow
+# in this directory, so every one must satisfy the same repository policy.
 workflow_dir = ROOT / '.github/workflows'
-# Scope project policy checks to ArenaStrike-owned workflows. Existing repository
-# workflows are preserved and audited separately under the repository workflow review.
-project_workflows = sorted(workflow_dir.glob('arenastrike-*.yml'))
-workflow_text = '\n'.join(p.read_text(errors='replace') for p in project_workflows)
-check('pull_request_target' not in workflow_text, 'no pull_request_target in ArenaStrike-owned workflows')
-check('ubuntu-latest' not in workflow_text, 'ArenaStrike-owned runners are explicitly versioned')
+repository_workflows = sorted(
+    path
+    for pattern in ('*.yml', '*.yaml')
+    for path in workflow_dir.glob(pattern)
+    if path.is_file()
+)
+workflow_text = '\n'.join(p.read_text(errors='replace') for p in repository_workflows)
+# Ignore YAML comments when enforcing executable workflow policy. This avoids
+# rejecting documentation that explains why a runner/action is not used.
+workflow_code = '\n'.join(
+    split_yaml_comment(line)[0]
+    for line in workflow_text.splitlines()
+)
+sha_fixture = 'a' * 40
+check(split_yaml_comment('name: "release #1" # policy note') ==
+      ('name: "release #1"', 'policy note'), 'YAML comments do not truncate quoted hash characters')
+check(parse_action_uses_line(f'  - uses: owner/action@{sha_fixture} # v1') ==
+      (f'owner/action@{sha_fixture}', 'v1'), 'action pin parser recognizes list-form uses entries')
+check(parse_action_uses_line(f'uses: "owner/action@{sha_fixture}" # v1') ==
+      (f'owner/action@{sha_fixture}', 'v1'), 'action pin parser unwraps quoted YAML scalars')
+check('pull_request_target' not in workflow_code, 'no pull_request_target in repository workflows')
+check('ubuntu-latest' not in workflow_code, 'repository workflow runners are explicitly versioned')
 uses = []
-for path in project_workflows:
+for path in repository_workflows:
     for line_no, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
-        m = re.match(r'^\s*uses:\s*([^\s#]+)(?:\s+#\s*(.*))?\s*$', line)
-        if m:
-            uses.append((path.relative_to(ROOT), line_no, m.group(1), m.group(2) or ''))
+        parsed = parse_action_uses_line(line)
+        if parsed:
+            uses.append((path.relative_to(ROOT), line_no, parsed[0], parsed[1]))
+def has_auditable_version_comment(comment: str) -> bool:
+    # A DevSkim suppression may follow the version comment on the same YAML
+    # line; evaluate only the first comment segment as the version metadata.
+    version_comment = comment.split(' # ', 1)[0].strip()
+    # Prefer a full semantic version. Accept shorter upstream tags when that
+    # is the release format actually published by the action maintainer.
+    if re.fullmatch(r'v\d+(?:\.\d+){0,2}', version_comment):
+        return True
+    # Some upstream actions publish no semantic release; those pins must be
+    # explicitly marked and justified in docs/INTEGRATIONS.md.
+    return version_comment.startswith('commit-only: ') and len(version_comment) > len('commit-only: ')
 unpinned = [(p, n, ref, comment) for p, n, ref, comment in uses
-            if not re.search(r'@[0-9a-f]{40}$', ref) or not re.match(r'v\d', comment)]
-check(not unpinned, 'ArenaStrike-owned workflow actions pinned to full SHA with version comments')
+            if not re.search(r'@[0-9a-f]{40}$', ref) or not has_auditable_version_comment(comment)]
+check(not unpinned, 'all repository workflow actions pinned to full SHA with auditable version comments')
 for p, n, ref, comment in unpinned:
     print(f'  -> {p}:{n}: {ref} # {comment}')
 

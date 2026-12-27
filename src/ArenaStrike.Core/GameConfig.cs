@@ -70,8 +70,6 @@ namespace ArenaStrike.Core
         public const int MatchScoreLimit = 15;
         public const int MatchDurationTicks = TickRate * 180; // 3 minutes
 
-        // Abuse limits
-        public const int MaxInputsPerSecondPerPlayer = 60;
 
         // Symmetric tactical cover blocks (xMin, yMin, xMax, yMax in cm)
         public static readonly int[,] Obstacles = new int[,]
