@@ -6,8 +6,8 @@ The following versions of ArenaStrike are currently supported with security upda
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
-| < 1.0   | :x:                |
+| Prototype / pre-release (current) | :construction: Reports handled per the disclosure policy below; no supported production release yet. |
+| 1.0.x and later | :x: Not released yet. |
 
 ## Reporting a Vulnerability
 

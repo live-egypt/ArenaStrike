@@ -22,7 +22,7 @@ any message whose `"v"` is not `1`.
 | `welcome` | `{"v":1,"type":"welcome","id":3,"t":123}` | Sent once, after join. `id` is the player id. Sent before the next snapshot (never dropped by backpressure). |
 | `snap` | `{"v":1,"type":"snap","t":123,"p":[...],"j":[...],"e":[...]}` | One per tick (30 Hz). See below. |
 | `pong` | `{"v":1,"type":"pong","t":123}` | Echo of `ping`. |
-| `error` | `{"v":1,"type":"error","msg":"full"}` | `msg` is one of `full`, `bad-name`, `bad-input`. Connection closes after `full`. |
+| `error` | `{"v":1,"type":"error","msg":"full"}` | `msg` is `full` (arena full). Other v1 failures (invalid name, malformed input) drop the message or close the connection without an error frame. |
 
 ### Snapshot (`snap`) fields
 
@@ -40,8 +40,9 @@ any message whose `"v"` is not `1`.
   this server does not know; they are not errors.
 - **Server rejects malformed messages** (bad `v`, bad `x`/`y`/`f`, oversize
   frames). Oversize frames close the connection; malformed `input` is dropped.
-- **Size limits** (enforced before parsing): `hello` <= 256 bytes,
-  `input` <= 256 bytes, any single frame <= 65536 bytes, snapshot <= 65536 bytes.
+- **Size limits** (enforced before parsing): `hello` <= 256 bytes before
+  join, `input` <= 256 bytes after join, snapshots <= 65536 bytes (enforced
+  client-side). Oversize frames close the connection.
 - **Rate limits:** 60 inputs/sec per connection. Flooders are dropped
   (connection closed).
 - **Tick plausibility:** inputs more than 30 ticks in the future or more

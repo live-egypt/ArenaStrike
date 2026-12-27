@@ -13,6 +13,9 @@ What they cover (in `tests/ArenaStrike.Tests/`):
 - `SimulationTests` - spawn, move, clamp, fire cooldown, projectile hit, death/respawn, determinism (same inputs = same snapshot JSON), remove player.
 - `WireTests` - input/hello/welcome/snapshot round-trip, malformed input rejected, malformed snapshot rejected without corrupting state.
 - `ValidationAndPredictionTests` - name rules, tick plausibility, prediction replay matches direct simulation, reconcile corrects divergence.
+- `BotBrainTests` - bot evasion, lane alignment/firing, determinism, diagonal fairness, obstacle line-of-sight and steering.
+- `MultiAgentTests` / `CapabilityStressTests` - 16-agent soak (500/1000 ticks) with bounds and determinism assertions.
+- `WorldRulesTests` - config-level world laws (obstacle bounds, stance speed/hitbox trade-offs).
 
 Determinism test is the most important: `Run()` twice must produce byte-identical snapshot JSON. If it fails, the simulation has hidden state (RNG, wall clock, dictionary order, non-integer arithmetic).
 
@@ -25,7 +28,9 @@ bash tools/verify-repo.sh
 Checks, all in one script (see `tools/verify-repo.sh` for the exact greps):
 
 - No `pull_request_target`, no `ubuntu-latest` in workflows.
-- Every `uses:` line is SHA-pinned with a version comment.
+- Every `uses:` line in the ArenaStrike-owned (`arenastrike-*.yml`) workflows
+  is SHA-pinned with a version comment. Third-party scanner workflows are
+  tracked separately for pinning/permissions remediation.
 - No second networking stack in executable C# code (comments are ignored).
 - No second JSON stack in executable C# code (Wire.cs is the only serializer).
 - No `float` / `double` / `Random` / `DateTime` / `Guid.NewGuid` in executable Core code.
@@ -45,6 +50,11 @@ What it does:
 2. WebSocket handshake to `/ws`, send `hello`, expect `welcome` with an id.
 3. Send `input`, expect a `snap` within 5 s.
 4. Send `ping`, expect `pong` with the same tick.
+
+The script additionally verifies: unjoined sockets receive no snapshots, a
+pending-join disconnect leaves no ghost player, duplicate `hello` creates
+exactly one player, invalid names close the connection, and input flooding
+beyond 60/sec closes the connection.
 
 This catches wiring bugs unit tests cannot (port, handshake, broadcast, welcome-before-snapshot ordering).
 
