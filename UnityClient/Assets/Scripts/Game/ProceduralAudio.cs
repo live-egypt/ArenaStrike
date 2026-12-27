@@ -41,6 +41,15 @@ namespace ArenaStrike.Client
             if (_source != null && _respawnClip != null) _source.PlayOneShot(_respawnClip);
         }
 
+        private void OnDestroy()
+        {
+            // Runtime-created clips are not scene assets; release them when the
+            // host object is destroyed (e.g. scene reload on language change).
+            if (_shootClip != null) Destroy(_shootClip);
+            if (_killClip != null) Destroy(_killClip);
+            if (_respawnClip != null) Destroy(_respawnClip);
+        }
+
         private static AudioClip BuildSweepClip(string name, float durationSec, float startHz, float endHz, float volume)
         {
             int count = Mathf.Max(1, Mathf.RoundToInt(SampleRate * durationSec));
