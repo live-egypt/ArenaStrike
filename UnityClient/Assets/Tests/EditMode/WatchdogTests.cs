@@ -21,6 +21,24 @@ namespace ArenaStrike.Client.Tests
             watchdog.ValidateStateBounds(badState);
             Assert.AreEqual("خروج عن الحدود للاعب #1", watchdog.LatestAlert);
         }
+
+        [Test]
+        public void Watchdog_StallAlertsOncePerEpisode_UntilSnapshotResumes()
+        {
+            var watchdog = new ClientWatchdog();
+            watchdog.MarkSnapshotReceived(1f);
+
+            watchdog.CheckFrameHealth(0.016f, 3f, true);
+            Assert.AreEqual(1, watchdog.AlertCount, "First stall must alert");
+
+            watchdog.CheckFrameHealth(0.016f, 4f, true);
+            watchdog.CheckFrameHealth(0.016f, 5f, true);
+            Assert.AreEqual(1, watchdog.AlertCount, "Ongoing stall must not re-alert every 1.5s");
+
+            watchdog.MarkSnapshotReceived(5f);
+            watchdog.CheckFrameHealth(0.016f, 7f, true);
+            Assert.AreEqual(2, watchdog.AlertCount, "A new stall episode after resume must alert again");
+        }
     }
 }
 #endif
