@@ -174,15 +174,39 @@ namespace ArenaStrike.Core
 
                 int scoreA = WallClearanceScore(self.X + ax * 100, self.Y + ay * 100);
                 int scoreB = WallClearanceScore(self.X + bx * 100, self.Y + by * 100);
-                if (scoreA >= scoreB)
+
+                // Never choose a perpendicular step that intersects cover.
+                // Prefer the only clear step; if both are clear, use wall clearance.
+                // If neither is clear, hold position instead of entering an obstacle.
+                bool aFree = !GameConfig.PointHitsObstacle(self.X + ax * 30, self.Y + ay * 30, GameConfig.PlayerRadiusCm);
+                bool bFree = !GameConfig.PointHitsObstacle(self.X + bx * 30, self.Y + by * 30, GameConfig.PlayerRadiusCm);
+                if (aFree && bFree)
+                {
+                    if (scoreA >= scoreB)
+                    {
+                        moveX = ax;
+                        moveY = ay;
+                    }
+                    else
+                    {
+                        moveX = bx;
+                        moveY = by;
+                    }
+                }
+                else if (aFree)
                 {
                     moveX = ax;
                     moveY = ay;
                 }
-                else
+                else if (bFree)
                 {
                     moveX = bx;
                     moveY = by;
+                }
+                else
+                {
+                    moveX = 0;
+                    moveY = 0;
                 }
             }
 
