@@ -2,7 +2,9 @@
 set -Eeuo pipefail
 
 REPO_URL="${ARENASTRIKE_REPO_URL:-https://github.com/live-egypt/ArenaStrike.git}"
-BRANCH="${ARENASTRIKE_BRANCH:-import/phase2-source}"
+# The source import (PR #4) is merged; the temporary migration branch is gone.
+# Default to the canonical integration branch; override with ARENASTRIKE_BRANCH.
+BRANCH="${ARENASTRIKE_BRANCH:-main}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/arenastrike-import.XXXXXX")"
 cleanup() { rm -rf "$TMP"; }
