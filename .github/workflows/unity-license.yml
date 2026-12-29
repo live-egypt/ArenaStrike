@@ -62,7 +62,7 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Verify Unity Editor Initialization
-        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4.0.4
+        uses: buildalon/unity-action@96fcc50964bd104efe9fabab5f2769dda3f97bd6 # v4.0.6
         with:
           project-path: UnityClient
           log-name: 'unity-init-check'
