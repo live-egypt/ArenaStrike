@@ -183,7 +183,7 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Build Android 12+ APK (ARM64 / IL2CPP)
-        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4
+        uses: buildalon/unity-action@96fcc50964bd104efe9fabab5f2769dda3f97bd6 # v4
         with:
           editor-path: ${{ steps.unity-setup.outputs.unity-editor-path }}
           project-path: ${{ github.workspace }}/UnityClient
@@ -278,7 +278,7 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Export iOS Xcode project (unsigned)
-        uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351 # v4
+        uses: buildalon/unity-action@96fcc50964bd104efe9fabab5f2769dda3f97bd6 # v4
         with:
           editor-path: ${{ steps.unity-setup.outputs.unity-editor-path }}
           project-path: ${{ github.workspace }}/UnityClient
