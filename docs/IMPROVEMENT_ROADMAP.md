@@ -812,3 +812,13 @@ The immutable references were checked against the upstream Git reference/tag API
 - Restored MobSF mobile scan in integration branch; removed --no-fail so findings fail the scan job. Commit 0c0da57334bd76bb0df5fdf8e26e88253d2b9692 restored the workflow; commit b9815e0a3c08f4549c40ed25b87f3a8346ac7e8c removed non-failing mode. Exact-head CI is now NOT RUN / PENDING after these commits.
 - The integration candidate removes CRDA, Debricked, Frogbot, EthicalCheck and SecurityCodeScan; reasons and coverage caveats are documented in docs/INTEGRATIONS.md. MobSF was the unique mobile-source scanner and is restored. Independent security review is still required.
 - No PR merged, closed or rebased; main, infrastructure and secrets unchanged. Merge remains BLOCKED until a clean main-targeted integration PR gets full required checks, MobSF evidence, human CODEOWNER/independent specialist reviews, resolved review threads, and verified protected GitHub Environment configuration.
+
+
+## 2026-12-30 — Native ARM64 .NET test lane (in review)
+
+- Added a dedicated `ubuntu-24.04-arm` job to the existing CI workflow to execute the complete .NET solution test suite on native Linux ARM64.
+- Preserved the existing x64 build/test/repository-verification/real-server-smoke job and Policy Gate.
+- No application code, dependency versions, Unity settings, secrets, deployment configuration, or infrastructure changed.
+- Status: implementation pushed to branch `ci/dotnet-arm64-test-runner-20261230`; CI result is NOT RUN until the draft PR is opened and its checks start.
+- Acceptance: ARM64 job completes `dotnet test ArenaStrike.sln -c Release` with all tests passing; existing x64 and Policy Gate checks remain green. Investigate failures from logs; do not suppress tests or weaken assertions.
+- Evidence log: `docs/PHASE_LOG_2026-12-30_ARM64_TEST_RUNNER.md`.
