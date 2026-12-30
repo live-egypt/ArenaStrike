@@ -6,9 +6,9 @@
 | --- | --- |
 | Branch | `ci/dotnet-arm64-test-runner-20261230` |
 | Base branch / SHA | `main` / `00882f170b455c06b00601eb38d0c20183272b90` |
-| PR | Pending creation |
-| Commit SHA | `6d3bacc8b0dd3dedb1547b759ba828d10470c103` (latest workflow commit; docs commits pending) |
-| CI run URL / ID | NOT RUN — branch has not been submitted as a PR |
+| PR | [#102](https://github.com/live-egypt/ArenaStrike/pull/102) — Draft |
+| Commit SHA | See PR #102 head; exact head is recorded in the PR and Actions run |
+| CI run URL / ID | NOT RUN — PR #102 opened; waiting for Actions checks |
 | CI result | NOT RUN |
 | Local checks | YAML / Policy Gate not executed locally in this session |
 | Specialist review | NOT RUN |
