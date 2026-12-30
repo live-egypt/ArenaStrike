@@ -199,7 +199,7 @@ jobs:
               except (UnicodeDecodeError, OSError):
                   continue
               for line_no, line in enumerate(content.splitlines(), 1):
-                  if re.search(r':latest(?:\\b|$)', line):
+                  if re.search(r':latest(?:\b|$)', line):
                       latest_hits.append(f'{name}:{line_no}: {line.strip()}')
           require(not latest_hits, 'deployment files do not reference mutable :latest tags')
           for hit in latest_hits:
